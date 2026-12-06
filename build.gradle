@@ -143,7 +143,33 @@ configure(allprojects.findAll {it.name != 'rhino'}) {
 		maven { url "https://maven.shedaniel.me"}
 	}
 
-	tasks.withType(JavaCompile) {
+	// ---------------------------------------------------------------------------
+// 方速（fangsu）兼容：合并后的 universal 包装了 fabric/ 与 forge/ 两套类，
+// 方速的反射探测按 ""->"fabric."->"forge." 顺序，Forge 上会误命中 fabric 变体并抛
+// NoClassDefFoundError（只 catch NoSuchMethodException），导致每 tick 刷屏。
+// 这里在合并后向 jar 注入裸包名接口，使探测第一项即命中且反射安全。
+// 详见 tools/FangsuCompatPatch.java。
+// ---------------------------------------------------------------------------
+tasks.register('patchFangsuCompat') {
+	dependsOn 'mergeJars'
+	def mergedJar = file("build/MTR-ANTE-" + rootProject.mod_version + "+" + minecraft_version + ".jar")
+	def toolFile = file('tools/FangsuCompatPatch.java')
+	outputs.upToDateWhen { false }
+	doLast {
+		if (!mergedJar.exists()) {
+			logger.lifecycle("[fangsu-patch] merged jar not found, skipped: " + mergedJar)
+			return
+		}
+		exec {
+			executable = new File(System.getProperty('java.home'), 'bin/java').absolutePath
+			args '--source', '17', toolFile.absolutePath, mergedJar.absolutePath
+		}
+	}
+}
+
+tasks.matching { it.name == 'mergeJars' }.configureEach { finalizedBy 'patchFangsuCompat' }
+
+tasks.withType(JavaCompile) {
 		options.encoding = "UTF-8"
     	options.incremental = true;
 		
