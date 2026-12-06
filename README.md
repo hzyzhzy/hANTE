@@ -113,7 +113,18 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.7**（预发布），基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.1.8**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.1.8 主要变更
+
+- 修复与 **方速（fangsu）** 的兼容问题：方速在探测 hANTE 的眼糖方块实体时按
+  `""` → `fabric.` → `forge.` 顺序查找 `BlockEyeCandy$BlockEntityEyeCandy` 并反射
+  `isPlatform()`，且只捕获 `NoSuchMethodException`。由于 universal 包同时携带两套类，
+  Forge 上会先命中 Fabric 变体，其方法描述符含 Fabric 中间名，反射解析抛出
+  `NoClassDefFoundError` 并逃逸，导致方速的开门方向判定整局失效、每 tick 刷屏写日志。
+  现在 jar 内额外附带一个**不含任何 Minecraft 类型的纯接口**（裸包名），并让两侧真实类
+  实现它，方速的探测第一项即命中且反射安全——开门方向判定恢复正常，刷屏消失；
+- 该修正随构建自动应用（`mergeJars` 之后执行），对 Forge 与 Fabric 两个平台同时生效。
 
 ### 1.1.7 主要变更
 
@@ -332,7 +343,21 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.7** (pre-release), based on upstream `alpha` at `0506691f`.
+Current version: **1.1.8**, based on upstream `alpha` at `0506691f`.
+
+### 1.1.8 highlights
+
+- Fixed the incompatibility with **fangsu**: when probing hANTE's eye-candy block entity,
+  fangsu looks up `BlockEyeCandy$BlockEntityEyeCandy` in the order `""` -> `fabric.` -> `forge.`
+  and reflects `isPlatform()`, catching **only** `NoSuchMethodException`. Because the universal
+  jar ships both class sets, Forge hits the Fabric variant first; its method descriptors carry
+  Fabric intermediary names, so the reflective resolution throws `NoClassDefFoundError`, which
+  escapes and kills fangsu's door-side prediction for the whole session while spamming the log
+  every tick. The jar now additionally carries a **plain interface with no Minecraft types**
+  (bare package name) that both real classes implement, so the very first probe candidate
+  resolves safely: door-side prediction works again and the log spam is gone;
+- the fix is applied automatically by the build (right after `mergeJars`) and covers both
+  Forge and Fabric.
 
 ### 1.1.7 highlights
 
