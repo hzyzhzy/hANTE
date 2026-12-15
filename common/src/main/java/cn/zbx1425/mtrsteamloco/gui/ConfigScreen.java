@@ -125,6 +125,22 @@ public final class ConfigScreen {
                         Math.round(ClientConfig.cameraInertiaDamping * 100.0f), 5, 95
                 ).setSaveConsumer(value -> ClientConfig.cameraInertiaDamping = value / 100.0f).setDefaultValue(20).build()
         );
+        // ---- 列车摇晃（MTR4 同款车辆振荡）----
+        view.addEntry(entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway"),
+                        ClientConfig.enableTrainSway
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked).setDefaultValue(true).build()
+        );
+        view.addEntry(entryBuilder
+                .startIntSlider(
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude"),
+                        Math.round(ClientConfig.trainSwayMultiplier * 100.0f), 0, 150
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.trainSwayMultiplier = value / 100.0f)
+                .setDefaultValue(100).build()
+        );
         experimental.addEntry(entryBuilder.startTextDescription(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental.distance")
         ).build());

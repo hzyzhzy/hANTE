@@ -61,6 +61,14 @@ public abstract class TrainClientMixin extends Train implements IGui{
         super(sidingId, railLength, path, distances, repeatIndex1, repeatIndex2, accelerationConstant, isManualAllowed, maxManualSpeed, manualToAutomaticTime, compoundTag);
     }
 
+    @Inject(method = "simulateTrain", at = @At("HEAD"), remap = false)
+    private void hante$tickSway(Level world, float ticksElapsed, TrainClient.SpeedCallback speedCallback,
+                               TrainClient.AnnouncementCallback announcementCallback,
+                               TrainClient.AnnouncementCallback lightRailAnnouncementCallback, CallbackInfo ci) {
+        // MTR4-style carriage sway advanced together with the client train simulation.
+        cn.zbx1425.mtrsteamloco.data.TrainSway.tick((Train) (Object) this, ticksElapsed);
+    }
+
     @Inject(method = "<init>", at = @At("TAIL"), remap = false)
     private void initTail(FriendlyByteBuf packet, CallbackInfo ci) {
         if (!ClientConfig.enableTrainRender) ((TrainClientAccessor) this).setTrainRenderer(NoopTrainRenderer.INSTANCE);
@@ -275,8 +283,8 @@ public abstract class TrainClientMixin extends Train implements IGui{
 		trainTranslucentRenders.add(() -> trainRenderer.renderCar(ridingCar, newX, newY, newZ, carYaw, carPitch, doorLeftOpen, doorRightOpen));
 
 		if (ridingCar > 0) {
-			float roll = TrainExtraSupplier.getRollAngleAt((Train) (Object) this, ridingCar);
-            float preRoll = TrainExtraSupplier.getRollAngleAt((Train) (Object) this, ridingCar - 1);
+			float roll = TrainExtraSupplier.getRenderRollAngleAt((Train) (Object) this, ridingCar);
+            float preRoll = TrainExtraSupplier.getRenderRollAngleAt((Train) (Object) this, ridingCar - 1);
 
             Matrices pre = new Matrices();
             pre.translate(prevCarX - offset.x, prevCarY - offset.y, prevCarZ - offset.z);

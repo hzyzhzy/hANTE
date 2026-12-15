@@ -115,7 +115,7 @@ public class RenderTrainD51 extends TrainRendererBase {
         final boolean hasPitch = pitch < 0 ? train.transportMode.hasPitchAscending : train.transportMode.hasPitchDescending;
         PoseStackUtil.rotX(matrices, hasPitch ? pitch : 0);
 
-        float roll = TrainExtraSupplier.getRollAngleAt(train, carIndex);
+        float roll = TrainExtraSupplier.getRenderRollAngleAt(train, carIndex);
         boolean isReversed = train.isReversed();
         
         matrices.translate(0D, 1D, 0D);

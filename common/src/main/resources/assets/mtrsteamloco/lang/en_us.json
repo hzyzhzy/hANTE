@@ -181,6 +181,10 @@
     "gui.mtrsteamloco.config.client.mixinmtrprecision": "Enable MTR Distance-Fix (Mixin)",
     "gui.mtrsteamloco.config.client.mixinmtrprecision.tooltip": "Patches MTR's own rendering so trains, platform screen doors, hanging panels, route maps and signs stop wobbling far from spawn, and so trains do not shimmer while moving. It rewrites the world-coordinate translate() calls inside MTR into camera-relative ones. Experimental: it may misplace the train you are riding or other MTR objects. Leave it OFF unless you need it.",
     "gui.mtrsteamloco.config.client.category.experimental": "Experimental",
+    "gui.mtrsteamloco.config.client.train_sway": "Enable Train Sway (carriages rock side to side)",
+    "gui.mtrsteamloco.config.client.train_sway.tooltip": "MTR4-style vehicle oscillation: carriages gently sway around their longitudinal axis while running, sway harder when crossing rail joints, and settle after braking.",
+    "gui.mtrsteamloco.config.client.train_sway_amplitude": "Train Sway Amplitude",
+    "gui.mtrsteamloco.config.client.train_sway_amplitude.tooltip": "Multiplier for the sway amplitude (100% = MTR4 default, 150% = MTR4 maximum).",
     "gui.mtrsteamloco.config.client.category.view": "View",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "Memory optimisation",
     "gui.mtrsteamloco.config.client.category.experimental.distance": "Distance-phenomenon fixes"

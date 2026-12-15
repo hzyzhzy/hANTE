@@ -21,6 +21,18 @@ public interface TrainExtraSupplier {
 
     float getRollAngleAt(double rv);
 
+    /** MTR4-style carriage sway state, one oscillation per rendered carriage. */
+    TrainSway.State getSwayState();
+
+    /**
+     * Roll used when drawing a carriage: superelevation roll of the rail plus the
+     * MTR4-style running sway. Camera rolling deliberately keeps using the pure rail
+     * roll ({@link #getRollAngleAt(Train, int)}) so the horizon does not rock at 1 Hz.
+     */
+    static float getRenderRollAngleAt(Train train, int car) {
+        return getRollAngleAt(train, car) + TrainSway.getSwayRadians(train, car);
+    }
+
     static float getRollAngleAt(Train train, int car) {
         // double p = train.getRailProgress() - car * train.spacing - train.spacing / 2;
         // return ((TrainExtraSupplier) train).getRollAngleAt(p);

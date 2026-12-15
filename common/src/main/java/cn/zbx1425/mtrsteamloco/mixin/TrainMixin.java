@@ -51,6 +51,13 @@ public abstract class TrainMixin implements TrainExtraSupplier{
     private Map<String, String> customConfigs = new HashMap<>();
 	private Map<String, ConfigResponder> configResponders = new HashMap<>();
 	private boolean isConfigsChanged = false;
+	private final cn.zbx1425.mtrsteamloco.data.TrainSway.State hante$swayState =
+			new cn.zbx1425.mtrsteamloco.data.TrainSway.State();
+
+	@Override
+	public cn.zbx1425.mtrsteamloco.data.TrainSway.State getSwayState() {
+		return hante$swayState;
+	}
 	
 	@Override
 	public Map<String, String> getCustomConfigs() {

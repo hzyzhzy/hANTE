@@ -76,7 +76,7 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         // worldPose 统一成 R*T(-cam)，给脚本绘制与声源定位用（它们按世界坐标工作）。
         Matrix4f worldPose = RenderSpace.normalizeView(rawPose.copy());
 
-        float roll = TrainExtraSupplier.getRollAngleAt(train, carIndex);
+        float roll = TrainExtraSupplier.getRenderRollAngleAt(train, carIndex);
         boolean isReversed = train.isReversed();
 
         Matrix4f carPose = new Matrix4f();

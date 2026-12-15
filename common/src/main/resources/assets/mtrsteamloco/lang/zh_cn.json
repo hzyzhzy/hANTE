@@ -181,6 +181,10 @@
     "gui.mtrsteamloco.config.client.mixinmtrprecision": "开启 MTR 距离现象修复（Mixin）",
     "gui.mtrsteamloco.config.client.mixinmtrprecision.tooltip": "修改 MTR 自身的渲染，使列车、屏蔽门、吊板、线路图、指示牌在远处不再抖动，并修复列车行驶过程中的抖动。做法是把 MTR 里按世界坐标调用的 translate() 改写为相机相对坐标。实验性：可能导致所乘坐的车厢或其它 MTR 物件错位，除非确实需要，建议保持关闭。",
     "gui.mtrsteamloco.config.client.category.experimental": "实验性",
+    "gui.mtrsteamloco.config.client.train_sway": "启用列车摇晃（车厢左右轻摇）",
+    "gui.mtrsteamloco.config.client.train_sway.tooltip": "MTR4 同款车辆摇晃：列车运行时车厢绕纵轴左右轻摇，经过轨缝/轨道分段处时幅度加大，停车后逐渐平息。",
+    "gui.mtrsteamloco.config.client.train_sway_amplitude": "列车摇晃幅度",
+    "gui.mtrsteamloco.config.client.train_sway_amplitude.tooltip": "摇晃幅度的倍率（100% 为 MTR4 默认幅度，150% 为 MTR4 上限）。",
     "gui.mtrsteamloco.config.client.category.view": "视角",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "内存优化",
     "gui.mtrsteamloco.config.client.category.experimental.distance": "距离现象修复"
