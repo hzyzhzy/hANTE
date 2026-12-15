@@ -120,8 +120,9 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 - 新增 **MTR4 同款列车摇晃**（车辆振荡）：列车运行时每节车厢会绕自身纵轴左右轻摇——
   巡航时偶发轻微晃动，经过轨缝 / 轨道分段处时幅度加大，停车后逐渐平息；
   算法移植自 MTR4 的 `Oscillation` / `VehicleExtension.simulate`（含 1 秒周期、
-  5 秒斜坡、2 秒衰减），并适配了 MTR 3 的 blocks/tick 速度单位；飞机不摇晃；
-- 设置界面「视角」分页新增 **启用列车摇晃** 开关与 **列车摇晃幅度** 滑条
+  5 秒斜坡、2 秒衰减），并适配了 MTR 3 的 blocks/tick 速度单位；飞机不摇晃。
+  **默认关闭**，需在设置中手动开启；
+- 设置界面「视角」分页新增 **启用列车摇晃** 开关（默认关闭）与 **列车摇晃幅度** 滑条
   （0%~150%，100% 为 MTR4 默认幅度，150% 为 MTR4 上限）；配置保存在 `mtrsteamloco.json`
   的 `enableTrainSway` / `trainSwayMultiplier`。
 - 摇晃同时作用于 MTR 原生列车、hANTE 脚本列车（ScriptedTrainRenderer）以及 D51 / DK3 蒸汽列车，
@@ -363,8 +364,8 @@ Current version: **1.1.9**, based on upstream `alpha` at `0506691f`.
   longitudinal axis while the train is running — a faint random sway while cruising, a stronger
   sway when crossing rail joints / path boundaries, and a smooth decay after stopping. The
   algorithm is ported from MTR4's `Oscillation` / `VehicleExtension.simulate` (1 s period,
-  5 s ramp-up, 2 s decay), adapted to MTR 3's blocks/tick speed unit; airplanes do not sway;
-- the **View** page of the config screen now has an **Enable Train Sway** toggle and a
+  5 s ramp-up, 2 s decay), adapted to MTR 3's blocks/tick speed unit; airplanes do not sway. **Off by default** — enable it manually in the config screen;
+- the **View** page of the config screen now has an **Enable Train Sway** toggle (off by default) and a
   **Train Sway Amplitude** slider (0%–150%; 100% = MTR4 default, 150% = MTR4 maximum). Stored in
   `mtrsteamloco.json` as `enableTrainSway` / `trainSwayMultiplier`;
 - sway applies to MTR's built-in train renderer, hANTE's scripted trains and the D51 / DK3 steam

@@ -131,7 +131,7 @@ public final class ConfigScreen {
                         Text.translatable("gui.mtrsteamloco.config.client.train_sway"),
                         ClientConfig.enableTrainSway
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway.tooltip"))
-                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked).setDefaultValue(true).build()
+                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked).setDefaultValue(false).build()
         );
         view.addEntry(entryBuilder
                 .startIntSlider(

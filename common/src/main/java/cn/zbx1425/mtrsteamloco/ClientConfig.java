@@ -72,9 +72,9 @@ public class ClientConfig {
     public static float cameraInertiaDamping = 0.2f;
     /**
      * MTR4 同款列车摇晃（车辆振荡）：运行时车厢绕自身纵轴左右轻摇，
-     * 过轨缝/轨道分段边界时幅度加大，停车后逐渐衰减。默认开启。
+     * 过轨缝/轨道分段边界时幅度加大，停车后逐渐衰减。默认关闭，需在设置中手动开启。
      */
-    public static boolean enableTrainSway = true;
+    public static boolean enableTrainSway = false;
     /**
      * 摇晃幅度倍率：0.0 关闭摇晃效果，1.0 为 MTR4 默认幅度，最大 1.5（与 MTR4 客户端设置上限一致）。
      */
@@ -126,7 +126,7 @@ public class ClientConfig {
             cameraInertiaStrength = getOrDefault(configObject, "cameraInertiaStrength", JsonElement::getAsFloat, 0.2f);
             cameraInertiaStiffness = getOrDefault(configObject, "cameraInertiaStiffness", JsonElement::getAsFloat, 70.0f);
             cameraInertiaDamping = getOrDefault(configObject, "cameraInertiaDamping", JsonElement::getAsFloat, 0.2f);
-            enableTrainSway = getOrDefault(configObject, "enableTrainSway", JsonElement::getAsBoolean, true);
+            enableTrainSway = getOrDefault(configObject, "enableTrainSway", JsonElement::getAsBoolean, false);
             trainSwayMultiplier = getOrDefault(configObject, "trainSwayMultiplier", JsonElement::getAsFloat, 1.0f);
             if (Float.isNaN(trainSwayMultiplier) || trainSwayMultiplier < 0f) trainSwayMultiplier = 0f;
             if (trainSwayMultiplier > 1.5f) trainSwayMultiplier = 1.5f;
