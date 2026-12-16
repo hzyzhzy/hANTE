@@ -113,7 +113,20 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.9**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.1.10**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.1.10 主要变更
+
+- 列车摇晃默认改为**开启**，默认幅度 **70%**（100% 为 MTR4 默认幅度，已证明偏晃）；
+  幅度滑条上限提高到 **200%**；
+- 摇晃拆分为独立选项（均在「视角」页）：
+  - **经过轨道节点时摇晃**（默认开）：车厢跨过轨道节点 / 分段边界时产生一次明显摇晃；
+  - **随机时间间隔摇晃**（默认开）：运行时按随机间隔轻晃（MTR4 巡航晃动）；
+  - **上下车时加大摇晃**（默认开）与 **上下车时加大幅度**（默认 +50%，最高 +200%）：
+    检测到车门开启（乘客上下车）时，摇晃被推到明显幅度并额外增加设定倍率；
+- 每节车厢增加随机相位，避免各车厢整齐划一地同步摇摆；
+- 修复缆车摇晃：缆车仍会绕挂点摆动，但**缆绳夹（grip）不再跟随摇晃旋转或平移**，
+  始终保持固定在缆绳上；此前缆绳夹随整车摇晃会被甩离缆绳。
 
 ### 1.1.9 主要变更
 
@@ -356,7 +369,23 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.9**, based on upstream `alpha` at `0506691f`.
+Current version: **1.1.10**, based on upstream `alpha` at `0506691f`.
+
+### 1.1.10 highlights
+
+- Train sway is now **enabled by default**, with a default amplitude of **70%** (100% is MTR4's
+  default and proved too strong); the amplitude slider now goes up to **200%**;
+- sway is split into independent options (all on the **View** page):
+  - **Sway When Passing Rail Nodes** (on by default): a stronger sway when crossing a rail node /
+    path boundary;
+  - **Random-Interval Sway** (on by default): faint random sway while cruising;
+  - **Increase Sway While Boarding / Alighting** (on by default) with **Boarding / Alighting
+    Sway Boost** (default +50%, maximum +200%): when the doors are open (passengers moving),
+    the oscillation is pushed to a visible level and the multiplier is increased by the boost;
+- each carriage now has a random phase offset so cars do not rock in lockstep;
+- fixed cable car sway: the cabin still swings around its hanger, but the **cable grip no longer
+  rotates or translates with the sway** and stays fixed on the cable (previously the grip was
+  dragged off the cable).
 
 ### 1.1.9 highlights
 

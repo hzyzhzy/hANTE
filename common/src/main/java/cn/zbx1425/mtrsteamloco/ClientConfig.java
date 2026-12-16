@@ -71,14 +71,22 @@ public class ClientConfig {
     /** 阻尼：每秒速度保留比例。越大余晃越久，越小越快停住。 */
     public static float cameraInertiaDamping = 0.2f;
     /**
-     * MTR4 同款列车摇晃（车辆振荡）：运行时车厢绕自身纵轴左右轻摇，
-     * 过轨缝/轨道分段边界时幅度加大，停车后逐渐衰减。默认关闭，需在设置中手动开启。
+     * MTR4 同款列车摇晃（车辆振荡）：运行时车厢绕自身纵轴左右轻摇。
+     * 默认开启，默认幅度 70%。
      */
-    public static boolean enableTrainSway = false;
+    public static boolean enableTrainSway = true;
     /**
-     * 摇晃幅度倍率：0.0 关闭摇晃效果，1.0 为 MTR4 默认幅度，最大 1.5（与 MTR4 客户端设置上限一致）。
+     * 摇晃幅度倍率：0.0 关闭摇晃效果，0.7 为默认幅度，最大 2.0。
      */
-    public static float trainSwayMultiplier = 1.0f;
+    public static float trainSwayMultiplier = 0.7f;
+    /** 经过轨道节点（轨道分段边界）时是否产生一次明显的摇晃。 */
+    public static boolean trainSwayRailNodes = true;
+    /** 以随机时间间隔产生轻微摇晃的开关。 */
+    public static boolean trainSwayRandom = true;
+    /** 检测到有乘客上下车（车门开启）时加大摇晃幅度的开关。 */
+    public static boolean trainSwayBoardingBoost = true;
+    /** 上下车时额外增加的摇晃幅度（倍率，0.5 = 额外 +50%），与 trainSwayMultiplier 相加。 */
+    public static float trainSwayBoardingBoostAmount = 0.5f;
     /**
      * 阴影贴图 pass 中跳过 ANTE 自己的轨道渲染与几何提交（GlStateTracker/drawRails/drawScheduler）。
      * RenderTrains.render 每帧会被主 pass 与 Iris 阴影 pass 各调用一次，这段开销大且在阴影 pass 里
@@ -126,10 +134,16 @@ public class ClientConfig {
             cameraInertiaStrength = getOrDefault(configObject, "cameraInertiaStrength", JsonElement::getAsFloat, 0.2f);
             cameraInertiaStiffness = getOrDefault(configObject, "cameraInertiaStiffness", JsonElement::getAsFloat, 70.0f);
             cameraInertiaDamping = getOrDefault(configObject, "cameraInertiaDamping", JsonElement::getAsFloat, 0.2f);
-            enableTrainSway = getOrDefault(configObject, "enableTrainSway", JsonElement::getAsBoolean, false);
-            trainSwayMultiplier = getOrDefault(configObject, "trainSwayMultiplier", JsonElement::getAsFloat, 1.0f);
+            enableTrainSway = getOrDefault(configObject, "enableTrainSway", JsonElement::getAsBoolean, true);
+            trainSwayMultiplier = getOrDefault(configObject, "trainSwayMultiplier", JsonElement::getAsFloat, 0.7f);
             if (Float.isNaN(trainSwayMultiplier) || trainSwayMultiplier < 0f) trainSwayMultiplier = 0f;
-            if (trainSwayMultiplier > 1.5f) trainSwayMultiplier = 1.5f;
+            if (trainSwayMultiplier > 2.0f) trainSwayMultiplier = 2.0f;
+            trainSwayRailNodes = getOrDefault(configObject, "trainSwayRailNodes", JsonElement::getAsBoolean, true);
+            trainSwayRandom = getOrDefault(configObject, "trainSwayRandom", JsonElement::getAsBoolean, true);
+            trainSwayBoardingBoost = getOrDefault(configObject, "trainSwayBoardingBoost", JsonElement::getAsBoolean, true);
+            trainSwayBoardingBoostAmount = getOrDefault(configObject, "trainSwayBoardingBoostAmount", JsonElement::getAsFloat, 0.5f);
+            if (Float.isNaN(trainSwayBoardingBoostAmount) || trainSwayBoardingBoostAmount < 0f) trainSwayBoardingBoostAmount = 0f;
+            if (trainSwayBoardingBoostAmount > 2.0f) trainSwayBoardingBoostAmount = 2.0f;
             skipAnteRailRenderInShadowPass = getOrDefault(configObject, "skipAnteRailRenderInShadowPass", JsonElement::getAsBoolean, true);
             useEditBoxSetRailRolling = getOrDefault(configObject, "useEditBoxSetRailRolling", JsonElement::getAsBoolean, true);
             railDistanceRendererInterval = getOrDefault(configObject, "railDistanceRendererInterval", JsonElement::getAsInt, 5);
@@ -214,6 +228,10 @@ public class ClientConfig {
             configObject.addProperty("cameraInertiaDamping", cameraInertiaDamping);
             configObject.addProperty("enableTrainSway", enableTrainSway);
             configObject.addProperty("trainSwayMultiplier", trainSwayMultiplier);
+            configObject.addProperty("trainSwayRailNodes", trainSwayRailNodes);
+            configObject.addProperty("trainSwayRandom", trainSwayRandom);
+            configObject.addProperty("trainSwayBoardingBoost", trainSwayBoardingBoost);
+            configObject.addProperty("trainSwayBoardingBoostAmount", trainSwayBoardingBoostAmount);
             configObject.addProperty("skipAnteRailRenderInShadowPass", skipAnteRailRenderInShadowPass);
             eyecandyScreenGroup.save(configObject);
             directNodeScreenGroup.save(configObject);

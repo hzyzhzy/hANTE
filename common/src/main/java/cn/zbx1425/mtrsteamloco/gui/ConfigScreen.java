@@ -131,15 +131,44 @@ public final class ConfigScreen {
                         Text.translatable("gui.mtrsteamloco.config.client.train_sway"),
                         ClientConfig.enableTrainSway
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway.tooltip"))
-                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked).setDefaultValue(false).build()
+                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked).setDefaultValue(true).build()
         );
         view.addEntry(entryBuilder
                 .startIntSlider(
                         Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude"),
-                        Math.round(ClientConfig.trainSwayMultiplier * 100.0f), 0, 150
+                        Math.round(ClientConfig.trainSwayMultiplier * 100.0f), 0, 200
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude.tooltip"))
                 .setSaveConsumer(value -> ClientConfig.trainSwayMultiplier = value / 100.0f)
-                .setDefaultValue(100).build()
+                .setDefaultValue(70).build()
+        );
+        view.addEntry(entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_rail_nodes"),
+                        ClientConfig.trainSwayRailNodes
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_rail_nodes.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.trainSwayRailNodes = checked).setDefaultValue(true).build()
+        );
+        view.addEntry(entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_random"),
+                        ClientConfig.trainSwayRandom
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_random.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.trainSwayRandom = checked).setDefaultValue(true).build()
+        );
+        view.addEntry(entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding"),
+                        ClientConfig.trainSwayBoardingBoost
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.trainSwayBoardingBoost = checked).setDefaultValue(true).build()
+        );
+        view.addEntry(entryBuilder
+                .startIntSlider(
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding_amount"),
+                        Math.round(ClientConfig.trainSwayBoardingBoostAmount * 100.0f), 0, 200
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.trainSwayBoardingBoostAmount = value / 100.0f)
+                .setDefaultValue(50).build()
         );
         experimental.addEntry(entryBuilder.startTextDescription(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental.distance")
