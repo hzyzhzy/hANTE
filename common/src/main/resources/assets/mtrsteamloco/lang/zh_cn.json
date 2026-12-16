@@ -190,9 +190,9 @@
     "gui.mtrsteamloco.config.client.train_sway_random": "随机时间间隔摇晃",
     "gui.mtrsteamloco.config.client.train_sway_random.tooltip": "列车运行时以随机时间间隔产生轻微摇晃（MTR4 的巡航行进晃动）。",
     "gui.mtrsteamloco.config.client.train_sway_boarding": "上下车时加大摇晃",
-    "gui.mtrsteamloco.config.client.train_sway_boarding.tooltip": "检测到有乘客上下车（车门开启）时加大摇晃幅度并让摇晃更明显。",
+    "gui.mtrsteamloco.config.client.train_sway_boarding.tooltip": "检测到有乘客实际上车或下车（乘车玩家名单发生变化）时加大摇晃幅度并让摇晃更明显；仅开门不会触发。",
     "gui.mtrsteamloco.config.client.train_sway_boarding_amount": "上下车时加大幅度",
-    "gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip": "上下车期间额外增加的摇晃幅度（与基础幅度相加，默认 +50%，最高 +200%）。",
+    "gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip": "上下车加重生效期间额外增加的摇晃幅度（与基础幅度相加，默认 +50%，最高 +200%）。",
     "gui.mtrsteamloco.config.client.category.view": "视角",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "内存优化",
     "gui.mtrsteamloco.config.client.category.experimental.distance": "距离现象修复"

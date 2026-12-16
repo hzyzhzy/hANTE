@@ -5,7 +5,10 @@ import cn.zbx1425.mtrsteamloco.mixin.TrainAccessor;
 import mtr.data.Train;
 import mtr.data.TransportMode;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * MTR4-style vehicle oscillation (“列车摇晃”): the whole carriage gently rocks
@@ -23,9 +26,11 @@ import java.util.List;
  * <p>hANTE additions:
  * <ul>
  *   <li>each carriage gets a random phase offset so cars do not rock in lockstep;</li>
- *   <li>a separate “boarding / alighting” boost: while the doors are open (passengers
- *       moving in or out) the oscillation is pushed to a visible level and the
- *       multiplier is increased by {@link ClientConfig#trainSwayBoardingBoostAmount};</li>
+ *   <li>a separate “boarding / alighting” boost triggered by actual passenger changes:
+ *       MTR 3 tracks riding players in {@code Train.ridingEntities}; a UUID appearing
+ *       (boarding) or disappearing (alighting) pushes the oscillation to a visible level
+ *       and adds {@link ClientConfig#trainSwayBoardingBoostAmount} to the multiplier for
+ *       a short decay period. Doors merely opening does not trigger it;</li>
  *   <li>the rail-node sway and the random-interval sway can each be switched off.</li>
  * </ul>
  *
@@ -100,8 +105,11 @@ public final class TrainSway {
     /** Per-train sway state, stored on the train through {@link TrainExtraSupplier}. */
     public static final class State {
         Oscillation[] cars = new Oscillation[0];
-        /** 0..1 envelope while the doors are open (passengers boarding / alighting). */
+        /** 0..1 envelope triggered by actual boarding / alighting events and then decaying. */
         double boardingActivity = 0.0;
+        /** Snapshot of {@code Train.ridingEntities} on the previous update. */
+        final Set<UUID> lastRiders = new HashSet<>();
+        boolean ridersInitialised = false;
 
         public void ensureCars(int count, boolean enabled) {
             if (count <= 0) return;
@@ -155,14 +163,44 @@ public final class TrainSway {
         if (state == null) return;
         state.ensureCars(carCount, true);
 
-        // ---- boarding / alighting envelope (doors open => passengers moving) ----
-        double doorValue = Math.max(0.0, Math.min(1.0, train.getDoorValue()));
-        double doorActivity = 0.0;
-        if (ClientConfig.trainSwayBoardingBoost && doorValue > 0.05) {
-            doorActivity = Math.min(1.0, (doorValue - 0.05) / 0.45);
+        // ---- actual boarding / alighting detection ----
+        // MTR 3 stores the riding players' UUIDs in Train.ridingEntities (the same set that
+        // VehicleRidingClient updates). A UUID appearing = a passenger boarded; a UUID
+        // disappearing = a passenger alighted. Merely opening the doors does not trigger this.
+        state.boardingActivity *= Math.exp(-deltaMs / 1800.0);
+        try {
+            Set<UUID> riders = ((TrainAccessor) train).getRidingEntities();
+            if (riders != null) {
+                if (!state.ridersInitialised) {
+                    state.lastRiders.clear();
+                    state.lastRiders.addAll(riders);
+                    state.ridersInitialised = true;
+                } else if (!riders.equals(state.lastRiders)) {
+                    boolean changed = false;
+                    for (UUID id : riders) {
+                        if (!state.lastRiders.contains(id)) {
+                            changed = true; // boarded
+                            break;
+                        }
+                    }
+                    if (!changed) {
+                        for (UUID id : state.lastRiders) {
+                            if (!riders.contains(id)) {
+                                changed = true; // alighted
+                                break;
+                            }
+                        }
+                    }
+                    state.lastRiders.clear();
+                    state.lastRiders.addAll(riders);
+                    if (changed && ClientConfig.trainSwayBoardingBoost) {
+                        state.boardingActivity = 1.0;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // ridingEntities is optional: keep the previous activity state if unavailable.
         }
-        double decayedActivity = state.boardingActivity * Math.exp(-deltaMs / 1500.0);
-        state.boardingActivity = Math.max(doorActivity, decayedActivity);
         if (state.boardingActivity < 0.002) state.boardingActivity = 0.0;
 
         for (int i = 0; i < carCount; i++) {

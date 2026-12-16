@@ -113,7 +113,15 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.10**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.1.11**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.1.11 主要变更
+
+- 「上下车时加大摇晃」改为检测**真实上下车事件**：通过 MTR3 的 `Train.ridingEntities`
+  （乘车玩家 UUID 集合）变化判断——有玩家上车（UUID 新增）或下车（UUID 移除）才触发
+  摇晃加重，随后按约 1.8 秒时间常数平滑衰减；仅开门不再触发（1.1.10 的开门判定太不真实）；
+- 其余默认值与开关同 1.1.10：摇晃默认开启、默认 70%、滑条上限 200%；轨道节点摇晃 /
+  随机时间间隔摇晃 / 上下车加大摇晃 / 上下车加大幅度（默认 +50%，最高 +200%）。
 
 ### 1.1.10 主要变更
 
@@ -369,7 +377,18 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.10**, based on upstream `alpha` at `0506691f`.
+Current version: **1.1.11**, based on upstream `alpha` at `0506691f`.
+
+### 1.1.11 highlights
+
+- **Increase Sway While Boarding / Alighting** now reacts to **actual boarding/alighting events**:
+  it watches MTR 3's `Train.ridingEntities` (the set of riding player UUIDs). A UUID being added
+  (a player boards) or removed (a player alights) triggers the sway boost, which then decays
+  smoothly with a ~1.8 s time constant. Merely opening the doors no longer triggers it
+  (the door-based check in 1.1.10 was not realistic);
+- all other defaults and switches are as in 1.1.10: sway on by default, default 70%, slider up to
+  200%; rail-node sway / random-interval sway / boarding sway boost / boost amount (default +50%,
+  maximum +200%).
 
 ### 1.1.10 highlights
 
