@@ -113,7 +113,12 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.11**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.1.12**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.1.12 主要变更
+
+- 修复 **JS LCD 不跟随列车摇晃**（1.1.10 / 1.1.11 回归）：1.1.10 将摇晃旋转从车身姿态中拆出做缆车修复时，车身摇晃的旋转符号写反了，导致它与 hANTE 脚本列车用于 JS LCD 等脚本绘制部件的姿态方向相反——看起来就是 LCD 不跟车厢一起摇。现已恢复与 1.1.9 一致的符号约定，JS LCD 及其他脚本绘制的部件重新与车厢同步摇晃；
+- **上下车加大幅度默认值由 +50% 改为 +10%**（滑条范围仍为 0% ~ +200%）。
 
 ### 1.1.11 主要变更
 
@@ -377,7 +382,18 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.11**, based on upstream `alpha` at `0506691f`.
+Current version: **1.1.12**, based on upstream `alpha` at `0506691f`.
+
+### 1.1.12 highlights
+
+- Fixed **JS LCD not following train sway** (regression in 1.1.10 / 1.1.11): when 1.1.10 split the
+  sway rotation out of the combined car roll for the cable-car fix, the sway rotation sign for
+  the car body was inverted. It ended up opposite to hANTE's scripted-train pose, which is used
+  for JS LCDs and other script-drawn parts, so the LCD appeared not to sway with the car. The
+  sign convention now matches 1.1.9 again, so JS LCDs and other script-drawn parts sway in sync
+  with the carriage;
+- the **Boarding / Alighting Sway Boost default changed from +50% to +10%** (slider range is still
+  0% ~ +200%).
 
 ### 1.1.11 highlights
 

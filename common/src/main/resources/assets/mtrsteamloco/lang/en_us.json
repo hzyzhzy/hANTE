@@ -192,7 +192,7 @@
     "gui.mtrsteamloco.config.client.train_sway_boarding": "Increase Sway While Boarding / Alighting",
     "gui.mtrsteamloco.config.client.train_sway_boarding.tooltip": "Increase sway when a passenger actually boards or alights (the set of riding players changes), making the oscillation more noticeable; merely opening the doors does not trigger it.",
     "gui.mtrsteamloco.config.client.train_sway_boarding_amount": "Boarding / Alighting Sway Boost",
-    "gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip": "Extra sway amplitude added while the boarding / alighting boost is active (added to the base amplitude; default +50%, maximum +200%).",
+    "gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip": "Extra sway amplitude added while the boarding / alighting boost is active (added to the base amplitude; default +10%, maximum +200%).",
     "gui.mtrsteamloco.config.client.category.view": "View",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "Memory optimisation",
     "gui.mtrsteamloco.config.client.category.experimental.distance": "Distance-phenomenon fixes"

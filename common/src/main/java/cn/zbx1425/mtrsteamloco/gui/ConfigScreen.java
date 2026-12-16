@@ -168,7 +168,7 @@ public final class ConfigScreen {
                         Math.round(ClientConfig.trainSwayBoardingBoostAmount * 100.0f), 0, 200
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip"))
                 .setSaveConsumer(value -> ClientConfig.trainSwayBoardingBoostAmount = value / 100.0f)
-                .setDefaultValue(50).build()
+                .setDefaultValue(10).build()
         );
         experimental.addEntry(entryBuilder.startTextDescription(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental.distance")

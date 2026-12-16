@@ -85,8 +85,8 @@ public class ClientConfig {
     public static boolean trainSwayRandom = true;
     /** 检测到有乘客上下车（车门开启）时加大摇晃幅度的开关。 */
     public static boolean trainSwayBoardingBoost = true;
-    /** 上下车时额外增加的摇晃幅度（倍率，0.5 = 额外 +50%），与 trainSwayMultiplier 相加。 */
-    public static float trainSwayBoardingBoostAmount = 0.5f;
+    /** 上下车时额外增加的摇晃幅度（倍率，0.1 = 额外 +10%），与 trainSwayMultiplier 相加。 */
+    public static float trainSwayBoardingBoostAmount = 0.1f;
     /**
      * 阴影贴图 pass 中跳过 ANTE 自己的轨道渲染与几何提交（GlStateTracker/drawRails/drawScheduler）。
      * RenderTrains.render 每帧会被主 pass 与 Iris 阴影 pass 各调用一次，这段开销大且在阴影 pass 里
@@ -141,7 +141,7 @@ public class ClientConfig {
             trainSwayRailNodes = getOrDefault(configObject, "trainSwayRailNodes", JsonElement::getAsBoolean, true);
             trainSwayRandom = getOrDefault(configObject, "trainSwayRandom", JsonElement::getAsBoolean, true);
             trainSwayBoardingBoost = getOrDefault(configObject, "trainSwayBoardingBoost", JsonElement::getAsBoolean, true);
-            trainSwayBoardingBoostAmount = getOrDefault(configObject, "trainSwayBoardingBoostAmount", JsonElement::getAsFloat, 0.5f);
+            trainSwayBoardingBoostAmount = getOrDefault(configObject, "trainSwayBoardingBoostAmount", JsonElement::getAsFloat, 0.1f);
             if (Float.isNaN(trainSwayBoardingBoostAmount) || trainSwayBoardingBoostAmount < 0f) trainSwayBoardingBoostAmount = 0f;
             if (trainSwayBoardingBoostAmount > 2.0f) trainSwayBoardingBoostAmount = 2.0f;
             skipAnteRailRenderInShadowPass = getOrDefault(configObject, "skipAnteRailRenderInShadowPass", JsonElement::getAsBoolean, true);

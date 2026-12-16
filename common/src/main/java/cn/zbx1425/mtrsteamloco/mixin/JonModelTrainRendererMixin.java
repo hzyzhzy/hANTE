@@ -57,7 +57,12 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
             hante$noSwayPose.set(new org.joml.Matrix4f(matrices.last().pose()));
         }
         if (sway != 0F) {
-            float swayAngle = isReversed ? -sway : sway;
+            // Keep the same sign convention as the rail-roll rotation above (and as the
+            // original combined getRenderRollAngleAt call): non-reversed uses -roll.
+            // Inverting this would rock the model opposite to the script pose used for
+            // JS LCD / other script-drawn parts, so the LCD would appear not to sway
+            // with the body (regression in 1.1.10/1.1.11).
+            float swayAngle = isReversed ? sway : -sway;
             if (cableCar) {
                 // The grip is rendered at y = railOffset + 0.5; rotating around that point keeps
                 // the grip origin glued to the cable while the car body swings like a pendulum.

@@ -141,7 +141,7 @@
     "gui.mtrsteamloco.config.client.train_sway_boarding": "上下車時加大搖晃",
     "gui.mtrsteamloco.config.client.train_sway_boarding.tooltip": "偵測到有乘客實際上下車（乘車玩家名單發生變化）時加大搖晃幅度並讓搖晃更明顯；僅開門不會觸發。",
     "gui.mtrsteamloco.config.client.train_sway_boarding_amount": "上下車時加大幅度",
-    "gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip": "上下車加重生效期間額外增加的搖晃幅度（與基礎幅度相加，預設 +50%，最高 +200%）。",
+    "gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip": "上下車加重生效期間額外增加的搖晃幅度（與基礎幅度相加，預設 +10%，最高 +200%）。",
     "gui.mtrsteamloco.config.client.category.view": "視角",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "記憶體優化",
     "gui.mtrsteamloco.config.client.category.experimental.distance": "距離現象修復"
