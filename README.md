@@ -210,7 +210,7 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 - Minecraft **1.20.1**
 - Forge / Fabric 通用 jar（需要 Fabric API + MTR Fabric）
-- MTR **3**（Forge 侧已在 YMTR 3.6.3 测试，Fabric 侧已在 MTR Fabric 测试）
+- MTR **3.2.2** / YMTR **3.X.X**
 - 多人虚拟驾驶要求客户端和服务端使用同一个 jar
 
 ## 构建
@@ -506,7 +506,7 @@ Current version: **1.1.12**, based on upstream `alpha` at `0506691f`.
 
 - Minecraft **1.20.1**
 - Forge / Fabric universal jar (requires Fabric API + MTR Fabric)
-- MTR **3** (tested with YMTR 3.6.3 on Forge and with MTR Fabric)
+- MTR **3.2.2** / YMTR **3.X.X**
 - Client and server must use the same jar for multiplayer virtual driving
 
 ## Building
