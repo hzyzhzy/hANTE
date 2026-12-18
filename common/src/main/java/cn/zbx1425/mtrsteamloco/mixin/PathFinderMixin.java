@@ -19,7 +19,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PathFinder.class)
 public abstract class PathFinderMixin {
-
     @Inject(method = "findPath", at = @At("HEAD"), cancellable = true, remap = false)
     private static void findPath(List<PathData> path, Map<BlockPos, Map<BlockPos, Rail>> rails, List<SavedRailBase> savedRailBases, int stopIndexOffset, int cruisingAltitude, boolean useFastSpeed, CallbackInfoReturnable<Integer> cir) {
         System.out.println("Mixin findPath");

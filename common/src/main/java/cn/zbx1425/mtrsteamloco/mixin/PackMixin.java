@@ -21,7 +21,6 @@ import java.util.function.Supplier;
 
 @Mixin(Pack.class)
 public class PackMixin {
-
 #if MC_VERSION >= "11903"
     @Shadow @Final private Pack.ResourcesSupplier resources;
 #else

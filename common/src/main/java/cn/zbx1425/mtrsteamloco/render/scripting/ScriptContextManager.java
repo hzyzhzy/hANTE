@@ -3,7 +3,6 @@ package cn.zbx1425.mtrsteamloco.render.scripting;
 import java.util.*;
 
 public class ScriptContextManager {
-
     public static final Map<AbstractScriptContext, ScriptHolder> livingContexts = new HashMap<>();
 
     public static void trackContext(AbstractScriptContext context, ScriptHolder scriptHolder) {

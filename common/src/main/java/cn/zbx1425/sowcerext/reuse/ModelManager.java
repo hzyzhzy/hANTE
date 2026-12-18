@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.UUID;
 
 public class ModelManager {
-
     public HashMap<ResourceLocation, Model> uploadedModels = new HashMap<>();
     public HashMap<ResourceLocation, ModelCluster> uploadedVertArrays = new HashMap<>();
     public Map<ResourceLocation, WeakReference<RawModel>> loadedRawModels = new HashMap<>();
@@ -98,16 +97,14 @@ public class ModelManager {
                 break;
             case "nmb":
                 result = NmbModelLoader.loadModel(resourceManager, objLocation, atlasManager);
-                // result = CsvModelLoader.loadModel(resourceManager, new ResourceLocation(objLocation.toString().replace(".nmb", ".csv")), atlasManager);
+
                 break;
             case "animated":
                 throw new IllegalArgumentException("ANIMATED model cannot be loaded as RawModel.");
             default:
                 throw new IllegalArgumentException("Unknown model format: " + resourceManager);
         };
-        // The uploaded ModelCluster owns the GPU-side copy. Keep only a weak
-        // reference to the CPU-side RawModel so large modpacks can release it
-        // once no active model load needs it.
+
         loadedRawModels.put(objLocation, new WeakReference<>(result));
         return result;
     }
@@ -159,5 +156,4 @@ public class ModelManager {
             return result;
         }
     }
-
 }

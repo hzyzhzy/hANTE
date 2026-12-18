@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.function.Function;
 
 public class VertAttrState {
-
     public static final Function<Matrix4f, Matrix4f> BILLBOARD = (matrix) -> {
         Vector3f pos = matrix.getTranslationPart();
         Matrix4f result = new Matrix4f();
@@ -59,7 +58,6 @@ public class VertAttrState {
                     if (!ContextCapability.isGL4ES) {
                         GL33.glVertexAttribI2i(attr.location, (short) (overlayUV >>> 16), (short) (int) overlayUV);
                     } else {
-                        // GL4ES doesn't have binding for Attrib*i
                         GL33.glVertexAttrib2f(attr.location, (short) (overlayUV >>> 16), (short) (int) overlayUV);
                     }
                     break;
@@ -68,7 +66,6 @@ public class VertAttrState {
                     if (!ContextCapability.isGL4ES) {
                         GL33.glVertexAttribI2i(attr.location, (short) (lightmapUV >>> 16), (short) (int) lightmapUV);
                     } else {
-                        // GL4ES doesn't have binding for Attrib*i
                         GL33.glVertexAttrib2f(attr.location, (short) (lightmapUV >>> 16), (short) (int) lightmapUV);
                     }
                     break;
@@ -151,7 +148,6 @@ public class VertAttrState {
 
     public VertAttrState setModelMatrix(Matrix4f matrix) {
         this.matrixModel = (matrixIn) -> {
-            // nowMatrix = matrix;    
             return matrix;
         };
         return this;

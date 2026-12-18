@@ -54,7 +54,6 @@ import java.util.Iterator;
 import java.util.Map;
 
 public class BlockEntityDirectNodeRenderer extends BlockEntityRendererMapper<BlockEntityDirectNode> {
-
     private static final ResourceLocation VERTICAL_MODEL_LOCATION = new ResourceLocation(Main.MOD_ID, "models/block/rail_node_vertical.obj");
     private static final ResourceLocation CONNECTION_MODEL_LOCATION = new ResourceLocation(Main.MOD_ID, "models/block/rail_node_connection.obj");
 
@@ -113,7 +112,7 @@ public class BlockEntityDirectNodeRenderer extends BlockEntityRendererMapper<Blo
         HashSet<BlockEntityDirectNode> temp = new HashSet<>(entitysToRender);
         for (BlockEntityDirectNode blockEntity : temp) {
             if (blockEntity == null) continue;
-            
+
             final Level world = blockEntity.getLevel();
             if (world == null) continue;
 

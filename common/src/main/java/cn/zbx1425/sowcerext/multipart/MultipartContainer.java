@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import java.util.*;
 
 public class MultipartContainer {
-
     public List<PartBase> parts = new ArrayList<>();
 
     public void updateAndEnqueueAll(DrawScheduler scheduler, MultipartUpdateProp prop, Matrix4f basePose, int light) {
@@ -55,5 +54,4 @@ public class MultipartContainer {
         if (result.size() != parts.size()) throw new IllegalArgumentException("Multipart contains loop reference.");
         this.parts = result;
     }
-
 }

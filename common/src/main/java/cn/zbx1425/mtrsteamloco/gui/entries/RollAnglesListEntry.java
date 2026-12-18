@@ -80,7 +80,7 @@ import java.util.Optional;
 public class RollAnglesListEntry extends TooltipListEntry<String> implements ContainerEventHandler {
     private final List<Node> nodes = new ArrayList<>();
     private Node now = null;
-    
+
     Button btnAddNode = UtilitiesClient.newButton(
         Text.translatable("+"),
         sender -> addNode(new Node(0, 0)));
@@ -99,14 +99,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         }
     );
     Button btnAdjust;
-    // Button btnChangeMode = UtilitiesClient.newButton(
-    //     Text.translatable("⇄"),
-    //     sender -> {
-    //         ClientConfig.useEditBoxSetRailRolling = !ClientConfig.useEditBoxSetRailRolling;
-    //         ClientConfig.save();
-    //         focusNode(now);
-    //     }
-    // );
+
     private final List<AbstractWidget> widgets;
     private static final ResourceLocation WHITE = new ResourceLocation("minecraft", "textures/block/white_concrete_powder.png");
     private static final ResourceLocation POS = new ResourceLocation(Main.MOD_ID, "textures/gui/rail/ante.png");
@@ -143,7 +136,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         );
 
         positionInput = new SliderTextFieldGroup(
-            0F, (float) pickedRail.getLength(), 10000, e.modes[1], 
+            0F, (float) pickedRail.getLength(), 10000, e.modes[1],
             i -> {
                 e.modes[1] = i;
                 ClientConfig.save();
@@ -154,7 +147,6 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
             Text.translatable("gui.mtrsteamloco.brush_edit_rail.position_input")
         );
 
-        
         angleInput = new SliderTextFieldGroup(
             e.min, e.max, e.step, e.modes[0],
             i -> {
@@ -252,7 +244,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
             btnRemoveNode.active = false;
         }
     }
-    
+
     public void addNode(Node node) {
         addNode(node, true);
     }
@@ -294,7 +286,6 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
     }
     @Override
     public void save() {
-        
     }
     @Override
     public int getItemHeight() {
@@ -310,7 +301,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         res.addAll(angleInput.children());
         return res;
     }
-    
+
     @Override
     public List<? extends NarratableEntry> narratables() {
         List<NarratableEntry> res = new ArrayList<>(widgets);
@@ -338,7 +329,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         y += 24;
 
         offsetInput.render(matrices, x, y, entryWidth, entryHeight, mouseX, mouseY, isHovered, delta);
-    
+
         y += 24;
 
         y += 2;
@@ -378,7 +369,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         btnCopy.render(matrices, mouseX, mouseY, delta);
         btnAdjust.render(matrices, mouseX, mouseY, delta);
         y += 22;
-        
+
         if (now == null) return;
         positionInput.render(matrices, x, y, entryWidth, entryHeight, mouseX, mouseY, isHovered, delta);
 
@@ -391,7 +382,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
 
     protected FormattedCharSequence[] wrapLines(Component[] lines, int width) {
         final Font font = Minecraft.getInstance().font;
-        
+
         return Arrays.stream(lines)
                 .map(line -> font.split(line, width))
                 .flatMap(List::stream)
@@ -420,8 +411,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
     private static void blit(GuiGraphics guiGraphics, ResourceLocation texture, int x, int y, int width, int height) {
         guiGraphics.blit(texture, x, y, width, height, 0, 0, 1, 1, 1, 1);
     }
-    // private static void blit(GuiGraphics guiGraphics, int x1, int y1, int x2, int y2, int argb) {
-    // }
+
 #else
     private static int drawText(PoseStack matrices, Font font, String text, int x, int y, int color) {
         FormattedText formattedText = FormattedText.of(text);
@@ -436,9 +426,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         RenderSystem.setShaderTexture(0, texture);
         GuiComponent.blit(matrices, x, y, width, height, 0, 0, 1, 1, 1, 1);
     }
-    // private static void blit(PoseStack matrices, int x1, int y1, int x2, int y2, int argb) {
-    //     GuiComponent.fill(matrices, x1, y1, x2, y2, argb);
-    // }
+
 #endif
 
 #if MC_VERSION >= "12000"
@@ -461,24 +449,24 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
             this.textGetter = textGetter;
             this.valueSetter = valueSetter;
         }
-        
+
         @Override
         public void updateMessage() {
             setMessage(textGetter.apply(value));
         }
-        
+
         @Override
         protected void applyValue() {
             valueSetter.accept(value);
         }
-        
+
         @Override
         public boolean keyPressed(int int_1, int int_2, int int_3) {
             if (!isEditable())
                 return false;
             return super.keyPressed(int_1, int_2, int_3);
         }
-        
+
         @Override
         public boolean mouseDragged(double double_1, double double_2, int int_1, double double_3, double double_4) {
             if (!isEditable())
@@ -499,12 +487,12 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         private float angle;
         private int y;
         private boolean dragged = false;
-        // private static final ResourceLocation P = new ResourceLocation(Main.MOD_ID, "textures/gui/rail/p.png");
+
         private static final ResourceLocation P = new ResourceLocation(Main.MOD_ID, "textures/gui/rail/pi.png");
         private static final ResourceLocation Y = new ResourceLocation(Main.MOD_ID, "textures/gui/rail/y.png");
         private static final int NW = 6;
         private static final int NH = 10;
-        
+
         public Node(double value, float angle) {
             this.value = value / pickedRail.getLength();
             this.angle = angle;
@@ -517,9 +505,9 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
 
 #if MC_VERSION >= "12000"
         public void render(GuiGraphics matrices, int x, int y, int width, int height, int mouseX, int mouseY, boolean isHovered, float delta) {
-#else 
+#else
         public void render(PoseStack matrices, int x, int y, int width, int height, int mouseX, int mouseY, boolean isHovered, float delta) {
-#endif  
+#endif
             this.y = y;
             if (isActive()) {
                 blit(matrices, Y, getX() - NW / 2, this.y - NH / 2,  NW, NH);
@@ -571,7 +559,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
 
 #if MC_VERSION >= "11904"
         boolean isFocused = false;
-        
+
         @Override
         public boolean isFocused() {
             return isFocused;
@@ -692,7 +680,7 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
         public void switchMode(int mode) {
             mode = mode % 2;
             if (mode == this.mode) return;
-                
+
             this.mode = mode;
             saveModeConsumer.accept(mode);
 
@@ -732,9 +720,9 @@ public class RollAnglesListEntry extends TooltipListEntry<String> implements Con
 
     #if MC_VERSION >= "12000"
         public void render(GuiGraphics matrices, int x, int y, int width, int height, int mouseX, int mouseY, boolean isHovered, float delta) {
-    #else 
+    #else
         public void render(PoseStack matrices, int x, int y, int width, int height, int mouseX, int mouseY, boolean isHovered, float delta) {
-    #endif 
+    #endif
             y += 2;
             int v1 = (int) Math.round(width * 0.5D);
             int v4 = Math.min(v1, 380);

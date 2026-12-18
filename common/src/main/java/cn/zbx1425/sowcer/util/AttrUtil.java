@@ -6,7 +6,6 @@ import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 
 public class AttrUtil {
-
     public static final Matrix4f MAT_NO_TRANSFORM = new Matrix4f();
 
     public static int exchangeLightmapUVBits(int light) {

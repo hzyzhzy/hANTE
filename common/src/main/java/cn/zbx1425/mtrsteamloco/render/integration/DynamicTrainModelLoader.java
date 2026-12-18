@@ -32,7 +32,6 @@ import java.util.*;
 import java.util.function.Function;
 
 public class DynamicTrainModelLoader {
-
     private static Map<String, RawModel> cachedModels;
     private static String cachedPath;
     private static long cachedPathMtime = 0;
@@ -79,7 +78,6 @@ public class DynamicTrainModelLoader {
                         String modelLocationName = modelLocation.getPath().substring(modelLocation.getPath().lastIndexOf('/') + 1)
                                 + (isModelReversed ? "/reversed" : "");
 
-                        // Load models and register parts under alias
                         Map<String, RawModel> modelParts = ObjModelLoader.loadModels(
                                 MtrModelRegistryUtil.resourceManager,
                                 modelLocation,
@@ -97,7 +95,6 @@ public class DynamicTrainModelLoader {
                             models.put(modelLocationName + "/" + entry.getKey(), entry.getValue());
                         }
 
-                        // Don't process part definitions specially targeting parts in a single model file
                         previousParts.forEach(elem -> {
                             if (elem.get("name").getAsString().startsWith(modelLocationName)) {
                                 newParts.add(elem);
@@ -113,7 +110,6 @@ public class DynamicTrainModelLoader {
                                 + (isModelReversed ? "/reversed" : "");String whiteList = rlListPairs[i * 2 + 1].split(";", -1)[0];
                         String blackList = rlListPairs[i * 2 + 1].split(";", -1)[1];
 
-                        // Apply general parts for each sub model
                         for (JsonObject part : previousParts) {
                             JsonObject newPartObj = (JsonObject)(new JsonParser()).parse(part.toString());
                             String previousName = newPartObj.get("name").getAsString();
@@ -125,7 +121,6 @@ public class DynamicTrainModelLoader {
                             newPartObj.addProperty("blacklisted_cars", blackList);
 
                             if (isModelReversed) {
-                                // Reverse door commands
                                 ResourcePackCreatorProperties.DoorOffset newDoorOffset =
                                         EnumHelper.valueOf(ResourcePackCreatorProperties.DoorOffset.NONE, newPartObj.get("door_offset").getAsString().toUpperCase(Locale.ROOT));
                                 newDoorOffset = switch (newDoorOffset) {
@@ -137,7 +132,7 @@ public class DynamicTrainModelLoader {
                                 };
                                 newPartObj.remove("door_offset");
                                 newPartObj.addProperty("door_offset", newDoorOffset.toString());
-                                // Reverse render conditions
+
                                 ResourcePackCreatorProperties.RenderCondition newRenderCondition =
                                         EnumHelper.valueOf(ResourcePackCreatorProperties.RenderCondition.ALL, newPartObj.get("render_condition").getAsString().toUpperCase(Locale.ROOT));
                                 newRenderCondition = switch (newRenderCondition) {
@@ -149,7 +144,7 @@ public class DynamicTrainModelLoader {
                                 };
                                 newPartObj.remove("render_condition");
                                 newPartObj.addProperty("render_condition", newRenderCondition.toString());
-                                // Reverse position offsets
+
                                 JsonArray newPositions = new JsonArray();
                                 JsonArray oldPositions = newPartObj.get("positions").getAsJsonArray();
                                 for (int j = 0; j < oldPositions.size(); j++) {
@@ -180,7 +175,7 @@ public class DynamicTrainModelLoader {
                             MtrModelRegistryUtil.getPathFromDummyBbData(model),
                             MainClient.atlasManager
                     );
-                    // Apply logo texture to make it look more interesting
+
                     for (RawModel partModel : cachedModels.values()) {
                         partModel.replaceAllTexture(MtrModelRegistryUtil.PLACEHOLDER_TILE_TEXTURE_LOCATION);
                     }
@@ -190,14 +185,13 @@ public class DynamicTrainModelLoader {
                 models = cachedModels;
             }
 
-            // Apply repaint texture
             String repaintTexture = MtrModelRegistryUtil.getTextureIdFromDummyBbData(model);
             if (!StringUtils.isEmpty(repaintTexture)) {
                 for (RawModel partModel : models.values()) {
                     partModel.replaceTexture("default.png", new ResourceLocation(repaintTexture));
                 }
             }
-            // Apply FlipV
+
             if (MtrModelRegistryUtil.getFlipVFromDummyBbData(model)) {
                 for (RawModel partModel : models.values()) {
                     partModel.applyUVMirror(false, true);
@@ -235,7 +229,6 @@ public class DynamicTrainModelLoader {
             });
 
             if (bbDataType == 1) {
-                // Loading from a resource pack. Merge the parts.
                 Map<PartBatch, RawModel> mergedModels = new HashMap<>();
                 target.properties.getAsJsonArray(IResourcePackCreatorProperties.KEY_PROPERTIES_PARTS).forEach(elem -> {
                     JsonObject partObject = elem.getAsJsonObject();
@@ -278,7 +271,6 @@ public class DynamicTrainModelLoader {
                 }
                 if (isLoadingFromEditor) GlStateTracker.restore();
             } else {
-                // Loading in RP editor. Don't merge the parts.
                 boolean isLoadingFromEditor = !GlStateTracker.isStateProtected;
                 if (isLoadingFromEditor) GlStateTracker.capture();
                 for (Map.Entry<String, RawModel> entry : models.entrySet()) {
@@ -359,7 +351,6 @@ public class DynamicTrainModelLoader {
     }
 
     public static class PartBatch {
-
         public final ResourcePackCreatorProperties.DoorOffset doorOffset;
         public final ResourcePackCreatorProperties.RenderCondition renderCondition;
         public final String whitelistedCars;
@@ -373,7 +364,6 @@ public class DynamicTrainModelLoader {
             ResourcePackCreatorProperties.DoorOffset rawDoorOffset = EnumHelper.valueOf(ResourcePackCreatorProperties.DoorOffset.NONE,
                     partObject.get(IResourcePackCreatorProperties.KEY_PROPERTIES_DOOR_OFFSET).getAsString());
             if (mirror) {
-                // Compensate for the lost mirror property in combined part
                 doorOffset = switch (rawDoorOffset) {
                     case NONE -> ResourcePackCreatorProperties.DoorOffset.NONE;
                     case LEFT_NEGATIVE -> ResourcePackCreatorProperties.DoorOffset.LEFT_POSITIVE;

@@ -38,7 +38,6 @@ import cn.zbx1425.mtrsteamloco.Main;
 import java.util.*;
 
 public class RailRenderDispatcher {
-
     private final HashMap<Rail, BakedRail> railRefMap = new HashMap<>();
     private final HashMap<String, HashMap<Long, RailChunkBase>> railChunkMap = new HashMap<>();
     private final List<RailChunkBase> railChunkList = new LinkedList<>();
@@ -181,7 +180,7 @@ public class RailRenderDispatcher {
                     chunk.rebuildBuffer(level);
                     RenderUtil.displayStatusMessage("Rebuilt: " + chunk.getChunkPos().toString());
 #else
-                if (MTRClient.isReplayMod() || buffersRebuilt < 1) chunk.rebuildBuffer(level); // One per frame
+                if (MTRClient.isReplayMod() || buffersRebuilt < 1) chunk.rebuildBuffer(level);
 #endif
                 buffersRebuilt++;
             }
@@ -190,7 +189,6 @@ public class RailRenderDispatcher {
             }
         }
 
-        // 轨道脚本模型的父矩阵要统一成 R*T(-cam)，否则在去掉栈内相机平移的宿主上会整体偏移
         Matrix4f scriptViewMatrix = RenderSpace.normalizeView(viewMatrix);
         Collection<BakedRail> bakedRails = railRefMap.values();
         for (BakedRail rail : bakedRails) {
@@ -205,14 +203,11 @@ public class RailRenderDispatcher {
     }
 
     public void drawRailNodes(Level level, DrawScheduler drawScheduler, Matrix4f viewMatrix) {
-        // 阴影 pass 用光源视角矩阵，节点按相机坐标定位会让影子跟着视角抖，直接跳过
         try {
             if (cn.zbx1425.mtrsteamloco.render.ShadersModHandler.isRenderingShadowPass()) return;
         } catch (Throwable ignored) {
         }
         if (isHoldingRailItemOrBrush) {
-            // 节点用世界坐标定位，先在 double 下换成相机相对位移再写进矩阵，
-            // 否则 float 在远处会把平移列的数量级差吃掉，节点会错位
             Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             HashSet<BlockPos> drawnNodes = new HashSet<>();
             for (Map.Entry<BlockPos, Map<BlockPos, Rail>> entryStart : ClientData.RAILS.entrySet()) {
@@ -242,7 +237,6 @@ public class RailRenderDispatcher {
         }
     }
 
-    // "null": hidden, "": use MTR's default pipeline
     public static String getModelKeyForRender(Rail rail) {
         String customModelKey = ((RailExtraSupplier)rail).getModelKey();
         if (customModelKey.equals("") || !RailModelRegistry.elements.containsKey(customModelKey)) {
@@ -265,7 +259,6 @@ public class RailRenderDispatcher {
     }
 
     public void drawBoundingBoxes(PoseStack matrixStack, VertexConsumer buffer) {
-        // 包围盒是世界坐标；若宿主已去掉栈里的相机平移，这里要自己减掉
         Vec3 worldToStack = RenderSpace.worldShift();
         for (RailChunkBase chunk : railChunkList) {
             boolean isChunkEven = chunk.isEven();
@@ -275,7 +268,6 @@ public class RailRenderDispatcher {
             Vec3 debugChunkOrigin = chunk.getChunkOrigin();
             for (ArrayList<Matrix4f> rail : chunk.containingRails.values()) {
                 for (Matrix4f pieceMat : rail) {
-                    // 片段矩阵现在是区块相对坐标，加回区块原点才是世界坐标
                     final Vec3 lightPos = debugChunkOrigin.add(pieceMat.getTranslationPart().toVec3());
                     final BlockPos lightBlockPos = new BlockPos(Mth.floor(lightPos.x), Mth.floor(lightPos.y + 0.1), Mth.floor(lightPos.z));
                     LevelRenderer.renderLineBox(matrixStack, buffer, new AABB(lightBlockPos).move(worldToStack),

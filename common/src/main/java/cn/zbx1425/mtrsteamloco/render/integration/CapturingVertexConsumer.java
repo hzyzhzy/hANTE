@@ -18,7 +18,6 @@ import java.util.Arrays;
 import java.util.stream.IntStream;
 
 public class CapturingVertexConsumer implements VertexConsumer {
-
     RawModel[] models = new RawModel[5];
     RawMesh[] buildingMeshes = new RawMesh[5];
     Vertex buildingVertex = new Vertex();
@@ -31,7 +30,6 @@ public class CapturingVertexConsumer implements VertexConsumer {
         dumpModelPartQuads(modelPart, new PoseStack(), this, 0, 0);
     }
 
-    // Sodium mixins into ModelPart.compile, so cannot directly call that
     public static void dumpModelPartQuads(ModelPart modelPart, PoseStack poseStack, VertexConsumer vertexConsumer, int packedLight, int packedOverlay) {
         if (modelPart.visible) {
             if (!((ModelPartAccessor)(Object)modelPart).getCubes().isEmpty() || !((ModelPartAccessor)(Object)modelPart).getChildren().isEmpty()) {
@@ -93,7 +91,6 @@ public class CapturingVertexConsumer implements VertexConsumer {
 
     @Override
     public @NotNull VertexConsumer color(int red, int green, int blue, int alpha) {
-        // Unused
         return this;
     }
 
@@ -106,13 +103,11 @@ public class CapturingVertexConsumer implements VertexConsumer {
 
     @Override
     public @NotNull VertexConsumer overlayCoords(int u, int v) {
-        // Unused
         return this;
     }
 
     @Override
     public @NotNull VertexConsumer uv2(int u, int v) {
-        // Unused
         return this;
     }
 
@@ -146,11 +141,9 @@ public class CapturingVertexConsumer implements VertexConsumer {
 
     @Override
     public void defaultColor(int defaultR, int defaultG, int defaultB, int defaultA) {
-
     }
 
     @Override
     public void unsetDefaultColor() {
-
     }
 }

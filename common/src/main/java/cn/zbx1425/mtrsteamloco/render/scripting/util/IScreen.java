@@ -31,7 +31,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public interface IScreen {
-
     public static interface ClothConfig2 {
         public static ConfigBuilder createConfigBuilder() {
             return ConfigBuilder.create();
@@ -373,7 +372,5 @@ public interface IScreen {
         public interface IsMouseOverFunction {
             boolean isMouseOver(WithTextrue screen, double p_94748_, double p_94749_);
         }
-
-
     }
 }

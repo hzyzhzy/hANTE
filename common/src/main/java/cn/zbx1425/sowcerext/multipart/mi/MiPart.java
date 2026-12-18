@@ -11,7 +11,6 @@ import cn.zbx1425.sowcer.math.Vector3f;
 import java.util.*;
 
 public class MiPart extends PartBase {
-
     private ModelCluster model = null;
 
     public String name;
@@ -77,7 +76,6 @@ public class MiPart extends PartBase {
     }
 
     public static class FloatSpline {
-
         public TreeMap<Float, Float> spline = new TreeMap<>();
 
         public float getValue(float key) {

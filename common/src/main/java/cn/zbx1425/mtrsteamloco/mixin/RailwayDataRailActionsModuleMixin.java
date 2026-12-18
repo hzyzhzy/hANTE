@@ -19,7 +19,6 @@ import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(RailwayDataRailActionsModule.class)
 public class RailwayDataRailActionsModuleMixin extends RailwayDataModuleBase implements RailActionsModuleExtraSupplier {
-
     public RailwayDataRailActionsModuleMixin(RailwayData railwayData, Level world, Map<BlockPos, Map<BlockPos, Rail>> rails) {
         super(railwayData, world, rails);
     }

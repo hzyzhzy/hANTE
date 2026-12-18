@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 
 public class ResourceUtil {
-
     public static String readResource(ResourceManager manager, ResourceLocation location) throws IOException {
         final List<Resource> resources = UtilitiesClient.getResources(manager, location);
         if (resources.isEmpty()) return "";

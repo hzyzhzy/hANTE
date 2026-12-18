@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ResourcePackCreatorScreen.class)
 public class ResourcePackCreatorScreenMixin {
-
     @Shadow(remap = false)
     private static int guiCounter;
 

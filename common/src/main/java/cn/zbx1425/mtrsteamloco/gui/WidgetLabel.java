@@ -14,7 +14,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
 public class WidgetLabel extends AbstractWidget {
-
     public boolean alignR = false;
 
     private final Runnable onClick;

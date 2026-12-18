@@ -21,7 +21,6 @@ import org.spongepowered.asm.mixin.Mixin;
 
 @Mixin(ItemWithCreativeTabBase.class)
 public abstract class ItemWithCreativeTabBaseMixin extends Item {
-
     public ItemWithCreativeTabBaseMixin(Properties properties) {
         super(properties);
     }
@@ -45,14 +44,12 @@ public abstract class ItemWithCreativeTabBaseMixin extends Item {
                 }
                 if (context.isSecondaryUseActive()) {
                     if (level.isClientSide) {
-                        // BrushEditRailScreen.acquirePickInfoWhenUse();
                         return super.useOn(context);
                     } else {
                         PacketScreen.sendScreenBlockS2C((ServerPlayer) context.getPlayer(), "brush_edit_rail", BlockPos.ZERO);
                     }
                 } else {
                     if (level.isClientSide) {
-                        // BrushEditRailScreen.acquirePickInfoWhenUse();
                         CompoundTag railBrushProp = context.getPlayer().getMainHandItem().getTagElement("NTERailBrush");
                         BrushEditRailScreen.applyBrushToPickedRail(railBrushProp, true);
                     } else {

@@ -26,7 +26,6 @@ import java.util.*;
 import java.io.InputStream;
 
 public class ObjModelLoader {
-
     public static RawModel loadModel(InputStream obj, InputStream mtl, ResourceLocation location, AtlasManager atlasManager) throws IOException {
         Obj srcObj = ObjReader.read(obj);
         Map<String, Mtl> materials = loadMaterials(mtl);
@@ -194,7 +193,6 @@ public class ObjModelLoader {
         return result;
     }
 
-
     public static void saveModels(Map<String, RawModel> models, Path objOutputFile, Path mtlOutputFile, boolean withNormal) throws IOException {
         String mtlFileName = mtlOutputFile.getFileName().toString();
         try (PrintWriter objFile = new PrintWriter(Files.newOutputStream(objOutputFile));
@@ -260,9 +258,7 @@ public class ObjModelLoader {
         }
     }
 
-
     private static class ZeroFloatTuple implements FloatTuple {
-
         public static final ZeroFloatTuple ZERO2 = new ZeroFloatTuple(2);
         public static final ZeroFloatTuple ZERO3 = new ZeroFloatTuple(3);
 
@@ -297,5 +293,4 @@ public class ObjModelLoader {
             return dimensions;
         }
     }
-
 }

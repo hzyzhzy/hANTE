@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.ShaderInstance;
 import org.lwjgl.opengl.GL33;
 
 public class GlStateTracker {
-
     private static int vertArrayBinding;
     private static int arrayBufBinding;
     private static int elementBufBinding;
@@ -16,7 +15,6 @@ public class GlStateTracker {
     public static boolean isStateProtected;
 
     public static void capture() {
-        // if (isStateProtected) throw new IllegalStateException("GlStateTracker: Nesting");
         if (isStateProtected) return;
 
         vertArrayBinding = GL33.glGetInteger(GL33.GL_VERTEX_ARRAY_BINDING);
@@ -36,7 +34,6 @@ public class GlStateTracker {
 
         RenderSystem.setShader(() -> currentShaderInstance);
 
-        // Obtain original state from RenderSystem?
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
 
@@ -46,5 +43,4 @@ public class GlStateTracker {
     public static void assertProtected() {
         if (!isStateProtected) throw new IllegalStateException("GlStateTracker: Not protected");
     }
-
 }

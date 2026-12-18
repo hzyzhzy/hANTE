@@ -29,11 +29,10 @@ import java.util.function.Supplier;
 
 @Environment(EnvType.CLIENT)
 public class ButtonListEntry extends TooltipListEntry<String> implements ContainerEventHandler{
-    
     public static ButtonListEntry createCenteredInstance(Component filler, Button.OnPress onPress) {
         Button btn = UtilitiesClient.newButton(filler, onPress);
         btn.setWidth(300);
-        ButtonListEntry entry = new ButtonListEntry(Text.literal(""), btn, 
+        ButtonListEntry entry = new ButtonListEntry(Text.literal(""), btn,
             (e, b, a1, a2, a3, a4, a5, a6, a7, a8, a9) -> {
                 Window window = Minecraft.getInstance().getWindow();
                 UtilitiesClient.setWidgetX(b, (window.getGuiScaledWidth() / 2 - 150));
@@ -51,13 +50,13 @@ public class ButtonListEntry extends TooltipListEntry<String> implements Contain
     public ButtonListEntry(Component name, Button button, Processor processor) {
         this(name, button, processor, null);
     }
-    
+
     @ApiStatus.Internal
     @Deprecated
     public ButtonListEntry(Component name, Button button, Processor processor, Supplier<Optional<Component[]>> tooltipSupplier) {
         this(name, button, processor, tooltipSupplier, false);
     }
-    
+
     @ApiStatus.Internal
     @Deprecated
     public ButtonListEntry(Component name, Button button, Processor processor, Supplier<Optional<Component[]>> tooltipSupplier, boolean requiresRestart) {
@@ -66,22 +65,22 @@ public class ButtonListEntry extends TooltipListEntry<String> implements Contain
         this.buttonWidget = button;
         this.widgets = Lists.newArrayList(buttonWidget);
     }
-    
+
     @Override
     public boolean isEdited() {
         return false;
     }
-    
+
     @Override
     public String getValue() {
         return "";
     }
-    
+
     @Override
     public Optional<String> getDefaultValue() {
         return Optional.empty();
     }
-    
+
     @Override
 #if MC_VERSION >= "12000"
     public void render(GuiGraphics matrices, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean isHovered, float delta) {
@@ -103,15 +102,14 @@ public class ButtonListEntry extends TooltipListEntry<String> implements Contain
     public List<? extends GuiEventListener> children() {
         return widgets;
     }
-    
+
     @Override
     public List<? extends NarratableEntry> narratables() {
         return widgets;
     }
-    
+
     @Override
     public void save() {
-        
     }
 
     public interface Processor {

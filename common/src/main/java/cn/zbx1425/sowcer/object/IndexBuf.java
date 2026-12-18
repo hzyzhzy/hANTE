@@ -3,7 +3,6 @@ package cn.zbx1425.sowcer.object;
 import org.lwjgl.opengl.GL33;
 
 public class IndexBuf extends VertBuf {
-
     public int faceCount;
     public final int indexType;
 
@@ -19,5 +18,4 @@ public class IndexBuf extends VertBuf {
         this.faceCount = faceCount;
         this.vertexCount = faceCount * 3;
     }
-
 }

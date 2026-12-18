@@ -31,7 +31,6 @@ import java.io.IOException;
 import java.util.HashMap;
 
 public class CustomResources {
-
     public static void reset(ResourceManager resourceManager) {
         try {
             MainClient.drawScheduler.reloadShaders(resourceManager);
@@ -50,7 +49,6 @@ public class CustomResources {
         EyeCandyRegistry.reload(resourceManager);
         RailModelRegistry.reload(resourceManager);
 
-        // ScriptHolder.resetRunner();
         ScriptResourceUtil.init(resourceManager);
         ScriptedCustomTrains.init(resourceManager);
 
@@ -105,12 +103,9 @@ public class CustomResources {
     }
 
     public static void resetComponents() {
-        // Notify TrainLoopingSoundInstance to stop
         ClientData.TRAINS.forEach(train -> train.isRemoved = true);
         Minecraft.getInstance().getSoundManager().tick(false);
 
-        // Assign new ScriptContext for BlockEntityEyeCandy
-        // Train have it done with train.isRemoved and new TrainRendererBase
         for (AbstractScriptContext scriptCtx : ScriptContextManager.livingContexts.keySet()) {
             if (scriptCtx instanceof EyeCandyScriptContext eyeScriptCtx) {
                 eyeScriptCtx.disposeForReload = true;

@@ -10,7 +10,6 @@ import mtr.mappings.ModelDataWrapper;
 import mtr.mappings.ModelMapper;
 
 public class SowcerModelAgent extends ModelMapper {
-
     public final ModelCluster uploadedModel;
 
     private final boolean bbCoords;
@@ -24,13 +23,12 @@ public class SowcerModelAgent extends ModelMapper {
     @Override
     public void render(PoseStack matrices, VertexConsumer vertices, float x, float y, float z, float rotateY, int light, int overlay) {
         Matrix4f partPose = new Matrix4f(matrices.last().pose()).copy();
-        if (!bbCoords) partPose.rotateX((float) Math.PI); // Undo MTR's blockbench compatibility rotation
+        if (!bbCoords) partPose.rotateX((float) Math.PI);
         Matrix4f localPose = Matrix4f.translation(x / 16f, y / 16f, z / 16f);
         localPose.rotateY(rotateY);
         partPose.multiply(localPose);
         MainClient.drawScheduler.enqueue(uploadedModel, partPose, light);
     }
-
 
     @Override
     public void render(PoseStack matrices, VertexConsumer vertices, float x, float z, float rotateY, int light, int overlay) {

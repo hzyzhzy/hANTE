@@ -25,7 +25,6 @@ import java.util.Collection;
 
 @SuppressWarnings("unused")
 public class TrainScriptContext extends AbstractScriptContext {
-
     public TrainClient train;
     public TrainWrapper trainExtra;
     protected TrainWrapper trainExtraWriting;
@@ -104,7 +103,7 @@ public class TrainScriptContext extends AbstractScriptContext {
     }
 
     public void playCarSound(ResourceLocation sound, int carIndex, float x, float y, float z, float volume, float pitch) {
-        scriptResultWriting.addCarSound(carIndex, 
+        scriptResultWriting.addCarSound(carIndex,
 #if MC_VERSION >= "11903"
         SoundEvent.createVariableRangeEvent(sound)
 #else

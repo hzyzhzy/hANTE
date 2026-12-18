@@ -8,9 +8,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.pipeline.RenderCall;
 
 public class DynamicModelHolder {
-
     private ModelCluster uploadedModel = null;
-    
+
     private RenderCall uploadCall = null;
     public void uploadLater(RawModel rawModel) {
         RawModel finalRawModel = rawModel.copyForMaterialChanges();

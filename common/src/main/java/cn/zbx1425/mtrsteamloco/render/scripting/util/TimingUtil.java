@@ -6,7 +6,6 @@ import cn.zbx1425.mtrsteamloco.render.scripting.ScriptHolder;
 
 @SuppressWarnings("unused")
 public class TimingUtil {
-
     private static double timeElapsedForScript = 0;
     private static double frameDeltaForScript = 0;
 

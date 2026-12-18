@@ -28,7 +28,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class BlockDirectNode extends BlockNode implements EntityBlockMapper {
-
     public BlockDirectNode() {
         super(TransportMode.TRAIN);
     }
@@ -105,7 +104,7 @@ public class BlockDirectNode extends BlockNode implements EntityBlockMapper {
 
             RailwayData railwayData = RailwayData.getInstance(world);
             if (railwayData == null) return;
-            
+
             Map<BlockPos, Map<BlockPos, Rail>> rails = ((RailwayDataAccessor) railwayData).getRails();
             if (rails == null) return;
 
@@ -122,7 +121,7 @@ public class BlockDirectNode extends BlockNode implements EntityBlockMapper {
 
                 Rail railForward = newRail(from, angleFrom, target, angleTarget, forward);
                 Rail railBackward = newRail(target, angleTarget, from, angleFrom, backward);
-                
+
                 railwayData.addRail(null, forward.transportMode, from, target, railForward, false);
                 railwayData.addRail(null, backward.transportMode, target, from, railBackward, false);
                 PacketTrainDataGuiServer.createRailS2C(world, forward.transportMode, from, target, railForward, railBackward, 0);
@@ -160,7 +159,7 @@ public class BlockDirectNode extends BlockNode implements EntityBlockMapper {
         public boolean isBound() {
             return railAngle != null;
         }
-        
+
         @Override
         public void readCompoundTag(CompoundTag compoundTag) {
             if (compoundTag.contains(KEY_ANGLE)) {

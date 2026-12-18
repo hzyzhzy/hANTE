@@ -13,7 +13,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class WidgetSlider extends AbstractSliderButton implements IGui {
-
     private final int maxValue;
     private final Function<Integer, Component> setMessage;
     private boolean editable = true;

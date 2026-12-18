@@ -17,14 +17,13 @@ import java.util.Map;
 import java.util.Collection;
 
 public class EyeCandyScriptContext extends AbstractScriptContext {
-
     public BlockEyeCandy.BlockEntityEyeCandy entity;
 
     public EyeCandyDrawCalls scriptResult;
     private EyeCandyDrawCalls scriptResultWriting;
 
     public Map<Object, DrawCall> drawCalls = new HashMap<>();
-    
+
     public EyeCandyScriptContext(BlockEyeCandy.BlockEntityEyeCandy entity) {
         scriptResult = new EyeCandyDrawCalls();
         scriptResultWriting = new EyeCandyDrawCalls();
@@ -54,7 +53,6 @@ public class EyeCandyScriptContext extends AbstractScriptContext {
         return entity;
     }
 
-    // Something more graceful?
     public boolean disposeForReload = false;
 
     @Override

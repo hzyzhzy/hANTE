@@ -8,7 +8,6 @@ import java.util.HashMap;
 import java.util.Objects;
 
 public class VertAttrMapping {
-
     public final HashMap<VertAttrType, VertAttrSrc> sources;
     public final HashMap<VertAttrType, Integer> pointers = new HashMap<>();
     public final int strideVertex, strideInstance;
@@ -32,7 +31,7 @@ public class VertAttrMapping {
                     break;
             }
         }
-        // Align stride to 4 bytes
+
         if (strideVertex % 4 != 0) {
             paddingVertex = 4 - strideVertex % 4;
             strideVertex += paddingVertex;
@@ -85,7 +84,6 @@ public class VertAttrMapping {
     }
 
     public static class Builder {
-
         private final HashMap<VertAttrType, VertAttrSrc> sources;
 
         public Builder() {

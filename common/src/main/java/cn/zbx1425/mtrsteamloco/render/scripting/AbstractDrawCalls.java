@@ -10,7 +10,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
 public abstract class AbstractDrawCalls {
-
     public static interface DrawCall {
         public void commit(DrawScheduler drawScheduler, Matrix4f basePose, Matrix4f worldPose, int light);
     }
@@ -48,7 +47,6 @@ public abstract class AbstractDrawCalls {
     }
 
     public static class ClusterDrawCall extends DrawCallBase {
-
         public ClusterDrawCall(ModelCluster model, Matrix4f pose) {
             super(model, pose);
         }

@@ -11,7 +11,6 @@ import java.util.UUID;
 
 @Mixin(Train.class)
 public interface TrainAccessor {
-
     @Accessor(value = "distances", remap = false)
     List<Double> getDistances();
 

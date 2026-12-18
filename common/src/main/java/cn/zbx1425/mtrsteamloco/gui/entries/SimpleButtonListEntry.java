@@ -1,22 +1,3 @@
-/*
- * This file is part of Cloth Config.
- * Copyright (C) 2020 - 2021 shedaniel
- *
- * This program is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 3 of the License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Lesser General Public License for more details.
- *
- * You should have received a copy of the GNU Lesser General Public License
- * along with this program; if not, write to the Free Software Foundation,
- * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
- */
-
 package cn.zbx1425.mtrsteamloco.gui.entries;
 
 import com.google.common.collect.Lists;
@@ -51,11 +32,10 @@ import java.util.function.Supplier;
 
 @Environment(EnvType.CLIENT)
 public class SimpleButtonListEntry extends TooltipListEntry<Boolean> implements ContainerEventHandler {
-    
     private final Button buttonWidget;
     private final Button resetButton;
     private final List<AbstractWidget> widgets;
-    
+
     @ApiStatus.Internal
     @Deprecated
     public SimpleButtonListEntry(Component fieldName, Component btnName0, Button.OnPress onPress0, Component btnName1, Button.OnPress onPress1, Component resetButtonKey) {
@@ -66,22 +46,22 @@ public class SimpleButtonListEntry extends TooltipListEntry<Boolean> implements 
         this.resetButton.setWidth(Minecraft.getInstance().font.width(resetButtonKey) + 6);
         this.widgets = Lists.newArrayList(buttonWidget, resetButton);
     }
-    
+
     @Override
     public boolean isEdited() {
         return false;
     }
-    
+
     @Override
     public Boolean getValue() {
         return false;
     }
-    
+
     @Override
     public Optional<Boolean> getDefaultValue() {
         return Optional.empty();
     }
-    
+
     @Override
 #if MC_VERSION >= "12000"
     public void render(GuiGraphics matrices, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean isHovered, float delta) {
@@ -106,12 +86,12 @@ public class SimpleButtonListEntry extends TooltipListEntry<Boolean> implements 
         resetButton.render(matrices, mouseX, mouseY, delta);
         buttonWidget.render(matrices, mouseX, mouseY, delta);
     }
-    
+
     @Override
     public List<? extends GuiEventListener> children() {
         return widgets;
     }
-    
+
     @Override
     public List<? extends NarratableEntry> narratables() {
         return widgets;
@@ -119,7 +99,6 @@ public class SimpleButtonListEntry extends TooltipListEntry<Boolean> implements 
 
     @Override
     public void save() {
-        
     }
 
 #if MC_VERSION >= "12000"

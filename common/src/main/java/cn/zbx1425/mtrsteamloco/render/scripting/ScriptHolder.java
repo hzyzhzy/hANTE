@@ -40,7 +40,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 public class ScriptHolder {
-
     private static ExecutorService SCRIPT_THREAD = Executors.newSingleThreadExecutor();
 
     private Scriptable scope;
@@ -77,7 +76,6 @@ public class ScriptHolder {
         try {
             scope = createImporter(rhinoCtx, config, key);
 
-            // Run scripts
             ScriptResourceUtil.activeContext = rhinoCtx;
             ScriptResourceUtil.activeScope = scope;
             for (Map.Entry<ResourceLocation, String> entry : scripts.entrySet()) {
@@ -103,7 +101,6 @@ public class ScriptHolder {
     private static ImporterTopLevel createImporter(Context rhinoCtx, JsonObject config, String key) throws Exception {
         ImporterTopLevel scope = new ImporterTopLevel(rhinoCtx);
 
-        // Populate Scope with global functions
         scope.put("include", scope, new NativeJavaMethod(
                 ScriptResourceUtil.class.getMethod("includeScript", Object.class), "includeScript"));
         scope.put("print", scope, new NativeJavaMethod(
@@ -125,7 +122,7 @@ public class ScriptHolder {
         scope.put("WrappedEntity", scope, new NativeJavaClass(scope, WrappedEntity.class));
         scope.put("ComponentUtil", scope, new NativeJavaClass(scope, ComponentUtil.class));
         scope.put("IScreen", scope, new NativeJavaClass(scope, IScreen.class));
-        scope.put("OrderedMap", scope, new NativeJavaClass(scope, OrderedMap.class));   
+        scope.put("OrderedMap", scope, new NativeJavaClass(scope, OrderedMap.class));
         scope.put("PlacementOrder", scope, new NativeJavaClass(scope, OrderedMap.PlacementOrder.class));
         scope.put("ShapeSerializer", scope, new NativeJavaClass(scope, ShapeSerializer.class));
         scope.put("ConfigResponder", scope, new NativeJavaClass(scope, ConfigResponder.class));
@@ -147,16 +144,15 @@ public class ScriptHolder {
 
         scope.put("Matrices", scope, new NativeJavaClass(scope, Matrices.class));
         scope.put("Matrix4f", scope, new NativeJavaClass(scope, Matrix4f.class));
-        scope.put("Vector3f", scope, new NativeJavaClass(scope, Vector3f.class));   
-        
-        
+        scope.put("Vector3f", scope, new NativeJavaClass(scope, Vector3f.class));
+
         scope.put("MTRClientData", scope, new NativeJavaClass(scope, ClientData.class));
         scope.put("IBlock", scope, new NativeJavaClass(scope, IBlock.class));
         scope.put("UtilitiesClient", scope, new NativeJavaClass(scope, UtilitiesClient.class));
         scope.put("IDrawing", scope, new NativeJavaClass(scope, IDrawing.class));
-        
+
         scope.put("Component", scope, new NativeJavaClass(scope, Component.class));
-        
+
         scope.put("Optional", scope, new NativeJavaClass(scope, Optional.class));
 
         JsonObject copy = config;
@@ -182,7 +178,6 @@ public class ScriptHolder {
             }
             scope.put("foundMadParticle", scope, true);
         } catch (ClassNotFoundException ignored) {
-            // Main.LOGGER.warn("MadParticle", ignored);
             scope.put("foundMadParticle", scope, false);
         }
         scope.put("CompoundTag", scope, new NativeJavaClass(scope, CompoundTag.class));

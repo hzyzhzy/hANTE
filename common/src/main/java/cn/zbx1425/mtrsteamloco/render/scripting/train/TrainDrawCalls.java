@@ -24,7 +24,6 @@ import java.util.Arrays;
 import java.util.List;
 
 public class TrainDrawCalls extends AbstractDrawCalls {
-
     private final List<ClusterDrawCall>[] carDrawLists;
     private final List<ClusterDrawCall>[] connDrawLists;
     private final ResourceLocation[] connStretchTextures;
@@ -112,5 +111,4 @@ public class TrainDrawCalls extends AbstractDrawCalls {
         for (List<PlaySoundCall> list : carSoundLists) list.clear();
         Arrays.fill(connStretchTextures, null);
     }
-
 }

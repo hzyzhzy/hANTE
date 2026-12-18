@@ -3,12 +3,7 @@ import java.net.URL;
 import java.net.URLClassLoader;
 import java.nio.file.Path;
 
-/**
- * 模拟方速 DoorSidePredictorMtr3.eyeCandyMethod() 的探测动作，验证补丁是否生效。
- * 用法：java VerifyFangsuProbe.java <jar>
- */
 public final class VerifyFangsuProbe {
-
     private static final String SUFFIX = "cn.zbx1425.mtrsteamloco.block.BlockEyeCandy$BlockEntityEyeCandy";
 
     public static void main(String[] args) throws Exception {

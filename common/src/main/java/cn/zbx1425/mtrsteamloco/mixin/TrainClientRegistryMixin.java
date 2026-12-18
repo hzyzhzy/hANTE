@@ -12,7 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(TrainClientRegistry.class)
 public class TrainClientRegistryMixin {
-
     @Inject(method = "getTrainProperties(Ljava/lang/String;)Lmtr/client/TrainProperties;", at = @At("HEAD"),
             cancellable = true, remap = false)
     private static void getTrainProperties(String key, CallbackInfoReturnable<TrainProperties> cir) {

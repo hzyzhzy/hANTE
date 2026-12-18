@@ -13,7 +13,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
 public class PacketUpdateHoldingItem {
-
     public static ResourceLocation PACKET_UPDATE_HOLDING_ITEM = new ResourceLocation(Main.MOD_ID, "update_holding_item");
 
     public static void sendUpdateC2S() {
@@ -29,5 +28,4 @@ public class PacketUpdateHoldingItem {
         CompoundTag itemTag = packet.readNbt();
         player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.of(itemTag));
     }
-
 }

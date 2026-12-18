@@ -21,7 +21,6 @@ import java.util.Objects;
 import java.util.Optional;
 
 public class PatchingResourceProvider implements ResourceProvider {
-
     private final ResourceProvider source;
 
     public PatchingResourceProvider(ResourceProvider source) {

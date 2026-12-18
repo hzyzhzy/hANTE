@@ -10,7 +10,6 @@ import java.util.Locale;
 import java.util.Objects;
 
 public class FunctionScript {
-
     public static final FunctionScript DEFAULT = new FunctionScript("0");
 
     public boolean isStatic() {
@@ -19,20 +18,18 @@ public class FunctionScript {
 
     public long id;
 
-    /// <summary>The instructions to perform</summary>
     public Instructions[] InstructionSet;
-    /// <summary>The stack for the script</summary>
+
     public double[] Stack;
-    /// <summary>All constants used for the script</summary>
+
     public double[] Constants;
-    /// <summary>The minimum pinned result or NaN to set no minimum</summary>
+
     public double Maximum = Double.NaN;
-    /// <summary>The maximum pinned result or NaN to set no maximum</summary>
+
     public double Minimum = Double.NaN;
-    /// <summary>We caught an exception on the last execution of the script, so further execution has been stopped</summary> 
+
     private boolean exceptionCaught;
 
-    /// <summary>Performs the function script, and returns the current result</summary>
     public float update(MultipartUpdateProp prop, double elapsedTime, int currentState) {
         if (exceptionCaught) {
             return 0.0F;
@@ -40,7 +37,6 @@ public class FunctionScript {
         double lastResult = prop.animatedPartStates.funcResults.getOrDefault(id, 0.0);
         try {
             lastResult = Executor.ExecuteFunctionScript(this, prop, elapsedTime, currentState, lastResult);
-
         } catch (Exception ex) {
             if (!exceptionCaught) {
                 Logging.LOGGER.error("Failed evaluating OpenBVE function script:", ex);
@@ -51,7 +47,6 @@ public class FunctionScript {
         }
         prop.animatedPartStates.funcResults.put(id, lastResult);
 
-        //Allows us to pin the result, but keep the underlying figure
         if (!Double.isNaN(this.Minimum) & lastResult < Minimum) {
             return (float) Minimum;
         }
@@ -61,7 +56,6 @@ public class FunctionScript {
         return (float) lastResult;
     }
 
-    /// <summary>Checks whether the specified function will return a constant result</summary>
     public boolean ConstantResult() {
         if (InstructionSet.length == 1 && InstructionSet[0] == Instructions.SystemConstant) {
             return true;
@@ -74,16 +68,11 @@ public class FunctionScript {
         return true;
     }
 
-    /// <summary>Creates a new function script</summary>
-    /// <param name="Host">A reference to the base application host interface</param>
-    /// <param name="Expression">The function String</param>
-    /// <param name="Infix">Whether this is in Infix notation (TRUE) or Postfix notation (FALSE)</param>
     public FunctionScript(String Expression) {
         id = AnimatedPartStates.getNewFuncId();
 
         boolean Infix = true;
         if (Infix) {
-            //If in infix format, we must convert to postfix first
             Expression = Notation.GetFunctionNotationFromInfixNotation(Expression, true);
             Expression = Notation.GetPostfixNotationFromFunctionNotation(Expression);
         }
@@ -118,11 +107,9 @@ public class FunctionScript {
                 if (s >= m) m = s;
             } else {
                 if (Arguments[i].indexOf(':') != -1) {
-                    //The colon is required for formatting times, so exclude it from the initial character check, & do it here instead
                     throw new IllegalArgumentException("Invalid character encountered in variable " + Expression);
                 }
                 switch (Arguments[i].toLowerCase(Locale.ROOT)) {
-                    // system
                     case "halt":
                         throw new IllegalArgumentException("The halt instruction was encountered in function script " + Expression);
                     case "value":
@@ -141,7 +128,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // stack
+
                     case "~":
                         if (s < 1)
                             throw new IllegalArgumentException(Arguments[i] + " requires at least 1 argument on the stack in function script " + Expression);
@@ -160,7 +147,7 @@ public class FunctionScript {
                         InstructionSet[n] = Instructions.StackSwap;
                         n++;
                         break;
-                    // math
+
                     case "+":
                         if (s < 2)
                             throw new IllegalArgumentException(Arguments[i] + " requires at least 2 arguments on the stack in function script " + Expression);
@@ -423,14 +410,13 @@ public class FunctionScript {
                         n++;
                         s--;
                         break;
-                    // conditionals
+
                     case "<":
                         if (s < 2)
                             throw new IllegalArgumentException(Arguments[i] + " requires at least 2 arguments on the stack in function script " + Expression);
                         if (Objects.equals(Arguments[i - 2].toLowerCase(Locale.ROOT), "cars")) {
                             int nCars = Integer.parseInt(Arguments[i - 1]);
                             if (Math.abs(nCars) != nCars) {
-                                //It makes absolutely no sense to test whether there are less than 0 cars in a train, so let's at least throw a broken script error
                                 throw new IllegalArgumentException("Cannot test against less than zero cars in function script " + Expression);
                             }
                         }
@@ -476,7 +462,7 @@ public class FunctionScript {
                         n++;
                         s -= 2;
                         break;
-                    // logical
+
                     case "!":
                         if (s < 1)
                             throw new IllegalArgumentException(Arguments[i] + " requires at least 1 argument on the stack in function script " + Expression);
@@ -530,7 +516,7 @@ public class FunctionScript {
                         n++;
                         s--;
                         break;
-                    // time/camera
+
                     case "time":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -603,7 +589,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // train
+
                     case "playertrain":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -820,7 +806,7 @@ public class FunctionScript {
                         InstructionSet[n] = Instructions.TrainTrackDistanceToCar;
                         n++;
                         break;
-                    // train: doors
+
                     case "doors":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -941,7 +927,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // train: handles
+
                     case "reversernotch":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -1090,7 +1076,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // train: brake
+
                     case "mainreservoir":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -1171,7 +1157,7 @@ public class FunctionScript {
                         InstructionSet[n] = Instructions.BrakeStraightAirPipeOfCar;
                         n++;
                         break;
-                    // train: safety
+
                     case "hasplugin":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -1188,7 +1174,7 @@ public class FunctionScript {
                         InstructionSet[n] = Instructions.SafetyPluginState;
                         n++;
                         break;
-                    // train: timetable
+
                     case "timetable":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -1198,8 +1184,7 @@ public class FunctionScript {
                         if (s >= m) m = s;
                         break;
                     case "panel2timetable":
-                        //This is an internal function, and does not form part of the documented API
-                        //Used for the [Timetable] section in panel2 trains
+
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
                         InstructionSet[n] = Instructions.Panel2Timetable;
@@ -1271,7 +1256,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // sections
+
                     case "section":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -1280,7 +1265,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // state
+
                     case "currentstate":
                         if (n >= InstructionSet.length)
                             InstructionSet = Arrays.copyOf(InstructionSet, InstructionSet.length << 1);
@@ -1289,7 +1274,7 @@ public class FunctionScript {
                         s++;
                         if (s >= m) m = s;
                         break;
-                    // windscreen and raindrops
+
                     case "raindrop":
                         if (s < 1)
                             throw new IllegalArgumentException(Arguments[i] + " requires at least 1 argument on the stack in function script " + Expression);
@@ -1346,7 +1331,7 @@ public class FunctionScript {
                         InstructionSet[n] = Instructions.BrakeBrakePipeOfCar;
                         n++;
                         break;
-                    // default
+
                     default:
                         throw new IllegalArgumentException("Unknown command " + Arguments[i] + " encountered in function script " + Expression);
                 }

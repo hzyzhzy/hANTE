@@ -20,7 +20,6 @@ import java.util.concurrent.*;
 
 @SuppressWarnings("unused")
 public class GraphicsTexture implements Closeable {
-
     private static final ScheduledExecutorService executor = Executors.newScheduledThreadPool(2);
 
     private final DynamicTexture dynamicTexture;
@@ -110,12 +109,11 @@ public class GraphicsTexture implements Closeable {
         }
 
         for (int i = 0; i < width * height; i++) {
-            // ARGB to RGBA
             int pixel = imgData.get();
-            target.put((byte) ((pixel >> 16) & 0xFF)); // R
-            target.put((byte) ((pixel >> 8) & 0xFF));  // G
-            target.put((byte) (pixel & 0xFF));         // B
-            target.put((byte) ((pixel >> 24) & 0xFF));  // A
+            target.put((byte) ((pixel >> 16) & 0xFF));
+            target.put((byte) ((pixel >> 8) & 0xFF));
+            target.put((byte) (pixel & 0xFF));
+            target.put((byte) ((pixel >> 24) & 0xFF));
         }
 
         if (!RenderSystem.isOnRenderThread()) {

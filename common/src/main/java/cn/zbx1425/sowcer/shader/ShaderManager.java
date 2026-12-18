@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class ShaderManager {
-
     public static final VertexFormatElement MC_ELEMENT_MATRIX =
             new VertexFormatElement(0, VertexFormatElement.Type.FLOAT, VertexFormatElement.Usage.GENERIC, 16);
 
@@ -82,7 +81,7 @@ public class ShaderManager {
         if (shaderInstance.MODEL_VIEW_MATRIX != null) {
             Matrix4f mvMatrix = new Matrix4f(RenderSystem.getModelViewMatrix()).copy();
             if (shaderProp.viewMatrix != null) mvMatrix.multiply(shaderProp.viewMatrix);
-            //if (materialProp.useMatixProcess()) AttrUtil.zeroRotation(mvMatrix);
+
             shaderInstance.MODEL_VIEW_MATRIX.set(mvMatrix.asMoj());
         }
         if (shaderInstance.PROJECTION_MATRIX != null) {
@@ -136,7 +135,6 @@ public class ShaderManager {
         if (!useCustomShader) {
             ShaderInstance shaderInstance = RenderSystem.getShader();
             if (shaderInstance != null && shaderInstance.MODEL_VIEW_MATRIX != null) {
-                // ModelViewMatrix might have got set in VertAttrState, reset it
                 shaderInstance.MODEL_VIEW_MATRIX.set(RenderSystem.getModelViewMatrix());
                 if (ShadersModHandler.canUseCustomShader()) {
                     shaderInstance.MODEL_VIEW_MATRIX.upload();
@@ -146,5 +144,4 @@ public class ShaderManager {
             }
         }
     }
-
 }

@@ -21,7 +21,6 @@ import java.util.Set;
 import java.util.HashSet;
 
 public class PacketUpdateTrainCustomConfigs {
-    
     public static ResourceLocation C2S = new ResourceLocation(Main.MOD_ID, "update_train_custom_configs");
 
     public static void sendUpdateC2S(Train train) {
@@ -41,7 +40,7 @@ public class PacketUpdateTrainCustomConfigs {
             e.printStackTrace();
         }
         packet.writeUtf(str);
-        
+
         RegistryClient.sendToServer(C2S, packet);
     }
 
@@ -58,7 +57,7 @@ public class PacketUpdateTrainCustomConfigs {
         if (customConfigs == null) return;
         if (packet == null) return;
         final Map<String, String> ed = customConfigs;
-        
+
         server.execute(() -> {
 #if MC_VERSION >= "12000"
             RailwayData railwayData = RailwayData.getInstance(player.level());

@@ -4,7 +4,6 @@ import mtr.MTRClient;
 import net.minecraft.client.Minecraft;
 
 public class MiScheduleHelper {
-
     private float lastRenderedTick = 0;
 
     public float currentFrameTime = 0;

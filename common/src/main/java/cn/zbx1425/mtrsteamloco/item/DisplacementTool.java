@@ -54,8 +54,6 @@ import java.util.*;
 import java.io.*;
 
 public class DisplacementTool extends ItemWithCreativeTabBase {
-
-
     public DisplacementTool() {
         super(CreativeModeTabs.CORE);
     }
@@ -72,7 +70,7 @@ public class DisplacementTool extends ItemWithCreativeTabBase {
 
         if (railwayData == null) return InteractionResult.PASS;
 
-        Map<BlockPos, Map<BlockPos, Rail>> railMap = ((RailwayDataAccessor) railwayData).getRails();// railwayData == null ? ClientData.RAILS : 
+        Map<BlockPos, Map<BlockPos, Rail>> railMap = ((RailwayDataAccessor) railwayData).getRails();
 
         if (railMap.get(pos) == null) return InteractionResult.SUCCESS;
 

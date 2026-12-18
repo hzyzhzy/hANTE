@@ -7,7 +7,6 @@ import cn.zbx1425.sowcer.object.VertBuf;
 import java.io.Closeable;
 
 public class Mesh implements Closeable {
-
     public VertBuf vertBuf;
     public IndexBuf indexBuf;
 

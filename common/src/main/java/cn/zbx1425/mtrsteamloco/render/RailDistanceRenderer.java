@@ -53,16 +53,16 @@ public class RailDistanceRenderer {
         int r = (color >> 16) & 0xFF;
         int g = (color >> 8) & 0xFF;
         int b = color & 0xFF;
-        
+
         double luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-        
+
         if (luminance < 128.0) {
             int newR = 255 - r;
             int newG = 255 - g;
             int newB = 255 - b;
             return (newR << 16) | (newG << 8) | newB;
         }
-        
+
         return color;
     }
 
@@ -75,12 +75,12 @@ public class RailDistanceRenderer {
         final float roll = RailExtraSupplier.getRollAngle(rail, i);
 
         matrices.pushPose();
-        // 宿主若已去掉栈内相机平移，这里要在 double 下自己减，否则远处会偏一整屏
+
         final Vec3 shift = RenderSpace.worldShift();
         matrices.translate((float)(last.x + shift.x), (float)(last.y + shift.y), (float)(last.z + shift.z));
         PoseStackUtil.rotY(matrices, yaw);
         PoseStackUtil.rotX(matrices, -pitch);
-        PoseStackUtil.rotZ(matrices, roll);// ((RailExtraSupplier) rail).getRenderReversed() ? -roll : 
+        PoseStackUtil.rotZ(matrices, roll);
         matrices.translate(0, 1.5F, 0);
 
         float scale = 0.05F;

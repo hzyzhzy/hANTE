@@ -37,14 +37,12 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.client.renderer.LevelRenderer;
 
-
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.List;
 
 public class MinecraftClientUtil {
-
     public static boolean worldIsRaining() {
         return Minecraft.getInstance().level != null
                 && Minecraft.getInstance().level.isRaining();
@@ -74,7 +72,7 @@ public class MinecraftClientUtil {
             });
         }
     }
-    
+
     public static void execute(Runnable runnable) {
         Minecraft.getInstance().execute(runnable);
     }
@@ -144,7 +142,7 @@ public class MinecraftClientUtil {
         Map<Long, Platform> platformPositions = ClientData.DATA_CACHE.requestStationIdToPlatforms(station.id);
         Long id = RailwayData.getClosePlatformId(ClientData.PLATFORMS, ClientData.DATA_CACHE, pos.toBlockPos(), radius, lower, upper);
         Platform platform = platformPositions.get(id);
-        return platform;   
+        return platform;
     }
 
     public static Vector3f getNodeAt(Vector3f vPos, Float fFacing) {
@@ -177,7 +175,7 @@ public class MinecraftClientUtil {
 
 	public static Level getLevel() {
 		return Minecraft.getInstance().level;
-	} 
+	}
 
     public static boolean[] canOpenDoorsAt(Vector3f p1, Vector3f p2) {
         final Level world = getLevel();

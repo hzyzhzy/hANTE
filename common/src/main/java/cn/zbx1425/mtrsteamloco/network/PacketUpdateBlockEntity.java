@@ -18,7 +18,6 @@ import cn.zbx1425.mtrsteamloco.block.BlockEyeCandy;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class PacketUpdateBlockEntity {
-
     public static ResourceLocation PACKET_UPDATE_BLOCK_ENTITY = new ResourceLocation(Main.MOD_ID, "update_block_entity");
 
     public static void sendUpdateC2S(BlockEntityMapper blockEntity) {

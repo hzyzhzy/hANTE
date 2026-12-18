@@ -37,7 +37,6 @@ import java.util.ArrayList;
 import java.util.Map;
 
 public class InstancedRailChunk extends RailChunkBase {
-
     private final InstanceBuf instanceBuf;
     private final VertArrays vertArrays;
 
@@ -68,7 +67,6 @@ public class InstancedRailChunk extends RailChunkBase {
         super.rebuildBuffer(world);
         if (vertArrays == null) return;
 
-        // 实例矩阵里只存区块相对坐标，取光照时加回区块原点换回世界坐标
         final boolean precise = ClientConfig.precisionFix;
         Vec3 chunkOrigin = getChunkOrigin();
         int instanceCount = containingRails.values().stream().mapToInt(ArrayList::size).sum();
@@ -101,7 +99,6 @@ public class InstancedRailChunk extends RailChunkBase {
 
                     for (int k = 0; k < RAIL_MAPPING.paddingInstance; k++) oStream.writeByte(0);
                 } catch (IOException ignored) {
-
                 }
             }
         }
@@ -122,7 +119,6 @@ public class InstancedRailChunk extends RailChunkBase {
         VertAttrState attrState = new VertAttrState().setOverlayUVNoOverlay();
         if (!RailRenderDispatcher.isHoldingRailItem) attrState.setColor(-1);
         if (ClientConfig.precisionFix) {
-            // 实例矩阵是区块相对坐标，父矩阵补上「本区块相对相机」的位移
             Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             Vec3 chunkOrigin = getChunkOrigin();
             Matrix4f chunkMatrix = RailChunkBase.chunkViewMatrix(shaderProp.viewMatrix, chunkOrigin, cameraPos);

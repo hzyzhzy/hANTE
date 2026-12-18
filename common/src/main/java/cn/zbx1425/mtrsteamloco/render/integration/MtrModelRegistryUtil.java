@@ -19,7 +19,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 
 public class MtrModelRegistryUtil {
-
     public static ResourceManager resourceManager;
 
     public static final List<String> loadingErrorList = new ArrayList<>();

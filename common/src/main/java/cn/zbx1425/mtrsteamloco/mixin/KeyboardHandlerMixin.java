@@ -25,7 +25,6 @@ import java.util.Map;
 
 @Mixin(KeyboardHandler.class)
 public class KeyboardHandlerMixin {
-
     @Shadow @Final private Minecraft minecraft;
 
     @Inject(method = "handleDebugKeys", at = @At("HEAD"), cancellable = true)
@@ -35,7 +34,6 @@ public class KeyboardHandlerMixin {
                 GlStateTracker.capture();
                 MtrModelRegistryUtil.loadingErrorList.clear();
                 MtrModelRegistryUtil.resourceManager = minecraft.getResourceManager();
-                // ScriptHolder.resetRunner();
 
                 for (TransportMode transportMode : TransportMode.values()) {
                     TrainClientRegistry.forEach(transportMode, (id, prop) -> {
@@ -59,7 +57,6 @@ public class KeyboardHandlerMixin {
                 }
 
                 CustomResources.resetComponents();
-
 
                 GlStateTracker.restore();
                 if (!MtrModelRegistryUtil.loadingErrorList.isEmpty()) {

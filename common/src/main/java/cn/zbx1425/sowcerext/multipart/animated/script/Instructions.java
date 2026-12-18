@@ -1,6 +1,5 @@
 package cn.zbx1425.sowcerext.multipart.animated.script;
 
-/// <summary>The available instructions for use in a function script</summary>
 public enum Instructions {
     SystemConstant, SystemConstantArray,
     MathPlus, MathSubtract, MathMinus, MathTimes, MathDivide, MathReciprocal, MathPower,
@@ -9,9 +8,7 @@ public enum Instructions {
     MathExp, MathLog, MathSqrt, MathSin, MathCos, MathTan, MathArcTan, MathPi,
     CompareEqual, CompareUnequal, CompareLess, CompareGreater, CompareLessEqual, CompareGreaterEqual, CompareConditional,
     LogicalNot, LogicalAnd, LogicalOr, LogicalNand, LogicalNor, LogicalXor,
-    /*
-     * Functions after this point may not return the same result when itinerated twice
-     */
+
     SystemHalt,   SystemValue, SystemDelta,
     StackCopy, StackSwap,
     MathRandom, MathRandomInt,
@@ -34,5 +31,4 @@ public enum Instructions {
     SectionAspectNumber, CurrentObjectState,
     RainDrop, SnowFlake, WiperPosition,
     WheelRadius, WheelRadiusOfCar
-
 }

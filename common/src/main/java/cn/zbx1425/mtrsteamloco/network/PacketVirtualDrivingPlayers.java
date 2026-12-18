@@ -15,7 +15,6 @@ import java.util.Set;
 import java.util.UUID;
 
 public class PacketVirtualDrivingPlayers {
-
     public static final ResourceLocation PACKET_VIRTUAL_DRIVING_PLAYERS =
             new ResourceLocation(Main.MOD_ID, "virtual_driving_players");
 

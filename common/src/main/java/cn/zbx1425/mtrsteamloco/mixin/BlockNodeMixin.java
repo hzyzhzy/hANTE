@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(BlockNode.class)
 public abstract class BlockNodeMixin extends BlockDirectionalMapper {
-
     private RenderShape renderShape;
 
     private BlockNodeMixin(Properties properties) {

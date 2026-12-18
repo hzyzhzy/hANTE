@@ -32,7 +32,6 @@ import java.util.function.Function;
 
 @Mixin(mtr.client.CustomResources.class)
 public class CustomResourcesMixin {
-
     @Inject(at = @At("HEAD"), method = "reload(Lnet/minecraft/server/packs/resources/ResourceManager;)V")
     private static void reloadHead(ResourceManager manager, CallbackInfo ci) {
         ContextCapability.checkContextVersion();
@@ -104,5 +103,4 @@ public class CustomResourcesMixin {
             }
         }
     }
-
 }

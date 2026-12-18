@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.ArrayList;
 
 public class StringMapSerializer {
-
     private static ByteArrayOutputStream serializeIn(Map<String, String> map) throws IOException{
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         DataOutputStream dos = new DataOutputStream(baos);

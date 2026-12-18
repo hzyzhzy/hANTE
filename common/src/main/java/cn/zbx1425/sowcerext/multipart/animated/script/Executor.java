@@ -6,14 +6,12 @@ import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class Executor {
-
     private static final Random randomGenerator = new Random();
 
     static double ExecuteFunctionScript(FunctionScript Function, MultipartUpdateProp prop, double elapsedTime, int CurrentState, double lastResult) {
         int s = 0, c = 0;
         for (int i = 0; i < Function.InstructionSet.length; i++) {
             switch (Function.InstructionSet[i]) {
-                // system
                 case SystemHalt:
                     i = Function.InstructionSet.length;
                     break;
@@ -40,7 +38,7 @@ public class Executor {
                     Function.Stack[s] = elapsedTime;
                     s++;
                     break;
-                // stack
+
                 case StackCopy:
                     Function.Stack[s] = Function.Stack[s - 1];
                     s++;
@@ -51,7 +49,7 @@ public class Executor {
                     Function.Stack[s - 2] = a;
                 }
                 break;
-                // math
+
                 case MathPlus:
                     Function.Stack[s - 2] += Function.Stack[s - 1];
                     s--;
@@ -108,7 +106,6 @@ public class Executor {
                     break;
                 }
                 case MathRandom: {
-                    //Generates a random number between two given doubles
                     double min = Function.Stack[s - 2];
                     double max = Function.Stack[s - 1];
                     Function.Stack[s - 2] = min + randomGenerator.nextDouble() * (max - min);
@@ -116,7 +113,6 @@ public class Executor {
                 }
                 break;
                 case MathRandomInt: {
-                    //Generates a random number between two given doubles
                     int min = (int) Function.Stack[s - 2];
                     int max = (int) Function.Stack[s - 1];
                     Function.Stack[s - 2] = ThreadLocalRandom.current().nextInt(max) + min;
@@ -189,7 +185,7 @@ public class Executor {
                     Function.Stack[s] = Math.PI;
                     s++;
                     break;
-                // comparisons
+
                 case CompareEqual:
                     Function.Stack[s - 2] = Function.Stack[s - 2] == Function.Stack[s - 1] ? 1.0 : 0.0;
                     s--;
@@ -218,7 +214,7 @@ public class Executor {
                     Function.Stack[s - 3] = Function.Stack[s - 3] != 0.0 ? Function.Stack[s - 2] : Function.Stack[s - 1];
                     s -= 2;
                     break;
-                // logical
+
                 case LogicalNot:
                     Function.Stack[s - 1] = Function.Stack[s - 1] != 0.0 ? 0.0 : 1.0;
                     break;
@@ -246,9 +242,7 @@ public class Executor {
                     Function.Stack[s] = CurrentState;
                     s++;
                     break;
-                // time/camera
-                // Zbx1425: System time is used instead of in-game time.
-                //   Because BVE trains expect time to pass 1 sec per real world sec.
+
                 case TimeSecondsSinceMidnight:
                     Function.Stack[s] = prop.systemTimeSecMidnight;
                     s++;
@@ -273,9 +267,9 @@ public class Executor {
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
-                // train
+
                 case PlayerTrain:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -309,7 +303,7 @@ public class Executor {
                     Function.Stack[s - 1] = prop.acceleration;
                     break;
                 case TrainAccelerationMotor:
-                    // TODO: More precise? Nobody really uses this variable though
+
                     Function.Stack[s] = prop.acceleration;
                     s++;
                     break;
@@ -317,7 +311,7 @@ public class Executor {
                     Function.Stack[s - 1] = prop.acceleration;
                     break;
                 case TrainDistance:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -329,9 +323,8 @@ public class Executor {
                     s++;
                     break;
                 case CurveRadius:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
-                    // TODO: Check the code in OpenBVE, what is s++ for really confuses me, these ones don't get s++
-                    Function.Stack[s] = 0.0; // One [s] and one [s - 1], checking on Train == null
+
+                    Function.Stack[s] = 0.0;
                     break;
                 case CurveRadiusOfCar:
                     Function.Stack[s - 1] = 0.0;
@@ -355,15 +348,14 @@ public class Executor {
                     Function.Stack[s - 1] = 0.0;
                     break;
                 case Pitch:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
-                    // One [s] and one [s - 1], checking on Train == null
+
                     Function.Stack[s] = 0.0;
                     break;
                 case PitchOfCar:
                     Function.Stack[s - 1] = 0.0;
                     break;
                 case Odometer:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -371,10 +363,10 @@ public class Executor {
                     Function.Stack[s - 1] = 0.0;
                     break;
                 case TrainTrackDistanceToCar:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s - 1] = 0.0;
                     break;
-                // door
+
                 case Doors:
                     Function.Stack[s] = Math.max(prop.leftDoorState, prop.rightDoorState);
                     s++;
@@ -411,7 +403,7 @@ public class Executor {
                     Function.Stack[s - 1] = prop.rightDoorTarget;
                     break;
                 case LeftDoorButton:
-                    // TODO: Can simulate, seldom used variable though
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -424,7 +416,7 @@ public class Executor {
                     s++;
                     break;
                 case PassAlarm:
-                    // TODO: Can simulate, seldom used variable though
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -432,9 +424,9 @@ public class Executor {
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
-                // handles
+
                 case ReverserNotch:
-                    // TODO: Can simulate, variable often used in 3d cab
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -475,7 +467,7 @@ public class Executor {
                     s++;
                     break;
                 case Klaxon:
-                    // TODO: Future?
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -511,9 +503,9 @@ public class Executor {
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
-                // brake
+
                 case BrakeMainReservoir:
-                    // TODO: Can simulate, variable often used in 3d cab
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -548,7 +540,7 @@ public class Executor {
                 case BrakeStraightAirPipeOfCar:
                     Function.Stack[s - 1] = 0.0;
                     break;
-                // safety
+
                 case SafetyPluginAvailable:
                     Function.Stack[s] = 1.0;
                     s++;
@@ -565,18 +557,18 @@ public class Executor {
                         Function.Stack[s - 1] = 0.0;
                     }
                     break;
-                // timetable
+
                 case TimetableVisible:
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
                 case Panel2Timetable:
-                    //Internal instruction used to show / hide custom timetable overlay on Panel2 trains
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
                 case DistanceNextStation:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
@@ -603,13 +595,13 @@ public class Executor {
                     s++;
                     break;
                 case RouteLimit:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s] = 0.0;
                     s++;
                     break;
-                // sections
+
                 case SectionAspectNumber:
-                    // TODO: Can simulate, seldom used variable though
+
                     Function.Stack[s] = 0;
                     s++;
                     break;
@@ -624,14 +616,14 @@ public class Executor {
                     s++;
                     break;
                 case BrightnessOfCar:
-                    // TODO: Obtainable; Train authors rarely use this variable so might not be worth it
+
                     Function.Stack[s - 1] = 0.0;
                     break;
                 case TrainCarNumber:
                     Function.Stack[s] = prop.carIndex;
                     s++;
                     break;
-                // default
+
                 default:
                     throw new IllegalArgumentException("The unknown instruction " + Function.InstructionSet[i].toString() + " was encountered in ExecuteFunctionScript.");
             }
@@ -639,11 +631,8 @@ public class Executor {
         return Function.Stack[s - 1];
     }
 
-    // mathematical functions
     private static double Log(double X) {
         if (X <= 0.0) {
-            //If X is less than or equal to 0.0 Log will return ComplexInfinity/ NonReal
-            //Therefore, return 0.0
             return 0.0;
         } else {
             return Math.log(X);
@@ -652,8 +641,6 @@ public class Executor {
 
     private static double Sqrt(double X) {
         if (X < 0.0) {
-            //If X is less than or equal to 0.0 Sqrt will return NonReal
-            //Therefore, return 0.0
             return 0.0;
         } else {
             return Math.sqrt(X);
@@ -665,12 +652,9 @@ public class Executor {
         double d = c - Math.floor(c) - 0.5;
         double e = Math.floor(X >= 0.0 ? X : -X) * 1.38462643383279E-16;
         if (d >= -e & d <= e) {
-            //If X is less than or equal to 0.0 Tan will return NonReal
-            //Therefore, return 0.0
             return 0.0;
         } else {
             return Math.tan(X);
         }
     }
-
 }

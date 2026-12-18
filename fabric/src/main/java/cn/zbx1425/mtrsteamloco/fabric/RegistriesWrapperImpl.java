@@ -25,7 +25,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public class RegistriesWrapperImpl implements RegistriesWrapper {
-
     @Override
     public void registerBlock(String id, RegistryObject<Block> block) {
         Registry.register(RegistryUtilities.registryGetBlock(), new ResourceLocation(Main.MOD_ID, id), block.get());

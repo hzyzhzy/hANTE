@@ -5,7 +5,6 @@ import org.apache.commons.lang3.builder.EqualsBuilder;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 public class Matrix4f {
-
 #if MC_VERSION >= "11903"
 
     protected final org.joml.Matrix4f impl;

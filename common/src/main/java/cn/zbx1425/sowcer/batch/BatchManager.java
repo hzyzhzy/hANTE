@@ -11,7 +11,6 @@ import org.lwjgl.opengl.KHRDebug;
 import java.util.*;
 
 public class BatchManager {
-
     public HashMap<BatchTuple, Queue<RenderCall>> batches = new HashMap<>();
 
     public void enqueue(VertArrays model, EnqueueProp enqueueProp, ShaderProp shaderProp) {
@@ -32,7 +31,6 @@ public class BatchManager {
         drawContext.recordBatches(batches.size());
 
         pushDebugGroup("SOWCER");
-        // shaderManager.unbindShader();
 
         for (Map.Entry<BatchTuple, Queue<RenderCall>> entry : batches.entrySet()) {
             if (entry.getKey().materialProp.translucent || entry.getKey().materialProp.cutoutHack) continue;
@@ -68,7 +66,6 @@ public class BatchManager {
     }
 
     private static class BatchTuple {
-
         public MaterialProp materialProp;
         public ShaderProp shaderProp;
 
@@ -92,7 +89,6 @@ public class BatchManager {
     }
 
     public static class RenderCall {
-
         public VertArray vertArray;
         public EnqueueProp enqueueProp;
 

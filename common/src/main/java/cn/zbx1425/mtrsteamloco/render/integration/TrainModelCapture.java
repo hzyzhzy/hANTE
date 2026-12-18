@@ -12,7 +12,6 @@ import java.util.Arrays;
 import java.util.Map;
 
 public class TrainModelCapture {
-
     public static final float DOOR_OFFSET = 2048;
 
     public static CaptureResult captureModels(ModelTrainBase mtrModel, ResourceLocation texture) {
@@ -72,7 +71,6 @@ public class TrainModelCapture {
     }
 
     public static class CaptureResult {
-
         public RawModel modelBody;
         public RawModel[] modelDoors;
         public RawModel modelHead;

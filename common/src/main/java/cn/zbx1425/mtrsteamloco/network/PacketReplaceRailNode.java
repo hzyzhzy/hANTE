@@ -18,7 +18,6 @@ import net.minecraft.world.level.Level;
 import cn.zbx1425.mtrsteamloco.block.BlockDirectNode.BlockEntityDirectNode;
 import net.minecraft.world.level.block.Block;
 
-
 public class PacketReplaceRailNode {
     public static ResourceLocation C2S = new ResourceLocation(Main.MOD_ID, "replace_rail_node");
 
@@ -30,7 +29,7 @@ public class PacketReplaceRailNode {
         if (blockNode.transportMode != TransportMode.TRAIN) return;
 
         float dir = BlockNode.getAngle(state);
-        
+
         if (level == null) return;
 
         FriendlyByteBuf packet = new FriendlyByteBuf(Unpooled.buffer());
@@ -41,7 +40,6 @@ public class PacketReplaceRailNode {
 
         RegistryClient.sendToServer(C2S, packet);
 
-        // 由于暂停时不会接受服务器端的包，所以这里直接先在客户端创建节点，再从服务器同步
         Block block1 = Main.BLOCK_DIRECT_NODE.get();
         BlockState state1 = block1.defaultBlockState();
         level.setBlockAndUpdate(pos, state1);
@@ -55,7 +53,7 @@ public class PacketReplaceRailNode {
 #else
         ResourceKey<Level> levelKey = ResourceKey.create(net.minecraft.core.Registry.DIMENSION_REGISTRY, packet.readResourceLocation());
 #endif
-        
+
         BlockPos pos = packet.readBlockPos();
         float dir = packet.readFloat();
         String screenName = packet.readUtf();

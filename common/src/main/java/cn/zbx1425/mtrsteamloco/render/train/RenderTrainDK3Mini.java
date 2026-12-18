@@ -13,7 +13,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import java.io.IOException;
 
 public class RenderTrainDK3Mini extends RenderTrainDK3 {
-
     private static final MultipartContainer[] models = new MultipartContainer[4];
 
     @Override
@@ -45,5 +44,4 @@ public class RenderTrainDK3Mini extends RenderTrainDK3 {
     public TrainRendererBase createTrainInstance(TrainClient trainClient) {
         return new RenderTrainDK3Mini(trainClient);
     }
-
 }

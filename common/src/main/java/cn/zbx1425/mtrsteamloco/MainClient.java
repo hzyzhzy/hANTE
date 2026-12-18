@@ -21,7 +21,6 @@ import cn.zbx1425.mtrsteamloco.gui.TrainScreen;
 import mtr.client.ClientData;
 
 public class MainClient {
-
 	public static final DrawScheduler drawScheduler = new DrawScheduler();
 	public static ModelManager modelManager = new ModelManager();
 	public static AtlasManager atlasManager = new AtlasManager();
@@ -61,5 +60,4 @@ public class MainClient {
 	public static void incrementGameTick() {
 		TrainScreen.tick();
 	}
-
 }

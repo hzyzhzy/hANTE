@@ -176,12 +176,12 @@ public class SliderOrTextFieldListEntry extends TooltipListEntry<Float> implemen
     public boolean isEdited() {
         return false;
     }
-    
+
     @Override
     public Float getValue() {
         return value;
     }
-    
+
     @Override
     public Optional<Float> getDefaultValue() {
         return Optional.empty();
@@ -189,7 +189,6 @@ public class SliderOrTextFieldListEntry extends TooltipListEntry<Float> implemen
 
     @Override
     public void save() {
-        
     }
 
     @Override
@@ -222,7 +221,7 @@ public class SliderOrTextFieldListEntry extends TooltipListEntry<Float> implemen
     public List<? extends GuiEventListener> children() {
         return widgets;
     }
-    
+
     @Override
     public List<? extends NarratableEntry> narratables() {
         return widgets;

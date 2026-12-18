@@ -33,14 +33,10 @@ import cn.zbx1425.mtrsteamloco.gui.ScriptDebugOverlay;
 import cn.zbx1425.mtrsteamloco.render.scripting.ScriptContextManager;
 
 public class ClientProxy {
-
     public static void initClient() {
-
     }
 
-
     public static class ModEventBusListener {
-
         @SubscribeEvent
         public static void onClientSetupEvent(FMLClientSetupEvent event) {
             MainClient.init();
@@ -57,7 +53,6 @@ public class ClientProxy {
     }
 
     public static class ForgeEventBusListener {
-
         @SubscribeEvent
 #if MC_VERSION >= "11900"
         public static void onOverlayRender(CustomizeGuiOverlayEvent event) {

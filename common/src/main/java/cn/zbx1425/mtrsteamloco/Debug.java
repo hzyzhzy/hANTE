@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 
 public class Debug {
-
     public static void saveAllBuiltinModels(Path outputDir) {
         mtr.client.TrainClientRegistry.forEach(TransportMode.TRAIN, (trainId, trainProperties) -> {
             if (trainProperties.renderer instanceof JonModelTrainRenderer renderer
@@ -78,11 +77,4 @@ public class Debug {
             }
         }
     }
-
-    /*public static void registerAllModelsAsEyeCandy() {
-        for (Map.Entry<ResourceLocation, ModelCluster> entry : MainClient.modelManager.uploadedVertArrays.entrySet()) {
-            String key = FilenameUtils.getBaseName(entry.getKey().getPath());
-            EyeCandyRegistry.register(key, new EyeCandyProperties(Text.literal(key), entry.getValue(), null));
-        }
-    }*/
 }

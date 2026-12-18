@@ -1,7 +1,6 @@
 package cn.zbx1425.mtrsteamloco.render.scripting.util;
 
 public class RateLimit {
-
     private double lastTime = 0;
     private final double interval;
 

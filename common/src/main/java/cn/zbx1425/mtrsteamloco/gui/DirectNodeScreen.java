@@ -39,7 +39,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class DirectNodeScreen extends Screen {
-
     public static Screen createScreen(Level world, BlockPos pos, Supplier<Screen> parent) {
         if (parent == null) parent = () -> null;
         BlockEntity entity = world.getBlockEntity(pos);
@@ -59,7 +58,7 @@ public class DirectNodeScreen extends Screen {
     private Supplier<Screen> parent;
     #if MC_VERSION >= "12000"
     private GuiGraphics matrices;
-#else 
+#else
     private PoseStack matrices;
 #endif
     private int mouseX, mouseY;
@@ -77,7 +76,6 @@ public class DirectNodeScreen extends Screen {
 
     Pattern pattern;
 
-    
     DirectNodeScreen(BlockEntityDirectNode entity, Supplier<Screen> parent) {
         super(Text.literal("Brush Edit Direct Node Screen"));
         this.entity = entity;
@@ -219,7 +217,7 @@ public class DirectNodeScreen extends Screen {
                     setNow(p);
                 }
                 return "Degrees: " + String.format("%.2f", p);
-            }); 
+            });
         }
 
         public int getLevel(double v) {
@@ -269,7 +267,6 @@ public class DirectNodeScreen extends Screen {
             textField.setValue(String.format("%.1f", now));
             textField.moveCursorToStart();
         }
-
 
         @Override
         public void render() {

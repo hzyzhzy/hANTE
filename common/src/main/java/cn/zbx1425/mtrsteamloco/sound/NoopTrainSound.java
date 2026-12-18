@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 
 public class NoopTrainSound extends TrainSoundBase {
-
     public static final NoopTrainSound INSTANCE = new NoopTrainSound();
 
     @Override
@@ -16,16 +15,13 @@ public class NoopTrainSound extends TrainSoundBase {
 
     @Override
     public void playNearestCar(Level level, BlockPos blockPos, int i) {
-
     }
 
     @Override
     public void playAllCars(Level level, BlockPos blockPos, int i) {
-
     }
 
     @Override
     public void playAllCarsDoorOpening(Level level, BlockPos blockPos, int i) {
-
     }
 }

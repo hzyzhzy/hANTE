@@ -25,7 +25,6 @@ import mtr.data.RailType;
 import java.util.Map;
 
 public class PacketUpdateRail {
-
     public static ResourceLocation PACKET_UPDATE_RAIL = new ResourceLocation(Main.MOD_ID, "update_rail");
 
     public static void sendUpdateC2S(Rail newState, BlockPos posStart, BlockPos posEnd) {
@@ -73,7 +72,7 @@ public class PacketUpdateRail {
             outboundPacket.writeBlockPos(posEnd);
             railForward.writePacket(outboundPacket);
             railBackward.writePacket(outboundPacket);
-            outboundPacket.writeLong(0); // We're actually updating instead of creating, so don't create saved rail
+            outboundPacket.writeLong(0);
 
             for (ServerPlayer levelPlayer : level.players()) {
                 Registry.sendToPlayer(levelPlayer, IPacket.PACKET_CREATE_RAIL, outboundPacket);

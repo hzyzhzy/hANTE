@@ -26,7 +26,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class ScriptedCustomTrains implements IResourcePackCreatorProperties, ICustomResources {
-
     public static void init(ResourceManager resourceManager) {
         readResource(resourceManager, mtr.MTR.MOD_ID + ":" + CUSTOM_RESOURCES_ID + ".json", jsonConfig -> {
             try {
@@ -81,7 +80,6 @@ public class ScriptedCustomTrains implements IResourcePackCreatorProperties, ICu
             } catch (Exception ignored) {
             }
         });
-
     }
 
     private static void readResource(ResourceManager manager, String path, Consumer<JsonObject> callback) {

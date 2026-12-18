@@ -14,16 +14,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * 可选的列车模型懒加载：开关关闭时在构造期加载，开启时延到第一次渲染。
- * <p>
- * 原先这里还会把模型 JSON 与 properties 的深拷贝交给一个「卸载管理器」保存，
- * 用于重建被卸载的模型；但主动卸载功能已经移除，那两份副本变成纯开销
- * （每列车型一份，且模型对象被 MTR 长期持有，永远不会被回收），已一并删除。
- */
 @Mixin(DynamicTrainModel.class)
 public class DynamicTrainModelMixin {
-
     @Unique
     private JsonObject ante$modelJson;
     @Unique
@@ -36,7 +28,6 @@ public class DynamicTrainModelMixin {
             DynamicTrainModelLoader.loadInto(model, self);
             ante$loaded = true;
         } else {
-            // 只保存引用，不做深拷贝
             ante$modelJson = model;
         }
     }
@@ -47,7 +38,7 @@ public class DynamicTrainModelMixin {
         ante$loaded = true;
         if (ante$modelJson != null) {
             DynamicTrainModelLoader.loadInto(ante$modelJson, (DynamicTrainModel) (Object) this);
-            ante$modelJson = null;   // 加载完就不再持有
+            ante$modelJson = null;
         }
     }
 }

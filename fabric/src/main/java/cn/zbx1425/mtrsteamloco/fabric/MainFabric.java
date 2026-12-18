@@ -16,7 +16,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public class MainFabric implements ModInitializer {
-
 	@Override
 	public void onInitialize() {
 		Main.init(new RegistriesWrapperImpl());

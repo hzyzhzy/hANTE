@@ -14,7 +14,6 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(SidingScreen.class)
 public abstract class SidingScreenMixin {
-    
     @Redirect(
         method = "<init>",
         at = @At(

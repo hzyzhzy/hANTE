@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.function.Function;
 
 public class VertArrays implements Closeable {
-
     public final ArrayList<VertArray> meshList = new ArrayList<>();
 
     public static VertArrays createAll(Model model, VertAttrMapping mapping, InstanceBuf instanceBuf) {

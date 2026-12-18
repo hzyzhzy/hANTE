@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.stream.IntStream;
 
 public class RawMeshBuilder {
-
     private final RawMesh mesh;
 
     private final int faceSize;

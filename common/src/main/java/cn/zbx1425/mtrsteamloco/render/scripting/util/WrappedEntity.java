@@ -5,7 +5,7 @@ import cn.zbx1425.sowcer.math.Vector3f;
 
 public class WrappedEntity {
     public Entity entity;
-    
+
     public WrappedEntity(Entity entity) {
         this.entity = entity;
     }

@@ -6,9 +6,12 @@ import cn.zbx1425.mtrsteamloco.render.ShadersModHandler;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import me.shedaniel.clothconfig2.api.Requirement;
+import me.shedaniel.clothconfig2.gui.entries.BooleanListEntry;
 import me.shedaniel.clothconfig2.gui.entries.StringListEntry;
 import me.shedaniel.clothconfig2.api.AbstractConfigListEntry;
 import mtr.mappings.Text;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 #if MC_VERSION >= "12000"
 #endif
@@ -17,7 +20,6 @@ import net.minecraft.client.gui.screens.Screen;
 import java.util.List;
 
 public final class ConfigScreen {
-
     public static Screen createScreen(Screen parent) {
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)
@@ -36,20 +38,19 @@ public final class ConfigScreen {
         ConfigCategory experimental = builder.getOrCreateCategory(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental")
         );
-        experimental.addEntry(entryBuilder
+        ConfigCategory debug = builder.getOrCreateCategory(
+                Text.translatable("gui.mtrsteamloco.config.client.category.debug")
+        );
+        debug.addEntry(entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.scriptdebugoverlay"),
                         ClientConfig.enableScriptDebugOverlay
                 ).setSaveConsumer(checked -> ClientConfig.enableScriptDebugOverlay = checked).setDefaultValue(false).build()
         );
 
-
-        experimental.addEntry(entryBuilder.startTextDescription(
-                        Text.translatable("gui.mtrsteamloco.config.client.experimental_features")
-                ).build()
-        );
         experimental.addEntry(entryBuilder.startTextDescription(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental.memory")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
         ).build());
         experimental.addEntry(entryBuilder
                 .startBooleanToggle(
@@ -94,13 +95,21 @@ public final class ConfigScreen {
                 }).setDefaultValue(false).build()
         );
 
+        view.addEntry(entryBuilder.startTextDescription(
+                Text.translatable("gui.mtrsteamloco.config.client.rolling_section")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+        ).build());
         view.addEntry(entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.rolling"),
                         ClientConfig.enableRolling
                 ).setSaveConsumer(checked -> ClientConfig.enableRolling = checked).setDefaultValue(true).build()
         );
-        // ---- 列车视角惯性（弹簧-阻尼）----
+
+        view.addEntry(entryBuilder.startTextDescription(
+                Text.translatable("gui.mtrsteamloco.config.client.camera_inertia_section")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+        ).build());
         view.addEntry(entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.camera_inertia"),
@@ -125,53 +134,146 @@ public final class ConfigScreen {
                         Math.round(ClientConfig.cameraInertiaDamping * 100.0f), 5, 95
                 ).setSaveConsumer(value -> ClientConfig.cameraInertiaDamping = value / 100.0f).setDefaultValue(20).build()
         );
-        // ---- 列车摇晃（MTR4 同款车辆振荡）----
-        view.addEntry(entryBuilder
+
+        BooleanListEntry swayMasterToggle = entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.sway_master"),
+                        ClientConfig.enableSway
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.sway_master.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableSway = checked).setDefaultValue(true).build();
+        BooleanListEntry trainSwayToggle = entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.train_sway"),
                         ClientConfig.enableTrainSway
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway.tooltip"))
-                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked).setDefaultValue(true).build()
+                .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked)
+                .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
+                .setDefaultValue(true).build();
+        BooleanListEntry boatSwayToggle = entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.boat_sway"),
+                        ClientConfig.enableBoatSway
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.boat_sway.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableBoatSway = checked)
+                .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
+                .setDefaultValue(true).build();
+        BooleanListEntry cableCarSwayToggle = entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.cable_car_sway"),
+                        ClientConfig.enableCableCarSway
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.cable_car_sway.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableCableCarSway = checked)
+                .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
+                .setDefaultValue(true).build();
+        BooleanListEntry airplaneSwayToggle = entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.airplane_sway"),
+                        ClientConfig.enableAirplaneSway
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.airplane_sway.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableAirplaneSway = checked)
+                .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
+                .setDefaultValue(false).build();
+        BooleanListEntry boardingSwayToggle = entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.boarding_sway"),
+                        ClientConfig.enableBoardingSway
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.boarding_sway.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableBoardingSway = checked)
+                .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
+                .setDefaultValue(true).build();
+        Requirement anyVehicleSway = Requirement.all(
+                Requirement.isTrue(swayMasterToggle),
+                Requirement.any(
+                        Requirement.isTrue(trainSwayToggle),
+                        Requirement.isTrue(boatSwayToggle),
+                        Requirement.isTrue(cableCarSwayToggle),
+                        Requirement.isTrue(airplaneSwayToggle)
+                )
         );
-        view.addEntry(entryBuilder
-                .startIntSlider(
-                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude"),
-                        Math.round(ClientConfig.trainSwayMultiplier * 100.0f), 0, 200
-                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude.tooltip"))
-                .setSaveConsumer(value -> ClientConfig.trainSwayMultiplier = value / 100.0f)
-                .setDefaultValue(70).build()
-        );
+
+        view.addEntry(entryBuilder.startTextDescription(
+                Text.translatable("gui.mtrsteamloco.config.client.sway_section")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+        ).build());
+        view.addEntry(swayMasterToggle);
+
         view.addEntry(entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.train_sway_rail_nodes"),
                         ClientConfig.trainSwayRailNodes
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_rail_nodes.tooltip"))
-                .setSaveConsumer(checked -> ClientConfig.trainSwayRailNodes = checked).setDefaultValue(true).build()
+                .setSaveConsumer(checked -> ClientConfig.trainSwayRailNodes = checked)
+                .setDisplayRequirement(anyVehicleSway)
+                .setDefaultValue(true).build()
         );
         view.addEntry(entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.train_sway_random"),
                         ClientConfig.trainSwayRandom
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_random.tooltip"))
-                .setSaveConsumer(checked -> ClientConfig.trainSwayRandom = checked).setDefaultValue(true).build()
+                .setSaveConsumer(checked -> ClientConfig.trainSwayRandom = checked)
+                .setDisplayRequirement(anyVehicleSway)
+                .setDefaultValue(true).build()
         );
-        view.addEntry(entryBuilder
-                .startBooleanToggle(
-                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding"),
-                        ClientConfig.trainSwayBoardingBoost
-                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding.tooltip"))
-                .setSaveConsumer(checked -> ClientConfig.trainSwayBoardingBoost = checked).setDefaultValue(true).build()
-        );
+
+        view.addEntry(trainSwayToggle);
         view.addEntry(entryBuilder
                 .startIntSlider(
-                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding_amount"),
-                        Math.round(ClientConfig.trainSwayBoardingBoostAmount * 100.0f), 0, 200
-                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_boarding_amount.tooltip"))
-                .setSaveConsumer(value -> ClientConfig.trainSwayBoardingBoostAmount = value / 100.0f)
+                        Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude"),
+                        Math.round(ClientConfig.trainSwayMultiplier * 100.0f), 0, 200
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.trainSwayMultiplier = value / 100.0f)
+                .setDisplayRequirement(Requirement.all(Requirement.isTrue(swayMasterToggle), Requirement.isTrue(trainSwayToggle)))
+                .setDefaultValue(60).build()
+        );
+
+        view.addEntry(boatSwayToggle);
+        view.addEntry(entryBuilder
+                .startIntSlider(
+                        Text.translatable("gui.mtrsteamloco.config.client.boat_sway_amplitude"),
+                        Math.round(ClientConfig.boatSwayMultiplier * 100.0f), 0, 200
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.boat_sway_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.boatSwayMultiplier = value / 100.0f)
+                .setDisplayRequirement(Requirement.all(Requirement.isTrue(swayMasterToggle), Requirement.isTrue(boatSwayToggle)))
+                .setDefaultValue(50).build()
+        );
+
+        view.addEntry(cableCarSwayToggle);
+        view.addEntry(entryBuilder
+                .startIntSlider(
+                        Text.translatable("gui.mtrsteamloco.config.client.cable_car_sway_amplitude"),
+                        Math.round(ClientConfig.cableCarSwayMultiplier * 100.0f), 0, 200
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.cable_car_sway_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.cableCarSwayMultiplier = value / 100.0f)
+                .setDisplayRequirement(Requirement.all(Requirement.isTrue(swayMasterToggle), Requirement.isTrue(cableCarSwayToggle)))
+                .setDefaultValue(70).build()
+        );
+
+        view.addEntry(airplaneSwayToggle);
+        view.addEntry(entryBuilder
+                .startIntSlider(
+                        Text.translatable("gui.mtrsteamloco.config.client.airplane_sway_amplitude"),
+                        Math.round(ClientConfig.airplaneSwayMultiplier * 100.0f), 0, 200
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.airplane_sway_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.airplaneSwayMultiplier = value / 100.0f)
+                .setDisplayRequirement(Requirement.all(Requirement.isTrue(swayMasterToggle), Requirement.isTrue(airplaneSwayToggle)))
                 .setDefaultValue(10).build()
         );
+
+        view.addEntry(boardingSwayToggle);
+        view.addEntry(entryBuilder
+                .startIntSlider(
+                        Text.translatable("gui.mtrsteamloco.config.client.boarding_sway_amplitude"),
+                        Math.round(ClientConfig.boardingSwayAmount * 100.0f), 0, 200
+                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.boarding_sway_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.boardingSwayAmount = value / 100.0f)
+                .setDisplayRequirement(Requirement.all(Requirement.isTrue(swayMasterToggle), Requirement.isTrue(boardingSwayToggle)))
+                .setDefaultValue(30).build()
+        );
+
         experimental.addEntry(entryBuilder.startTextDescription(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental.distance")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
         ).build());
         experimental.addEntry(entryBuilder
                 .startBooleanToggle(
@@ -182,7 +284,6 @@ public final class ConfigScreen {
                     boolean needReload = ClientConfig.precisionFix != checked;
                     ClientConfig.precisionFix = checked;
                     if (needReload) {
-                        // 轨道几何的烘焙坐标系变了，必须整批重建
                         ClientConfig.save();
                         cn.zbx1425.mtrsteamloco.MainClient.railRenderDispatcher.clearRail();
                         Minecraft.getInstance().levelRenderer.allChanged();
@@ -243,7 +344,6 @@ public final class ConfigScreen {
                 ).build()
         );
 
-
         common.addEntry(entryBuilder.startTextDescription(
                         Text.translatable("gui.mtrsteamloco.config.client.category.misc")
                 ).build()
@@ -293,7 +393,6 @@ public final class ConfigScreen {
                 ).setSaveConsumer(checked -> ClientConfig.enableSmoke = checked).setDefaultValue(true).build()
         );
 
-
         common.addEntry(entryBuilder
                 .startIntField(
                         Text.translatable("gui.mtrsteamloco.config.client.rail_distance_renderer_interval"),
@@ -309,7 +408,6 @@ public final class ConfigScreen {
 
         List<AbstractConfigListEntry> customConfigs = ClientConfig.getCustomConfigEntrys(entryBuilder, () -> ConfigScreen.createScreen(parent));
         if (!customConfigs.isEmpty()) {
-            
             for (AbstractConfigListEntry entry : customConfigs) {
                 common.addEntry(entry);
             }

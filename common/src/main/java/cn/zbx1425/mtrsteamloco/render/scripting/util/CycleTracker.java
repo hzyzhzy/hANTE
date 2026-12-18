@@ -2,7 +2,6 @@ package cn.zbx1425.mtrsteamloco.render.scripting.util;
 
 @SuppressWarnings("unused")
 public class CycleTracker {
-
     private final String[] states;
     private final float[] offsets;
     private final float cycleDuration;

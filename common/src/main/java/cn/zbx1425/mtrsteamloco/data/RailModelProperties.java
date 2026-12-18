@@ -15,7 +15,6 @@ import cn.zbx1425.mtrsteamloco.render.scripting.ScriptHolder;
 import java.util.function.Supplier;
 
 public class RailModelProperties {
-
     public Component name;
 
     public ScriptHolder script;

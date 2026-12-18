@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.ArrayList;
 
 public interface RailExtraSupplier {
-
-    // "": default, "null": hidden
     String getModelKey();
 
     void setModelKey(String key);
@@ -30,7 +28,7 @@ public interface RailExtraSupplier {
     void setRollAngleMap(Map<Double, Float> rollAngleMap);
 
     Map<String, String> getCustomConfigs();
-    
+
     void setCustomConfigs(Map<String, String> customConfigs);
 
     Map<String, ConfigResponder> getCustomResponders();
@@ -48,7 +46,7 @@ public interface RailExtraSupplier {
     void setRailType(RailType railType);
 
     void partialCopyFrom(Rail rail);
-    
+
     void setRollingOffset(float rollingOffset);
 
     float getRollingOffset();
@@ -66,34 +64,34 @@ public interface RailExtraSupplier {
         Map<Double, Float> rollAngleMap = ((RailExtraSupplier) rail).getRollAngleMap();
         boolean reversed = ((RailExtraSupplier) rail).getRenderReversed();
         float k = reversed ? -1F : 1F;
-        
+
         if (reversed) {
             value = rail.getLength() - value;
         }
-        
+
         if (rollAngleMap.isEmpty()) {
             return 0;
         }
-        
+
         List<Double> keys = new ArrayList<>(rollAngleMap.keySet());
         keys.sort(Double::compareTo);
-        
+
         if (value <= keys.get(0)) {
             return k * rollAngleMap.get(keys.get(0));
         }
-        
+
         int size = keys.size();
         if (value >= keys.get(size - 1)) {
             return k * rollAngleMap.get(keys.get(size - 1));
         }
-        
+
         double lastKey = keys.get(0);
         for (int i = 1; i < size; i++) {
             double currentKey = keys.get(i);
             if (lastKey <= value && value < currentKey) {
                 double t = (value - lastKey) / (currentKey - lastKey);
                 double cosFactor = (1 - Math.cos(t * Math.PI)) / 2.0;
-                float interpolated = (float) (rollAngleMap.get(lastKey) * (1 - cosFactor) 
+                float interpolated = (float) (rollAngleMap.get(lastKey) * (1 - cosFactor)
                                             + rollAngleMap.get(currentKey) * cosFactor);
                 return k * interpolated;
             }

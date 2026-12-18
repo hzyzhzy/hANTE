@@ -21,7 +21,6 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 public class TrainWrapper {
-
     public static Class<?> trainClass = Train.class;
     public static Method openDoorsMethod;
 
@@ -49,8 +48,6 @@ public class TrainWrapper {
     private PlatformLookupMap trainPlatforms;
     private List<PathData> trainPlatformsValidPath;
 
-
-    
     public TrainWrapper(TrainClient train) {
         doorLeftOpen = new boolean[train.trainCars];
         doorRightOpen = new boolean[train.trainCars];
@@ -200,7 +197,6 @@ public class TrainWrapper {
     }
 
     public static class PlatformInfo {
-
         public Route route;
         public Station station;
         public Platform platform;
@@ -266,10 +262,10 @@ public class TrainWrapper {
     @SuppressWarnings("unused") public final boolean isDoorOpening() { return train.isDoorOpening(); }
     @SuppressWarnings("unused") public boolean doorTarget() throws Exception {
         synchronized (train) {
-            return (boolean) openDoorsMethod.invoke(train); 
+            return (boolean) openDoorsMethod.invoke(train);
         }
     }
-    
+
     @SuppressWarnings("unused") public Map<String, String> getCustomConfigs() { return supplier.getCustomConfigs(); }
     @SuppressWarnings("unused") public void setCustomConfigs(Map<String, String> map) { supplier.setCustomConfigs(map); }
     @SuppressWarnings("unused") public void sendCustomConfigsUpdateC2S() {
@@ -278,19 +274,19 @@ public class TrainWrapper {
     @SuppressWarnings("unused") public Map<String, ConfigResponder> getCustomResponders() { return supplier.getConfigResponders(); }
     @SuppressWarnings("unused") public void setConfigResponders(Map<String, ConfigResponder> map) { supplier.setConfigResponders(map); }
 
-    @SuppressWarnings("unused") 
+    @SuppressWarnings("unused")
     public void registerCustomConfig(ConfigResponder responder) {
         responder.init(getCustomConfigs());
         getCustomResponders().put(responder.key(), responder);
     }
 
-    @SuppressWarnings("unused") 
+    @SuppressWarnings("unused")
     public void removeCustomConfig(String key) {
         getCustomResponders().remove(key);
         getCustomConfigs().remove(key);
     }
-    
-    @SuppressWarnings("unused") 
+
+    @SuppressWarnings("unused")
     public void putCustomConfig(String key, String value) {
         getCustomConfigs().put(key, value);
     }

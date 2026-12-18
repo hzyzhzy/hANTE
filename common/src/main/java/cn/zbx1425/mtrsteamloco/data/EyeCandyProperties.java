@@ -11,16 +11,12 @@ import java.io.IOException;
 import java.util.function.Supplier;
 
 public class EyeCandyProperties implements Closeable {
-
     public static final EyeCandyProperties DEFAULT = new EyeCandyProperties(Text.literal(""), null, null, "0, 0, 0, 16, 16, 16", "0, 0, 0, 0, 0, 0", true, 0, false, false, false);
 
     public Component name;
 
     public ModelCluster model;
-    /**
-     * Kept for the whole lifetime so an aggressively unloaded model can be
-     * rebuilt when it becomes visible again.
-     */
+
     private Supplier<ModelCluster> modelSupplier;
     public ScriptHolder script;
     public String shape;
@@ -31,7 +27,6 @@ public class EyeCandyProperties implements Closeable {
     public boolean isEntrance;
     public boolean asPlatform;
 
-    /** Last time any block of this prefab was actually rendered. */
     private volatile long lastUsedMs = System.currentTimeMillis();
 
     public EyeCandyProperties(Component name, ModelCluster model, ScriptHolder script, String shape, String collisionShape, boolean fixedMatrix, int lightLevel, boolean isTicketBarrier, boolean isEntrance, boolean asPlatform) {
@@ -53,7 +48,6 @@ public class EyeCandyProperties implements Closeable {
         return properties;
     }
 
-    /** True when this prefab owns a reloadable model supplier. */
     public boolean isReloadable() {
         return modelSupplier != null;
     }
@@ -77,10 +71,6 @@ public class EyeCandyProperties implements Closeable {
         return model;
     }
 
-    /**
-     * Releases the uploaded GPU model but keeps the supplier so it can be
-     * rebuilt later. Called from the render thread.
-     */
     public synchronized boolean unloadModel() {
         if (model == null || modelSupplier == null) return false;
         ModelCluster old = model;

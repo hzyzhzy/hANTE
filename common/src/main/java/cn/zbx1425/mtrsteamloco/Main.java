@@ -29,7 +29,6 @@ import java.util.Locale;
 import java.util.function.BiConsumer;
 
 public class Main {
-
 	public static final String MOD_ID = "mtrsteamloco";
 
 	public static final Logger LOGGER = LoggerFactory.getLogger("MTR-ANTE");
@@ -57,7 +56,7 @@ public class Main {
 					BlockEyeCandy.BlockEntityEyeCandy::new,
 					BLOCK_EYE_CANDY.get()
 			));
-	
+
 	public static final RegistryObject<Block> BLOCK_DIRECT_NODE = new RegistryObject<>(BlockDirectNode::new);
 	public static final RegistryObject<BlockEntityType<BlockDirectNode.BlockEntityDirectNode>>
 			BLOCK_ENTITY_TYPE_DIRECT_NODE = new RegistryObject<>(() ->
@@ -103,7 +102,7 @@ public class Main {
 					PacketUpdateHoldingItem::receiveUpdateC2S);
 			mtr.Registry.registerNetworkReceiver(PacketUpdateTrainCustomConfigs.C2S,
 					PacketUpdateTrainCustomConfigs::receiveUpdateC2S);
-			mtr.Registry.registerNetworkReceiver(PacketReplaceRailNode.C2S, 
+			mtr.Registry.registerNetworkReceiver(PacketReplaceRailNode.C2S,
 					PacketReplaceRailNode::receiveUpdateC2S);
 			mtr.Registry.registerNetworkReceiver(PacketVirtualDrive.PACKET_VIRTUAL_DRIVE,
 					PacketVirtualDrive::receiveVirtualDriveC2S);

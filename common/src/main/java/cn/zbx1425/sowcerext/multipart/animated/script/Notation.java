@@ -4,10 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
 
-/// <summary>Contains functions for dealing with function script notation</summary>
 public class Notation {
-    /// <summary>Converts a String formatted in simple function script to postfix notation</summary>
-    /// <param name="Expression">The function script String</param>
     public static String GetPostfixNotationFromFunctionNotation(String Expression) {
         int i = Expression.indexOf('[');
         if (i >= 0) {
@@ -18,10 +15,7 @@ public class Notation {
             if (Expression.endsWith("]")) {
                 throw new IllegalArgumentException("Unexpected closing bracket encountered in " + Expression);
             }
-            // ReSharper disable once NotAccessedVariable
-            /*
-             * If this is a simple number, we can short-circuit the rest of this function
-             */
+
             if (CSUtil.tryParseDouble(Expression)) {
                 return Expression;
             }
@@ -98,7 +92,6 @@ public class Notation {
             a[i] = GetPostfixNotationFromFunctionNotation(a[i]).trim();
         }
         switch (f.toLowerCase(Locale.ROOT)) {
-            // arithmetic
             case "plus":
                 switch (n) {
                     case 0:
@@ -161,7 +154,7 @@ public class Notation {
                         }
                         return t.toString();
                 }
-                // math
+
             case "random":
             case "randomint":
                 if (n == 2) {
@@ -194,7 +187,7 @@ public class Notation {
                     return a[0] + " " + f;
                 }
                 throw new IllegalArgumentException(f + " is expected to have 1 argument in " + Expression);
-                // comparisons
+
             case "equal":
             case "unequal":
             case "less":
@@ -234,7 +227,7 @@ public class Notation {
                     return a[0] + " " + a[1] + " " + a[2] + " ?";
                 }
                 throw new IllegalArgumentException(f + " is expected to have 3 arguments in " + Expression);
-                // logical
+
             case "not":
                 if (n == 1) {
                     return a[0] + " !";
@@ -285,7 +278,7 @@ public class Notation {
                         }
                         return t.toString();
                 }
-                // train
+
             case "distance":
             case "trackdistance":
             case "curveradius":
@@ -308,7 +301,7 @@ public class Notation {
             case "brakepipe":
             case "brakecylinder":
             case "straightairpipe":
-                // station index functions
+
             case "distancestation":
             case "stopsstation":
                 if (n == 1) {
@@ -320,21 +313,16 @@ public class Notation {
                     return a[0] + " pluginstate";
                 }
                 throw new IllegalArgumentException(f + " is expected to have 1 argument in " + Expression);
-                // not supported
+
             default:
                 throw new IllegalArgumentException("The function " + f + " is not supported in " + Expression);
         }
     }
 
-    /// <summary>Converts a String formatted in infix notation to postfix notation</summary>
-    /// <param name="Expression">The function script String</param>
     public static String GetPostfixNotationFromInfixNotation(String Expression) {
         String Function = Notation.GetFunctionNotationFromInfixNotation(Expression, true);
         return GetPostfixNotationFromFunctionNotation(Function);
     }
-
-    /// <summary>Gets the optimized version of a postfix notated function script</summary>
-    /// <param name="Expression">The function script String to optimize</param>
 
     static String GetOptimizedPostfixNotation(String Expression) {
         Expression = " " + Expression + " ";
@@ -349,17 +337,11 @@ public class Notation {
                     boolean q = true;
                     if (StackLength >= 1) {
                         if (Objects.equals(Stack[StackLength - 1], "<>")) {
-                            // <> <>
-                            // [n/a]
                             StackLength--;
                             q = false;
                         } else if (StackLength >= 2) {
-                            // ReSharper disable once NotAccessedVariable
                             if (CSUtil.tryParseDouble(Stack[StackLength - 1])) {
-                                // ReSharper disable once NotAccessedVariable
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 2])) {
-                                    // a b <>
-                                    // b a
                                     String t = Stack[StackLength - 1];
                                     Stack[StackLength - 1] = Stack[StackLength - 2];
                                     Stack[StackLength - 2] = t;
@@ -382,16 +364,14 @@ public class Notation {
                             double a;
                             if (CSUtil.tryParseDouble(Stack[StackLength - 2])) {
                                 a = Double.parseDouble(Stack[StackLength - 2]);
-                                // x y +
-                                // (x y +)
+
                                 Stack[StackLength - 2] = Double.toString((a + b));
                                 StackLength--;
                                 q = false;
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "+")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x + y +
-                                    // A (y x +) +
+
                                     Stack[StackLength - 3] = Double.toString((a + b));
                                     StackLength--;
                                     q = false;
@@ -399,24 +379,20 @@ public class Notation {
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "-")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x - y +
-                                    // A (y x -) +
+
                                     Stack[StackLength - 3] = Double.toString((b - a));
                                     Stack[StackLength - 2] = "+";
                                     StackLength--;
                                     q = false;
                                 }
                             } else if (Objects.equals(Stack[StackLength - 2], "*")) {
-                                // A x * y +
-                                // A x y fma
                                 Stack[StackLength - 2] = Stack[StackLength - 1];
                                 Stack[StackLength - 1] = "fma";
                                 q = false;
                             } else if (Objects.equals(Stack[StackLength - 2], "fma")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A B y fma z +
-                                    // A B (y z +) fma
+
                                     Stack[StackLength - 3] = Double.toString((a + b));
                                     StackLength--;
                                     q = false;
@@ -439,16 +415,14 @@ public class Notation {
                             double a;
                             if (CSUtil.tryParseDouble(Stack[StackLength - 2])) {
                                 a = Double.parseDouble(Stack[StackLength - 2]);
-                                // x y -
-                                // (x y -)
+
                                 Stack[StackLength - 2] = Double.toString((a - b));
                                 StackLength--;
                                 q = false;
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "+")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x + y -
-                                    // A (x y -) +
+
                                     Stack[StackLength - 3] = Double.toString((a - b));
                                     Stack[StackLength - 2] = "+";
                                     StackLength--;
@@ -457,24 +431,20 @@ public class Notation {
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "-")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x - y -
-                                    // A (x y + minus) -
+
                                     Stack[StackLength - 3] = Double.toString((-a - b));
                                     Stack[StackLength - 2] = "+";
                                     StackLength--;
                                     q = false;
                                 }
                             } else if (Objects.equals(Stack[StackLength - 2], "*")) {
-                                // A x * y -
-                                // A x (y minus) fma
                                 Stack[StackLength - 2] = Double.toString((-b));
                                 Stack[StackLength - 1] = "fma";
                                 q = false;
                             } else if (Objects.equals(Stack[StackLength - 2], "fma")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A B y fma z -
-                                    // A B (y z -) fma
+
                                     Stack[StackLength - 3] = Double.toString((a - b));
                                     StackLength--;
                                     q = false;
@@ -492,16 +462,13 @@ public class Notation {
                     boolean q = true;
                     if (StackLength >= 1) {
                         if (Stack[StackLength - 1].equalsIgnoreCase("minus")) {
-                            // minus minus
-                            // [n/a]
                             StackLength--;
                             q = false;
                         } else {
                             double a;
                             if (CSUtil.tryParseDouble(Stack[StackLength - 1])) {
                                 a = Double.parseDouble(Stack[StackLength - 1]);
-                                // x minus
-                                // (x minus)
+
                                 Stack[StackLength - 1] = Double.toString((-a));
                                 q = false;
                             }
@@ -522,16 +489,14 @@ public class Notation {
                             double a;
                             if (CSUtil.tryParseDouble(Stack[StackLength - 2])) {
                                 a = Double.parseDouble(Stack[StackLength - 2]);
-                                // x y *
-                                // (x y *)
+
                                 Stack[StackLength - 2] = Double.toString((a * b));
                                 StackLength--;
                                 q = false;
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "*")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x * y *
-                                    // A (x y *) *
+
                                     Stack[StackLength - 3] = Double.toString((a * b));
                                     StackLength--;
                                     q = false;
@@ -539,8 +504,7 @@ public class Notation {
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "+")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x + y *
-                                    // A y (x y *) fma
+
                                     Stack[StackLength - 3] = Stack[StackLength - 1];
                                     Stack[StackLength - 2] = Double.toString((a * b));
                                     Stack[StackLength - 1] = "fma";
@@ -549,8 +513,7 @@ public class Notation {
                             } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "-")) {
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                     a = Double.parseDouble(Stack[StackLength - 3]);
-                                    // A x - y *
-                                    // A y (x y * minus) fma
+
                                     Stack[StackLength - 3] = Stack[StackLength - 1];
                                     Stack[StackLength - 2] = Double.toString((-a * b));
                                     Stack[StackLength - 1] = "fma";
@@ -562,16 +525,13 @@ public class Notation {
                                     double c;
                                     if (CSUtil.tryParseDouble(Stack[StackLength - 4])) {
                                         c = Double.parseDouble(Stack[StackLength - 4]);
-                                        // A x y fma z *
-                                        // A (x z *) (y z *) fma
+
                                         Stack[StackLength - 4] = Double.toString((c * b));
                                         Stack[StackLength - 3] = Double.toString((a * b));
                                         StackLength--;
 
                                         q = false;
                                     } else {
-                                        // A B y fma z *
-                                        // A B * z (y z *) fma
                                         Stack[StackLength - 3] = "*";
                                         Stack[StackLength - 2] = Stack[StackLength - 1];
                                         Stack[StackLength - 1] = Double.toString((a * b));
@@ -593,16 +553,13 @@ public class Notation {
                     boolean q = true;
                     if (StackLength >= 1) {
                         if (Stack[StackLength - 1].equalsIgnoreCase("reciprocal")) {
-                            // reciprocal reciprocal
-                            // [n/a]
                             StackLength--;
                             q = false;
                         } else {
                             double a;
                             if (CSUtil.tryParseDouble(Stack[StackLength - 1])) {
                                 a = Double.parseDouble(Stack[StackLength - 1]);
-                                // x reciprocal
-                                // (x reciprocal)
+
                                 a = a == 0.0 ? 0.0 : 1.0 / a;
                                 Stack[StackLength - 1] = Double.toString(a);
                                 q = false;
@@ -625,16 +582,14 @@ public class Notation {
                                 double a;
                                 if (CSUtil.tryParseDouble(Stack[StackLength - 2])) {
                                     a = Double.parseDouble(Stack[StackLength - 2]);
-                                    // x y /
-                                    // (x y /)
+
                                     Stack[StackLength - 2] = Double.toString((a / b));
                                     StackLength--;
                                     q = false;
                                 } else if (StackLength >= 3 && Objects.equals(Stack[StackLength - 2], "*")) {
                                     if (CSUtil.tryParseDouble(Stack[StackLength - 3])) {
                                         a = Double.parseDouble(Stack[StackLength - 3]);
-                                        // A x * y /
-                                        // A (x y /) *
+
                                         Stack[StackLength - 3] = Double.toString((a / b));
                                         StackLength--;
                                         q = false;
@@ -655,8 +610,7 @@ public class Notation {
                         double a;
                         if (CSUtil.tryParseDouble(Stack[StackLength - 1])) {
                             a = Double.parseDouble(Stack[StackLength - 1]);
-                            // x ++
-                            // (x ++)
+
                             Stack[StackLength - 1] = Double.toString((a + 1));
                             q = false;
                         }
@@ -673,8 +627,7 @@ public class Notation {
                         double a;
                         if (CSUtil.tryParseDouble(Stack[StackLength - 1])) {
                             a = Double.parseDouble(Stack[StackLength - 1]);
-                            // x --
-                            // (x --)
+
                             Stack[StackLength - 1] = Double.toString((a - 1));
                             q = false;
                         }
@@ -875,12 +828,7 @@ public class Notation {
         return Builder.toString();
     }
 
-    /// <summary>Converts a String in infix function notation into simple function script</summary>
-    /// <param name="Expression">The function script String</param>
-    /// <param name="Preprocessing">Whether this is preprocessing</param>
-    /// <returns>The simple function script String</returns>
     public static String GetFunctionNotationFromInfixNotation(String Expression, boolean Preprocessing) {
-        // brackets
         if (Preprocessing) {
             int s = 0;
             while (true) {
@@ -940,7 +888,7 @@ public class Notation {
                 }
             }
         }
-        // parentheses
+
         {
             int i = Expression.indexOf('(');
             if (i >= 0) {
@@ -975,7 +923,7 @@ public class Notation {
                 }
             }
         }
-        // operators
+
         {
             int i = Expression.indexOf('|');
             if (i >= 0) {

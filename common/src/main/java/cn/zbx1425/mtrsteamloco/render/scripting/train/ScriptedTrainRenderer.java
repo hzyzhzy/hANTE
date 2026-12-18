@@ -29,7 +29,6 @@ import java.util.Iterator;
 import java.util.Map;
 
 public class ScriptedTrainRenderer extends TrainRendererBase {
-
     public final ScriptHolder typeScripting;
     public final TrainRendererBase baseRenderer;
 
@@ -70,10 +69,9 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         final BlockPos posAverage = applyAverageTransform(train.getViewOffset(), x, y, z);
 
         final boolean hasPitch = pitch < 0 ? train.transportMode.hasPitchAscending : train.transportMode.hasPitchDescending;
-        // rawPose 保持宿主原样（原版 R*T(-cam)，已修复的 YMTR 是 R）：
-        // 它的平移列在「已修复」宿主上正好是 0，后续叠加小位移时不会出现大数相消。
+
         Matrix4f rawPose = new Matrix4f(matrices.last().pose()).copy();
-        // worldPose 统一成 R*T(-cam)，给脚本绘制与声源定位用（它们按世界坐标工作）。
+
         Matrix4f worldPose = RenderSpace.normalizeView(rawPose.copy());
 
         float roll = TrainExtraSupplier.getRenderRollAngleAt(train, carIndex);
@@ -101,31 +99,25 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         trainExtra.lastCarPosition[carIndex] = copy.getTranslationPart();
         trainExtra.lastCarRotation[carIndex] = copy.getEulerAnglesXYZ();
         trainExtra.shouldRender = shouldRender;
-        trainExtra.isInDetailDistance = true;// (posAverage != null && posAverage.distSqr(camera.getBlockPosition()) <= RenderTrains.DETAIL_RADIUS_SQUARED);
+        trainExtra.isInDetailDistance = true;
 
         if (posAverage == null) {
             if (carIndex == train.trainCars - 1) {
-                // So it's outside visible range, but still need to call render function
                 trainScripting.extraFinished();
                 typeScripting.tryCallRenderFunctionAsync(trainScripting);
             }
             return;
         }
 
-
         final int light = LightTexture.pack(world.getBrightness(LightLayer.BLOCK, posAverage), world.getBrightness(LightLayer.SKY, posAverage));
-        
+
         if (shouldRender) {
-            // basePose 是 rawPose 的**副本**，改写它的平移列不会影响宿主栈。
-            // 统一做法：平移列直接置为 R*(车厢坐标 - 相机坐标)，全程 double 计算后一次写回。
-            // 这一步既避免了「两个 1e7 相减」的抖动，也避免了坐标被量化成整格导致的卡顿。
             Matrix4f basePose = rawPose.copy();
             if (ClientConfig.precisionFix && train.getViewOffset() == null) {
                 Vec3 carCameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
                 RailChunkBase.setCameraRelativeTranslation(basePose,
                         x - carCameraPos.x, y - carCameraPos.y, z - carCameraPos.z);
             } else {
-                // 玩家在车上时坐标已含玩家偏移、栈形态也不同，保持原来的叠加方式
                 final Vec3 carShift = RenderSpace.worldShift();
                 basePose.translate((float)(x + carShift.x), (float)(y + carShift.y), (float)(z + carShift.z));
             }
@@ -162,7 +154,7 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         if (posAverage == null) return;
         Matrix4f worldPose = RenderSpace.normalizeView(new Matrix4f(matrices.last().pose()).copy());
         matrices.pushPose();
-        // pose stack 本身没有归一化，这里补上「世界坐标 - 相机坐标」
+
         final Vec3 connShift = RenderSpace.worldShift();
         matrices.translate(x + connShift.x, y + connShift.y, z + connShift.z);
         PoseStackUtil.rotY(matrices, (float) Math.PI + yaw);

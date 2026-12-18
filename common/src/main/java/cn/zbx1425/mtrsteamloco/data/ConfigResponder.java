@@ -19,7 +19,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public interface ConfigResponder {
-
     public abstract String key();
     public abstract void init(Map<String, String> map);
     public abstract List<AbstractConfigListEntry> getListEntries(Map<String, String> map, ConfigEntryBuilder builder, Supplier<Screen> screenSupplier);
@@ -33,7 +32,7 @@ public interface ConfigResponder {
         public Component name;
         public Function<String, Optional<Component[]>> tooltipSupplier = str -> Optional.empty();
         public boolean requireRestart = false;
-        
+
         public TextField(String key, Component name, String defaultValue) {
             this.key = key;
             setName(name);
@@ -106,7 +105,7 @@ public interface ConfigResponder {
         public Function<Integer, Optional<Component[]>> tooltipSupplier = str -> Optional.empty();
         public Consumer<Integer> saveConsumer = ind -> {};
         public boolean requireRestart = false;
-        
+
         public CycleToggle(String key, Component name, int defaultValue, List<String> values) {
             this.key = key;
             setName(name);
@@ -190,13 +189,12 @@ public interface ConfigResponder {
         public Function<Boolean, Optional<Component[]>> tooltipSupplier = str -> Optional.empty();
         public Consumer<Boolean> saveConsumer = bool -> {};
         public boolean requireRestart = false;
-        
+
         public BooleanToggle(String key, Component name, boolean defaultValue) {
             this.key = key;
             setName(name);
             setDefaultValue(defaultValue);
         }
-
 
         public BooleanToggle(String key, Component name, boolean defaultValue, Function<Boolean, Optional<Component[]>> tooltipSupplier, Consumer<Boolean> saveConsumer, boolean requireRestart) {
             this.key = key;
@@ -266,7 +264,7 @@ public interface ConfigResponder {
         public double defaultValue;
         public double min;
         public double max;
-        public int step;    
+        public int step;
         public Function<Double, Optional<Component[]>> tooltipSupplier = str -> Optional.empty();
         public Function<Double, Component> textGetter = str -> Text.literal(String.format("%.2f", str));
         public Consumer<Double> saveConsumer = num -> {};
@@ -363,7 +361,7 @@ public interface ConfigResponder {
                 )
                 .setTextGetter(level -> textGetter.apply(getValue(level)))
                 .build();
-            if (requireRestart) 
+            if (requireRestart)
                 entry.setRequiresRestart(true);
             return Collections.singletonList(entry);
         }
@@ -375,9 +373,8 @@ public interface ConfigResponder {
         public double getValue(int level) {
             return min + (max - min) * level / step;
         }
-
     }
-    
+
     public static List<AbstractConfigListEntry> getEntrysFromMaps(Map<String, String> customConfigs, Map<String, ConfigResponder> customResponders, ConfigEntryBuilder builder, Supplier<Screen> screenSupplier) {
         List<AbstractConfigListEntry> hasResponders = new ArrayList<>();
         List<AbstractConfigListEntry> noResponders = new ArrayList<>();
@@ -397,10 +394,7 @@ public interface ConfigResponder {
             entries.add(builder.startTextDescription(Text.translatable("gui.mtrsteamloco.custom_config.editable")).build());
             entries.addAll(hasResponders);
         }
-        /* if (!noResponders.isEmpty()) {
-            entries.add(builder.startTextDescription(Text.translatable("gui.mtrsteamloco.custom_config.uneditable")).build());
-            entries.addAll(noResponders);
-        }*/
+
         return entries;
     }
 }

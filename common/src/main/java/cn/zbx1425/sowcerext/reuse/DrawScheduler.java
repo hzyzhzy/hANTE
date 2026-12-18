@@ -14,7 +14,6 @@ import java.util.LinkedList;
 import java.util.List;
 
 public class DrawScheduler {
-
     public final BatchManager batchManager = new BatchManager();
     public final ShaderManager shaderManager = new ShaderManager();
 

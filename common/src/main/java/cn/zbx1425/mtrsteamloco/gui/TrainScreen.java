@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 
 public class TrainScreen {
-
     public static void tick() {
 		if (KeyMappings.TRAIN_SCREEN.isDown()) {
             final Minecraft client = Minecraft.getInstance();

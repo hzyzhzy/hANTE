@@ -13,10 +13,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
 
 public class SoundHelper {
-
     public static void play(SoundInstance sound) {
         Minecraft.getInstance().execute(() -> {
-            Minecraft.getInstance().getSoundManager().play(sound);            
+            Minecraft.getInstance().getSoundManager().play(sound);
         });
     }
 

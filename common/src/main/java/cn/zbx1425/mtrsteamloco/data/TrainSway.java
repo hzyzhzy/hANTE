@@ -10,59 +10,25 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * MTR4-style vehicle oscillation (“列车摇晃”): the whole carriage gently rocks
- * around its longitudinal axis while the train is running.
- *
- * <p>The base algorithm is ported from MTR 4's {@code org.mtr.mod.client.Oscillation} /
- * {@code VehicleExtension.simulate}:
- * <ul>
- *   <li>random sway at random intervals while running above 5 m/s;</li>
- *   <li>a stronger sway when crossing a rail joint / path boundary (rail node);</li>
- *   <li>amplitude ramps at 1/5000 per ms, decays with a 2 s time constant below 0.01;</li>
- *   <li>1 s period ({@code 2π/1000 ms}); airplanes do not sway.</li>
- * </ul>
- *
- * <p>hANTE additions:
- * <ul>
- *   <li>each carriage gets a random phase offset so cars do not rock in lockstep;</li>
- *   <li>a separate “boarding / alighting” boost triggered by actual passenger changes:
- *       MTR 3 tracks riding players in {@code Train.ridingEntities}; a UUID appearing
- *       (boarding) or disappearing (alighting) pushes the oscillation to a visible level
- *       and adds {@link ClientConfig#trainSwayBoardingBoostAmount} to the multiplier for
- *       a short decay period. Doors merely opening does not trigger it;</li>
- *   <li>the rail-node sway and the random-interval sway can each be switched off.</li>
- * </ul>
- *
- * <p>MTR 3 stores speed in blocks/tick while MTR 4 stores it in blocks/ms, so
- * {@code speedMs = speedTick / 50} before applying the same formulas.
- */
 public final class TrainSway {
-
-    /** MTR 4: {@code 0.006283185307179587} = 2π / 1000. */
     private static final double FREQ = 0.006283185307179587;
-    /** Below this amplitude the oscillation snaps to rest, as in MTR 4. */
     private static final double MIN_AMPLITUDE = 0.01;
-    /** One sway period in milliseconds (2π / FREQ). */
     private static final double PERIOD_MS = 1000.0;
+    private static final double BOARDING_DECAY_MS = 350.0;
+    private static final double BOARDING_CUTOFF = 0.001;
 
     private TrainSway() {
     }
 
-    /** One carriage's oscillation state (mirrors MTR 4 {@code Oscillation}). */
     public static final class Oscillation {
         private double amount;
         private double amplitude;
         private double scheduledAmplitude;
         private double time;
-        private boolean enabled = true;
-        /** Car-centre rail coordinate on the previous update, for joint-crossing detection. */
         private double lastRailPosition = Double.NaN;
-        /** Random phase in milliseconds so adjacent carriages never sway in lockstep. */
         private double phaseOffsetMs = Math.random() * PERIOD_MS;
 
         void tick(double deltaMs) {
-            if (!enabled) return;
             time += deltaMs;
             amount = amplitude * Math.sin(FREQ * (time + phaseOffsetMs));
             if (amplitude < scheduledAmplitude) {
@@ -81,93 +47,127 @@ public final class TrainSway {
             this.amplitude = Math.max(this.amplitude, MIN_AMPLITUDE);
         }
 
-        /**
-         * Push the carriage into a visible sway while passengers board or alight.
-         * Ramps the target amplitude up and gives the amplitude an immediate floor so the
-         * rocking is noticeable quickly; afterwards the normal decay takes over.
-         */
-        public void startBoardingSway(double scheduled, double initialAmplitude) {
-            if (scheduled > scheduledAmplitude) scheduledAmplitude = scheduled;
-            double floor = Math.max(MIN_AMPLITUDE, initialAmplitude);
-            if (amplitude < floor) amplitude = floor;
-            if (time == 0 && amplitude <= floor) {
-                // fresh from rest: randomise the phase so cars start out of sync
-                phaseOffsetMs = Math.random() * PERIOD_MS;
-            }
+        public double getAmount() {
+            return amount;
         }
 
-        /** Current roll in degrees (before the user multiplier). */
-        public double getAmount() {
-            return enabled ? amount : 0;
+        void reset() {
+            amount = 0;
+            amplitude = 0;
+            scheduledAmplitude = 0;
+            time = 0;
+            lastRailPosition = Double.NaN;
         }
     }
 
-    /** Per-train sway state, stored on the train through {@link TrainExtraSupplier}. */
+    public static final class BoardingSway {
+        private double amplitude;
+        private double time;
+
+        void trigger() {
+            amplitude = 1.0;
+            time = 0.0;
+        }
+
+        void tick(double deltaMs) {
+            if (amplitude <= BOARDING_CUTOFF) {
+                amplitude = 0;
+                return;
+            }
+            time += deltaMs;
+            amplitude *= Math.exp(-deltaMs / BOARDING_DECAY_MS);
+        }
+
+        double getAmount() {
+            return amplitude == 0 ? 0 : amplitude * Math.sin(FREQ * time);
+        }
+
+        void reset() {
+            amplitude = 0;
+            time = 0;
+        }
+    }
+
     public static final class State {
         Oscillation[] cars = new Oscillation[0];
-        /** 0..1 envelope triggered by actual boarding / alighting events and then decaying. */
-        double boardingActivity = 0.0;
-        /** Snapshot of {@code Train.ridingEntities} on the previous update. */
+        BoardingSway[] boardingCars = new BoardingSway[0];
         final Set<UUID> lastRiders = new HashSet<>();
         boolean ridersInitialised = false;
 
-        public void ensureCars(int count, boolean enabled) {
-            if (count <= 0) return;
-            if (cars.length != count) {
-                Oscillation[] replacement = new Oscillation[count];
-                for (int i = 0; i < count; i++) {
-                    replacement[i] = new Oscillation();
-                    replacement[i].enabled = enabled;
-                }
-                cars = replacement;
-            } else {
-                for (Oscillation car : cars) car.enabled = enabled;
+        void ensureCars(int count) {
+            if (cars.length == count) return;
+            cars = new Oscillation[count];
+            boardingCars = new BoardingSway[count];
+            for (int i = 0; i < count; i++) {
+                cars[i] = new Oscillation();
+                boardingCars[i] = new BoardingSway();
             }
+        }
+
+        void reset() {
+            for (Oscillation car : cars) car.reset();
+            for (BoardingSway rock : boardingCars) rock.reset();
+            ridersInitialised = false;
         }
     }
 
-    /** Current sway roll for a rendered carriage, in radians (rail-roll compatible unit). */
+    private static boolean isSwayEnabled(TransportMode mode) {
+        if (!ClientConfig.enableSway) return false;
+        switch (mode) {
+            case BOAT:
+                return ClientConfig.enableBoatSway;
+            case CABLE_CAR:
+                return ClientConfig.enableCableCarSway;
+            case AIRPLANE:
+                return ClientConfig.enableAirplaneSway;
+            case TRAIN:
+            default:
+                return ClientConfig.enableTrainSway;
+        }
+    }
+
+    private static double getSwayMultiplier(TransportMode mode) {
+        switch (mode) {
+            case BOAT:
+                return ClientConfig.boatSwayMultiplier;
+            case CABLE_CAR:
+                return ClientConfig.cableCarSwayMultiplier;
+            case AIRPLANE:
+                return ClientConfig.airplaneSwayMultiplier;
+            case TRAIN:
+            default:
+                return ClientConfig.trainSwayMultiplier;
+        }
+    }
+
     public static float getSwayRadians(Train train, int carIndex) {
-        if (!ClientConfig.enableTrainSway || train == null) return 0F;
-        if (train.transportMode == TransportMode.AIRPLANE) return 0F;
+        if (train == null) return 0F;
+        TransportMode mode = train.transportMode;
+        if (!isSwayEnabled(mode)) return 0F;
         State state = ((TrainExtraSupplier) train).getSwayState();
         if (state == null) return 0F;
-        Oscillation[] cars = state.cars;
-        if (carIndex < 0 || carIndex >= cars.length) return 0F;
-        double multiplier = ClientConfig.trainSwayMultiplier;
-        if (ClientConfig.trainSwayBoardingBoost) {
-            multiplier += ClientConfig.trainSwayBoardingBoostAmount * state.boardingActivity;
+        if (carIndex < 0 || carIndex >= state.cars.length || carIndex >= state.boardingCars.length) return 0F;
+        double degrees = state.cars[carIndex].getAmount() * getSwayMultiplier(mode);
+        if (ClientConfig.enableBoardingSway) {
+            degrees += state.boardingCars[carIndex].getAmount() * ClientConfig.boardingSwayAmount;
         }
-        double degrees = cars[carIndex].getAmount() * multiplier;
         return (float) Math.toRadians(degrees);
     }
 
-    /**
-     * Advance the sway simulation for one train. Called once per client simulation step
-     * from {@code TrainClient.simulateTrain}, where {@code ticksElapsed} is the elapsed
-     * game ticks since the previous step (fractional on high frame rates).
-     */
     public static void tick(Train train, float ticksElapsed) {
-        if (train == null) return;
-        if (!ClientConfig.enableTrainSway) return;
-        if (train.transportMode == TransportMode.AIRPLANE) return;
-        if (ticksElapsed <= 0F || Float.isNaN(ticksElapsed)) return;
-
-        double deltaMs = ticksElapsed * 50.0;
-        if (deltaMs > 250.0) deltaMs = 250.0; // guard against lag spikes / paused tab
-
+        if (train == null || ticksElapsed <= 0F || Float.isNaN(ticksElapsed)) return;
         int carCount = train.trainCars;
         if (carCount <= 0) return;
-
         State state = ((TrainExtraSupplier) train).getSwayState();
         if (state == null) return;
-        state.ensureCars(carCount, true);
+        TransportMode mode = train.transportMode;
+        if (!isSwayEnabled(mode)) {
+            state.reset();
+            return;
+        }
+        state.ensureCars(carCount);
+        double deltaMs = Math.min(ticksElapsed * 50.0, 250.0);
 
-        // ---- actual boarding / alighting detection ----
-        // MTR 3 stores the riding players' UUIDs in Train.ridingEntities (the same set that
-        // VehicleRidingClient updates). A UUID appearing = a passenger boarded; a UUID
-        // disappearing = a passenger alighted. Merely opening the doors does not trigger this.
-        state.boardingActivity *= Math.exp(-deltaMs / 1800.0);
         try {
             Set<UUID> riders = ((TrainAccessor) train).getRidingEntities();
             if (riders != null) {
@@ -176,45 +176,28 @@ public final class TrainSway {
                     state.lastRiders.addAll(riders);
                     state.ridersInitialised = true;
                 } else if (!riders.equals(state.lastRiders)) {
-                    boolean changed = false;
-                    for (UUID id : riders) {
-                        if (!state.lastRiders.contains(id)) {
-                            changed = true; // boarded
-                            break;
-                        }
-                    }
-                    if (!changed) {
-                        for (UUID id : state.lastRiders) {
-                            if (!riders.contains(id)) {
-                                changed = true; // alighted
-                                break;
-                            }
-                        }
-                    }
+                    // MTR3 exposes riding players here; any set change is an actual board or alight event.
                     state.lastRiders.clear();
                     state.lastRiders.addAll(riders);
-                    if (changed && ClientConfig.trainSwayBoardingBoost) {
-                        state.boardingActivity = 1.0;
+                    if (ClientConfig.enableBoardingSway) {
+                        for (BoardingSway rock : state.boardingCars) rock.trigger();
                     }
                 }
             }
         } catch (Throwable ignored) {
-            // ridingEntities is optional: keep the previous activity state if unavailable.
         }
-        if (state.boardingActivity < 0.002) state.boardingActivity = 0.0;
 
         for (int i = 0; i < carCount; i++) {
             state.cars[i].tick(deltaMs);
+            state.boardingCars[i].tick(deltaMs);
         }
 
-        // MTR 3 speed is blocks/tick; MTR 4 formulas expect blocks/ms (50 ms per tick).
+        // MTR3 speed is blocks/tick; the MTR4 sway formulas expect blocks/ms.
         double speedMs = train.getSpeed() / 50.0;
         double rootSpeed = Math.sqrt(Math.max(0.0, speedMs));
         boolean fastEnough = speedMs * 1000.0 > 5.0;
 
-        // ---- random-interval sway while cruising ----
         if (ClientConfig.trainSwayRandom && fastEnough) {
-            // 1% chance per tick per carriage (MTR 4); scaled for fractional ticks.
             double chance = Math.min(1.0, 0.01 * ticksElapsed);
             for (int i = 0; i < carCount; i++) {
                 if (Math.random() < chance) {
@@ -223,7 +206,6 @@ public final class TrainSway {
             }
         }
 
-        // ---- rail-node / run-off sway when crossing a path boundary ----
         if (ClientConfig.trainSwayRailNodes) {
             double railProgress = train.getRailProgress();
             boolean reversed = train.isReversed();
@@ -246,22 +228,8 @@ public final class TrainSway {
                 }
             }
         }
-
-        // ---- extra sway while passengers board / alight ----
-        if (ClientConfig.trainSwayBoardingBoost && state.boardingActivity > 0.02) {
-            double activity = state.boardingActivity;
-            double scheduled = 0.55 + 0.45 * activity;
-            double initial = 0.25 + 0.35 * activity;
-            for (int i = 0; i < carCount; i++) {
-                state.cars[i].startBoardingSway(scheduled, initial);
-            }
-        }
     }
 
-    /**
-     * Whether the interval between {@code from} and {@code to} contains a path end
-     * distance (a rail node / segment boundary). {@code distances} is ascending.
-     */
     private static boolean crossesBoundary(List<Double> distances, double from, double to) {
         if (from == to) return false;
         double low = Math.min(from, to);

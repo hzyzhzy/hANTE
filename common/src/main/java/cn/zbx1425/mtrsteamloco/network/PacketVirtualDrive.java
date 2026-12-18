@@ -10,7 +10,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 public class PacketVirtualDrive {
-
     public static final ResourceLocation PACKET_VIRTUAL_DRIVE = new ResourceLocation(Main.MOD_ID, "virtual_drive");
 
     public static void sendVirtualDriveC2S(boolean isDriving) {

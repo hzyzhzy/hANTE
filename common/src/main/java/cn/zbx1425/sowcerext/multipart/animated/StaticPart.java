@@ -11,7 +11,6 @@ import cn.zbx1425.sowcer.math.Matrix4f;
 import cn.zbx1425.sowcer.math.Vector3f;
 
 public class StaticPart extends PartBase {
-
     private final ModelCluster model;
 
     private StaticPart(ModelCluster model) {
@@ -24,7 +23,6 @@ public class StaticPart extends PartBase {
 
     @Override
     public void update(MultipartUpdateProp prop) {
-
     }
 
     @Override

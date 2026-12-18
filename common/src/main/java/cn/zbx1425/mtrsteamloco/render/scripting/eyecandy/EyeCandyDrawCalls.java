@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class EyeCandyDrawCalls extends AbstractDrawCalls {
-
     private final List<ClusterDrawCall> drawList = new ArrayList<>();
     private final List<PlaySoundCall> soundList = new ArrayList<>();
 

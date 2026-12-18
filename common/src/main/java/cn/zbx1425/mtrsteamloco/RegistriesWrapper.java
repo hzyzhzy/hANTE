@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public interface RegistriesWrapper {
-
     void registerBlock(String id, RegistryObject<Block> block);
 
     void registerItem(String id, RegistryObject<ItemWithCreativeTabBase> item);
@@ -35,5 +34,4 @@ public interface RegistriesWrapper {
     void registerParticleType(String id, ParticleType<?> particleType);
 
     SimpleParticleType createParticleType(boolean overrideLimiter);
-
 }

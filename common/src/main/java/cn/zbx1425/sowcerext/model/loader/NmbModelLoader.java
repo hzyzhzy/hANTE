@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.List;
 
 public class NmbModelLoader {
-
     public static RawModel loadModel(ResourceManager resourceManager, ResourceLocation location, AtlasManager atlasManager) throws IOException {
         final List<Resource> resources = UtilitiesClient.getResources(resourceManager, location);
         if (resources.size() < 1) throw new FileNotFoundException();

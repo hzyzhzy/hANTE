@@ -76,7 +76,6 @@ import java.util.stream.Stream;
 import java.util.function.Supplier;
 
 public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlockMapper {
-    
     public static final EnumProperty<TicketSystem.EnumTicketBarrierOpen> OPEN = BlockTicketBarrier.OPEN;
     public static final IntegerProperty LEVEL = BlockStateProperties.LEVEL;
     public static final ToIntFunction<BlockState> LIGHT_EMISSION = (p_153701_) -> {
@@ -151,11 +150,9 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
             try {
                 return ShapeSerializer.getShape(e.getShape(), (int)state.getValue(FACING).toYRot());
             } catch (Exception e1) {
-                // Main.LOGGER.error("Error getting shape :" + e1);
                 return Shapes.block();
             }
         } else {
-            // Main.LOGGER.error("BlockEntityEyeCandy not found at " + pos + ", " + world + ", " + state + ", " + entity);
             return Shapes.block();
         }
     }
@@ -168,11 +165,9 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
             try {
                 return ShapeSerializer.getShape(e.getCollisionShape(), (int)state.getValue(FACING).toYRot());
             } catch (Exception e1) {
-                // Main.LOGGER.error("Error getting collision shape :" + e1);
                 return Block.box(0, 0, 0, 16, 32, 16);
             }
         } else {
-            // Main.LOGGER.error("BlockEntityEyeCandy not found at " + pos + ", " + world + ", " + state + ", " + entity);
             return Block.box(0, 0, 0, 16, 32, 16);
         }
     }
@@ -214,7 +209,6 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
 	}
 
     public static class BlockEntityEyeCandy extends BlockEntityClientSerializableMapper {
-
         public String prefabId = null;
 
         public float translateX = 0, translateY = 0, translateZ = 0;
@@ -262,7 +256,7 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
                 }
             }catch (IOException e) {
             }
-            
+
             translateX = compoundTag.contains("translateX") ? compoundTag.getFloat("translateX") : 0;
             translateY = compoundTag.contains("translateY") ? compoundTag.getFloat("translateY") : 0;
             translateZ = compoundTag.contains("translateZ") ? compoundTag.getFloat("translateZ") : 0;
@@ -273,8 +267,7 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
             scaleY = compoundTag.contains("scaleY") ? compoundTag.getFloat("scaleY") : 1;
             scaleZ = compoundTag.contains("scaleZ") ? compoundTag.getFloat("scaleZ") : 1;
             asPlatform = compoundTag.contains("asPlatform") ? compoundTag.getBoolean("asPlatform") : false;
-            // doorValue = compoundTag.contains("doorValue") ? compoundTag.getFloat("doorValue") : 0;
-            // doorTarget = compoundTag.contains("doorTarget") ? compoundTag.getBoolean("doorTarget") : false;
+
             shape = compoundTag.contains("shape") ? compoundTag.getString("shape") : "0, 0, 0, 16, 16, 16";
             collisionShape = compoundTag.contains("collisionShape") ? compoundTag.getString("collisionShape") : "0, 0, 0, 0, 0, 0";
             fixedMatrix = compoundTag.contains("fixedMatrix") ? compoundTag.getBoolean("fixedMatrix") : false;
@@ -292,7 +285,7 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
                 compoundTag.putByteArray("customConfigs", configBytes);
             }catch (IOException e) {
             }
-            
+
             compoundTag.putFloat("translateX", translateX);
             compoundTag.putFloat("translateY", translateY);
             compoundTag.putFloat("translateZ", translateZ);
@@ -303,8 +296,7 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
             compoundTag.putFloat("scaleY", scaleY);
             compoundTag.putFloat("scaleZ", scaleZ);
             compoundTag.putBoolean("asPlatform", asPlatform);
-            // compoundTag.putFloat("doorValue", doorValue);
-            // compoundTag.putBoolean("doorTarget", doorTarget);
+
             compoundTag.putString("shape", shape);
             compoundTag.putString("collisionShape", collisionShape);
             compoundTag.putBoolean("fixedMatrix", fixedMatrix);
@@ -477,7 +469,7 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
 
         public Map<String, String> getCustomConfigs() {
             return customConfigs;
-        } 
+        }
 
         public Map<String, ConfigResponder> getCustomResponders() {
             return customResponders;

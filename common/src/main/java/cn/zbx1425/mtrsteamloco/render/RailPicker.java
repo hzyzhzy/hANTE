@@ -26,7 +26,6 @@ import java.util.Map;
 import java.util.Optional;
 
 public class RailPicker {
-
     public static Rail pickedRail;
     public static BlockPos pickedPosStart;
     public static BlockPos pickedPosEnd;
@@ -75,7 +74,7 @@ public class RailPicker {
         };
 
         matrices.pushPose();
-        // 宿主若已把相机平移从 pose stack 去掉（YMTR 距离现象修复），这里要自己减
+
         final Vec3 pickShift = RenderSpace.worldShift();
         matrices.translate(pickedPosStart.getX() + pickShift.x, pickedPosStart.getY() + pickShift.y, pickedPosStart.getZ() + pickShift.z);
         matrices.translate(0.5, 0.5, 0.5);

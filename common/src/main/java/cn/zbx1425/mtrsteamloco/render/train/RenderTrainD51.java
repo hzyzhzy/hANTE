@@ -28,7 +28,6 @@ import java.io.IOException;
 import java.util.List;
 
 public class RenderTrainD51 extends TrainRendererBase {
-
     protected static MultipartContainer modelD51;
 
     private final TrainClient train;
@@ -83,13 +82,12 @@ public class RenderTrainD51 extends TrainRendererBase {
                     carNumToRender = (train.trainCars < 3) ? 1 : 0;
                 } else if (carNum == 2) {
                     carNumToRender = train.trainCars - 1;
-                    // matrices.translate(0, 0, train.isReversed() ? 1 : 0);
                 } else {
                     matrices.popPose();
                     return;
                 }
             } else {
-                carNumToRender = (carNum == train.trainCars - 1) ? carNum: carNum - 1; // Make sure we always get a proper tail
+                carNumToRender = (carNum == train.trainCars - 1) ? carNum: carNum - 1;
             }
 
             int carIndexToRender = !train.isReversed() ? carNumToRender : (train.trainCars - carNumToRender - 1);
@@ -108,7 +106,7 @@ public class RenderTrainD51 extends TrainRendererBase {
         }
 
         matrices.pushPose();
-        // 只在宿主已去掉相机平移时补偏移；原版 MTR 上 shift 为 0，与以前完全一致
+
         final Vec3 renderShift = RenderSpace.worldShift();
         matrices.translate(x + renderShift.x, y - 1 + renderShift.y, z + renderShift.z);
         PoseStackUtil.rotY(matrices, (float) Math.PI + yaw);
@@ -117,7 +115,7 @@ public class RenderTrainD51 extends TrainRendererBase {
 
         float roll = TrainExtraSupplier.getRenderRollAngleAt(train, carIndex);
         boolean isReversed = train.isReversed();
-        
+
         matrices.translate(0D, 1D, 0D);
         PoseStackUtil.rotZ(matrices, isReversed ? roll : -roll);
         matrices.translate(0D, -1D, 0D);
@@ -164,5 +162,4 @@ public class RenderTrainD51 extends TrainRendererBase {
             trailingCarRenderer.renderBarrier(prevPos1, prevPos2, prevPos3, prevPos4, thisPos1, thisPos2, thisPos3, thisPos4, x, y, z, yaw, pitch);
         }
     }
-
 }

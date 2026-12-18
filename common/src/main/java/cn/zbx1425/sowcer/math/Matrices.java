@@ -3,8 +3,6 @@ package cn.zbx1425.sowcer.math;
 import java.util.Stack;
 
 public class Matrices {
-
-
     private final Stack<Matrix4f> stack = new Stack<>();
 
     public Matrices() {

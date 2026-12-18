@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.player.Player;
 
 public class RenderUtil {
-
     public static PoseStack commonPoseStack = null;
     public static MultiBufferSource commonVertexConsumers = null;
 

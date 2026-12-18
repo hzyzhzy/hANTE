@@ -35,7 +35,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class RailModelRegistry {
-
     public static Map<String, RailModelProperties> elements = new HashMap<>();
 
     public static ModelCluster railNodeModel;
@@ -47,9 +46,8 @@ public class RailModelRegistry {
     public static void reload(ResourceManager resourceManager) {
         elements.clear();
 
-        //
         register("", new RailModelProperties(Text.translatable("rail.mtrsteamloco.default"), null, 1f, 0f, null));
-        // This is pulled from registry and shouldn't be shown
+
         register("null", new RailModelProperties(Text.translatable("rail.mtrsteamloco.hidden"), null, Float.MAX_VALUE, 0f, null));
 
         try {
@@ -101,7 +99,7 @@ public class RailModelRegistry {
                     MtrModelRegistryUtil.resourceManager,  new ResourceLocation(obj.get("atlasIndex").getAsString())
             );
         }
-        
+
         RawModel rawModel = null;
         Supplier<RawModel> lazyRawModelSupplier = null;
 
@@ -120,10 +118,9 @@ public class RailModelRegistry {
                 rawModel = loadRawModel(resourceManager, key, obj);
             }
         }
-        
+
         float repeatInterval = obj.has("repeatInterval") ? obj.get("repeatInterval").getAsFloat() : 0.5f;
         float yOffset = obj.has("yOffset") ? obj.get("yOffset").getAsFloat() : 0f;
-
 
         ScriptHolder script = null;
         if (obj.has("scriptFiles")) {

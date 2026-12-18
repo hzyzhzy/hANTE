@@ -17,7 +17,6 @@ import java.io.IOException;
 import java.util.Locale;
 
 public class AnimatedLoader {
-
     public static MultipartContainer loadModel(ResourceManager resourceManager, ModelManager modelManager, AtlasManager atlasManager, ResourceLocation objLocation) throws IOException {
         AnimatedLoader loader = new AnimatedLoader();
         loader.load(resourceManager, modelManager, atlasManager, objLocation, new Vector3f(0, 0, 0));
@@ -134,14 +133,12 @@ public class AnimatedLoader {
                             case "textureshiftyfunction":
                             case "trackfollowerfunction":
                             case "textureoverride":
-                                // Logging.LOGGER.warn("ANIMATED command that cannot and will not be supported: " + key);
+
                                 break;
                             case "refreshrate":
                                 buildingPart.refreshRateMillis = (int) (Float.parseFloat(value) * 1000F);
                                 break;
-                            //case "billboard":
-                                // extension
-                                //buildingPart.billboard = Integer.parseInt(value) != 0;
+
                             default:
                                 Logging.LOGGER.warn("Unknown ANIMATED command in Object: " + tokens[0]);
                                 break;

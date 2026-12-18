@@ -32,7 +32,6 @@ import java.util.function.Supplier;
 
 @Environment(EnvType.CLIENT)
 public class ButtonCycleListEntry extends TooltipListEntry<Integer> implements ContainerEventHandler{
-
     private AtomicInteger index = new AtomicInteger();
     private List<String> list;
     private final Integer original;
@@ -61,22 +60,22 @@ public class ButtonCycleListEntry extends TooltipListEntry<Integer> implements C
         this.widgets = Lists.newArrayList(buttonWidget, resetButton);
         this.saveCallback = saveConsumer;
     }
-    
+
     @Override
     public boolean isEdited() {
         return super.isEdited() || original != index.get();
     }
-    
+
     @Override
     public Integer getValue() {
         return index.get();
     }
-    
+
     @Override
     public Optional<Integer> getDefaultValue() {
         return defaultValue == null ? Optional.empty() : Optional.ofNullable(defaultValue.get());
     }
-    
+
 #if MC_VERSION >= "12000"
     @Override
     public void render(GuiGraphics matrices, int index, int y, int x, int entryWidth, int entryHeight, int mouseX, int mouseY, boolean isHovered, float delta) {
@@ -105,7 +104,7 @@ public class ButtonCycleListEntry extends TooltipListEntry<Integer> implements C
         resetButton.render(matrices, mouseX, mouseY, delta);
         buttonWidget.render(matrices, mouseX, mouseY, delta);
     }
-    
+
 #if MC_VERSION >= "12000"
     public static void drawString(GuiGraphics matrices, Font font, FormattedCharSequence text, int x, int y, int color) {
         matrices.drawString(font, text, x, y, color);
@@ -125,7 +124,7 @@ public class ButtonCycleListEntry extends TooltipListEntry<Integer> implements C
     public List<? extends GuiEventListener> children() {
         return widgets;
     }
-    
+
     @Override
     public List<? extends NarratableEntry> narratables() {
         return widgets;

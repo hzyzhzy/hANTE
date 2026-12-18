@@ -43,7 +43,6 @@ import java.util.List;
 
 @SuppressWarnings("unused")
 public class ScriptResourceUtil {
-
     protected static Context activeContext;
     protected static Scriptable activeScope;
     private static final Stack<ResourceLocation> scriptLocationStack = new Stack<>();
@@ -264,5 +263,4 @@ public class ScriptResourceUtil {
     public static void resetComponents() {
         CustomResources.resetComponents();
     }
-
 }

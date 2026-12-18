@@ -8,7 +8,6 @@ import java.awt.*;
 
 @Mixin(value = ClientCache.class, remap = false)
 public interface ClientCacheAccessor {
-
     @Accessor
     Font getFont();
 

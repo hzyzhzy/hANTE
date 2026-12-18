@@ -47,7 +47,6 @@ import java.util.function.Supplier;
 import java.util.function.Function;
 
 public class EyeCandyScreen {
-
     public static Screen createScreen(BlockPos blockPos, Screen parent) {
         Optional<BlockEntityEyeCandy> opt = getBlockEntity(blockPos);
         BlockEntityEyeCandy blockEntity = opt.orElse(null);
@@ -55,7 +54,7 @@ public class EyeCandyScreen {
             return null;
         }
 
-        List<Consumer<BlockEntityEyeCandy>> update = new ArrayList<>();// updateBlockEntityCallbacks;
+        List<Consumer<BlockEntityEyeCandy>> update = new ArrayList<>();
 
         EyeCandyProperties properties = blockEntity.getProperties();
         String pid = "";
@@ -83,14 +82,14 @@ public class EyeCandyScreen {
             Text.literal(""),
 #if MC_VERSION >= "11903"
             new Button.Builder(
-                Text.translatable("gui.mtrsteamloco.eye_candy.present", 
+                Text.translatable("gui.mtrsteamloco.eye_candy.present",
                     (properties != null ? (properties.name.getString() + " (" + blockEntity.prefabId + ")") : (blockEntity.prefabId + " (???)"))),
                 btn -> Minecraft.getInstance().setScreen(new SelectScreen(blockPos))).pos(0, 0).size(300, 20).build(),
 #else
-            new Button(0, 0, 300, 20, 
-                Text.translatable("gui.mtrsteamloco.eye_candy.present", 
-                    (properties != null ? (properties.name.getString() + " (" + blockEntity.prefabId + ")") : (blockEntity.prefabId + " (???)"))), 
-                btn -> Minecraft.getInstance().setScreen(new SelectScreen(blockPos))), 
+            new Button(0, 0, 300, 20,
+                Text.translatable("gui.mtrsteamloco.eye_candy.present",
+                    (properties != null ? (properties.name.getString() + " (" + blockEntity.prefabId + ")") : (blockEntity.prefabId + " (???)"))),
+                btn -> Minecraft.getInstance().setScreen(new SelectScreen(blockPos))),
 #endif
             (e, b, a1, a2, a3, a4, a5, a6, a7, a8, a9) -> {
                 Window window = Minecraft.getInstance().getWindow();
@@ -114,7 +113,7 @@ public class EyeCandyScreen {
 
         common.addEntry(entryBuilder
                 .startBooleanToggle(
-                        tr("as_platform"), 
+                        tr("as_platform"),
                         blockEntity.asPlatform
                 ).setSaveConsumer(checked -> {
                     if (checked != blockEntity.asPlatform) {
@@ -151,10 +150,10 @@ public class EyeCandyScreen {
             List<SliderOrTextFieldListEntry> entries = new ArrayList<>();
 
             common.addEntry(new SimpleButtonListEntry(
-                tr("adjust_settings_and_reset_pose"), 
+                tr("adjust_settings_and_reset_pose"),
                 Text.translatable("gui.mtrsteamloco.adjust_settings"),
                 btn -> Minecraft.getInstance().setScreen(createAdjustScreen(blockPos, () -> createScreen(blockPos, parent))),
-                entryBuilder.getResetButtonKey(), 
+                entryBuilder.getResetButtonKey(),
                 btn -> {
                     blockEntity.translateX = 0;
                     blockEntity.translateY = 0;
@@ -172,7 +171,7 @@ public class EyeCandyScreen {
                 },
                 entryBuilder.getResetButtonKey()
             ));
-        
+
             addTranslation(entries, common, entryBuilder, 0, blockEntity);
             addTranslation(entries, common, entryBuilder, 1, blockEntity);
             addTranslation(entries, common, entryBuilder, 2, blockEntity);

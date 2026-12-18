@@ -7,7 +7,6 @@ import cn.zbx1425.sowcerext.model.RawModel;
 import cn.zbx1425.sowcer.math.Matrix4f;
 
 public abstract class PartBase {
-
     public PartBase parent;
 
     public abstract void update(MultipartUpdateProp prop);
@@ -17,5 +16,4 @@ public abstract class PartBase {
     public abstract Matrix4f getTransform(MultipartUpdateProp prop);
 
     public abstract boolean isStatic();
-
 }

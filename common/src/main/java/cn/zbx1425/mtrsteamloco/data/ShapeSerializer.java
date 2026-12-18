@@ -42,18 +42,18 @@ public class ShapeSerializer {
         if (shape == null || shape.isEmpty()) throw new Exception("Invalid shape: " + shape);
         String[] shapeArray = shape.split("/");
         List<VoxelShape> voxelShapes = new ArrayList<>();
-        
+
         for (int i = 0; i < shapeArray.length; i++) {
             String[] posArray = shapeArray[i].split(",");
-            
+
             if (posArray.length != 6) {
                 throw new Exception("Invalid shape: " + shape);
             }
-            
+
             Double[] pos = parsePositions(posArray);
-            
+
             Double[] rotatedPos = applyRotation(pos, yRot);
-            
+
             VoxelShape voxelShape = Block.box(
                 rotatedPos[0], rotatedPos[1], rotatedPos[2],
                 rotatedPos[3], rotatedPos[4], rotatedPos[5]

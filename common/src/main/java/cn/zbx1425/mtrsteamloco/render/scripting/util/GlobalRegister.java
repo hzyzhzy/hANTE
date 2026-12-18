@@ -6,7 +6,6 @@ import java.util.Set;
 import java.util.Collection;
 
 public class GlobalRegister {
-
     private static final Map<String, Object> register = new HashMap<>();
 
     public static void put(String key, Object value) {
@@ -68,5 +67,4 @@ public class GlobalRegister {
             return register.entrySet();
         }
     }
-
 }

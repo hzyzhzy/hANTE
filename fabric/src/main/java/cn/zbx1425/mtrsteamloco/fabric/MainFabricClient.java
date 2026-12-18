@@ -33,7 +33,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import cn.zbx1425.mtrsteamloco.render.scripting.ScriptContextManager;
 
 public class MainFabricClient implements ClientModInitializer {
-
 	@Override
 	public void onInitializeClient() {
 #if MC_VERSION < "11903"
@@ -122,5 +121,4 @@ public class MainFabricClient implements ClientModInitializer {
 		WorldRenderEvents.END.register(event -> MainClient.incrementGameTick());
 		MainClient.init();
 	}
-
 }

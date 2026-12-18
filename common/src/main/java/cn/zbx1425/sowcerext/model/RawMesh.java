@@ -22,7 +22,6 @@ import java.util.*;
 import java.util.function.Function;
 
 public class RawMesh {
-
     public final MaterialProp materialProp;
     public List<Vertex> vertices = new ArrayList<>();
     public List<Face> faces = new ArrayList<>();
@@ -99,11 +98,7 @@ public class RawMesh {
         faces.addAll(newFaces);
     }
 
-    /** Removes duplicate vertices and faces from the mesh. */
     public void distinct() {
-        // if (vertices.size() > 10000 || faces.size() > 10000) return;
-        // if (vertices.size() > 0) return;
-
         final List<Vertex> distinctVertices = new ArrayList<>(vertices.size());
         final HashMap<Vertex, Integer> verticesLookup = new HashMap<>(vertices.size());
         final LinkedHashSet<Face> distinctFaces = new LinkedHashSet<>(faces.size());
@@ -130,7 +125,6 @@ public class RawMesh {
         faces.addAll(distinctFaces);
     }
 
-    /** Generates normals for vertices without a normal vector. Produces duplicate vertices. */
     public void generateNormals() {
         final List<Vertex> newVertices = new ArrayList<>(vertices.size());
         for (Face face : faces) {
@@ -183,27 +177,25 @@ public class RawMesh {
         for (int i = 0; i < vertices.size(); ++i) {
             if (mapping.sources.get(VertAttrType.POSITION).inVertBuf()) {
                 Vector3f pos = vertices.get(i).position;
-                // vertBuf.position(getVertBufPos(mapping, i, VertAttrType.POSITION));
+
                 vertBuf.putFloat(pos.x()).putFloat(pos.y()).putFloat(pos.z());
             }
             if (mapping.sources.get(VertAttrType.COLOR).inVertBuf()) {
-                // vertBuf.position(getVertBufPos(mapping, i, VertAttrType.COLOR));
                 vertBuf.putInt(vertices.get(i).color);
             }
             if (mapping.sources.get(VertAttrType.UV_TEXTURE).inVertBuf()) {
                 float u = vertices.get(i).u;
                 float v = vertices.get(i).v;
-                // vertBuf.position(getVertBufPos(mapping, i, VertAttrType.UV_TEXTURE));
+
                 vertBuf.putFloat(u).putFloat(v);
             }
             if (mapping.sources.get(VertAttrType.UV_LIGHTMAP).inVertBuf()) {
-                // vertBuf.position(getVertBufPos(mapping, i, VertAttrType.UV_LIGHTMAP));
                 vertBuf.putInt(vertices.get(i).light);
             }
             if (mapping.sources.get(VertAttrType.NORMAL).inVertBuf()) {
                 Vector3f mojNormal = vertices.get(i).normal.copy();
                 mojNormal.normalize();
-                // vertBuf.position(getVertBufPos(mapping, i, VertAttrType.NORMAL));
+
                 vertBuf.put((byte) (mojNormal.x() * 0x7F)).put((byte) (mojNormal.y() * 0x7F)).put((byte) (mojNormal.z() * 0x7F));
             }
             for (int k = 0; k < mapping.paddingVertex; k++) vertBuf.put((byte)0);
@@ -220,7 +212,6 @@ public class RawMesh {
         mesh.indexBuf.upload(indexBuf, VertBuf.USAGE_STATIC_DRAW);
         mesh.indexBuf.setFaceCount(faces.size());
         OffHeapAllocator.free(indexBuf);
-
     }
 
     public Mesh upload(VertAttrMapping mapping) {
@@ -327,7 +318,7 @@ public class RawMesh {
             }
         }
     }
-    
+
     public void setRenderType(String type) {
         materialProp.translucent = false;
         materialProp.writeDepthBuf = true;

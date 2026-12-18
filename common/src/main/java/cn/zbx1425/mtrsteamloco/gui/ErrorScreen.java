@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import java.util.List;
 
 public class ErrorScreen {
-
     public static Screen createScreen(List<String> errorList, Screen parent) {
         ConfigBuilder builder = ConfigBuilder.create()
                 .setParentScreen(parent)

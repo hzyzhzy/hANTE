@@ -31,7 +31,6 @@ configurations {
 }
 
 dependencies {
-	// implementation "com.github.stuxuhai:jpinyin:1.1.7"
 	shadowCommon("com.github.stuxuhai:jpinyin:1.1.7")
 	modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
 	modApi "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
@@ -70,7 +69,6 @@ shadowJar {
 	}
 
 	relocate 'de.javagl', 'vendor.cn.zbx1425.sowcerext.de.javagl'
-	// relocate 'org.mozilla', 'vendor.cn.zbx1425.mtrsteamloco.org.mozilla'
 
 	from project.configurations.clothConfigJar.files.collect {
 		return zipTree(it).matching { filter ->
@@ -124,7 +122,6 @@ task moveFabricBuilds() {
 afterEvaluate {
 	for (def task in it.tasks) {
 		if (task == tasks.build) {
-			// task.finalizedBy tasks.moveFabricBuilds
 			if (System.env.GITHUB_ACTIONS) {
 				task.dependsOn rootProject.tasks.setupLibrary
 			}

@@ -4,7 +4,6 @@ import mtr.mappings.Text;
 import net.minecraft.network.chat.Component;
 
 public interface ComponentUtil{
-
     public static Component translatable(String key, Object... args) {
         return (Component) Text.translatable(key, args);
     }

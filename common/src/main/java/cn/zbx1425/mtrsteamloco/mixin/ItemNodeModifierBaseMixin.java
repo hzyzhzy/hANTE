@@ -59,13 +59,12 @@ public abstract class ItemNodeModifierBaseMixin {
 
 			if (isConnector) {
 				if (!posStart.equals(posEnd)) {
-                    
                     final float angle1 = BlockNode.getAngle(stateStart);
 					final float angle2 = BlockNode.getAngle(stateEnd);
 
 					final float angleDifference = (float) Math.toDegrees(Math.atan2(posEnd.getZ() - posStart.getZ(), posEnd.getX() - posStart.getX()));
-					RailAngle railAngleStart = RailAngle.fromAngle(angle1);//  + (RailAngle.similarFacing(angleDifference, angle1) ? 0 : 180));
-					RailAngle railAngleEnd = RailAngle.fromAngle(angle2);// + (RailAngle.similarFacing(angleDifference, angle2) ? 180 : 0));
+					RailAngle railAngleStart = RailAngle.fromAngle(angle1);
+					RailAngle railAngleEnd = RailAngle.fromAngle(angle2);
 
                     BlockEntityDirectNode beStart = getBlockEntity(world, posStart);
                     BlockEntityDirectNode beEnd = getBlockEntity(world, posEnd);
@@ -123,7 +122,7 @@ public abstract class ItemNodeModifierBaseMixin {
                     if (s1 && s2) {
                         if (!RailAngle.similarFacing(angleDifference, railAngleStart.angleDegrees)) railAngleStart = railAngleStart.getOpposite();
                         if (RailAngle.similarFacing(angleDifference, railAngleEnd.angleDegrees)) railAngleEnd = railAngleEnd.getOpposite();
-                        
+
                         onConnect(world, context.getItemInHand(), ((BlockNode) blockStart).transportMode, stateStart, stateEnd, posStart, posEnd, railAngleStart, railAngleEnd, player, railwayData);
                     } else {
                         if (player != null) player.displayClientMessage(Text.translatable("gui.mtrsteamloco.direct_node.unbound"), true);

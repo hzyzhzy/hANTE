@@ -52,7 +52,6 @@ public class TickableSound extends TickableSoundInstanceMapper {
         if(attenuation) {
             this.attenuation = SoundInstance.Attenuation.LINEAR;
         }else{
-
             this.attenuation = SoundInstance.Attenuation.NONE;
         }
     }
@@ -80,7 +79,6 @@ public class TickableSound extends TickableSoundInstanceMapper {
 		return true;
 	}
 
-
 	@Override
 	public boolean canPlaySound() {
 		return true;
@@ -88,6 +86,5 @@ public class TickableSound extends TickableSoundInstanceMapper {
 
     @Override
     public void tick() {
-        
     }
 }

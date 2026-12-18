@@ -9,8 +9,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.SimpleParticleType;
 import java.lang.reflect.Field;
 import net.minecraft.core.particles.ParticleType;
-//import cn.zbx1425.mtrsteamloco.fabric.RegistriesWrapperImpl;
-//import cn.zbx1425.mtrsteamloco.forge.RegistriesWrapperImpl;
 
 public class ParticleHelper {
     public static void addParticle(ParticleOptions particle, Vector3f pos, Vector3f speed) {
@@ -31,22 +29,8 @@ public class ParticleHelper {
         });
     }
 
-    /*public static SimpleParticleType registerParticleType(String name, boolean overrideLimiter) {
-        try {
-            RegistriesWrapperImpl registries = new cn.zbx1425.mtrsteamloco.fabric.RegistriesWrapperImpl();
-            SimpleParticleType particleType = registries.createParticleType(overrideLimiter);
-            register.registerParticleType(name, particleType);
-            return particleType;
-        }catch (Exception e) {
-            RegistriesWrapperImpl registries = new cn.zbx1425.mtrsteamloco.forge.RegistriesWrapperImpl();
-            SimpleParticleType particleType = registries.createParticleType(overrideLimiter);
-            register.registerParticleType(name, particleType);
-            return particleType;
-        }
-    }*/
-
     public static <T extends ParticleType> T getParticleType(String particleName) throws Exception {
-        switch (particleName.toUpperCase()) { 
+        switch (particleName.toUpperCase()) {
         case "AMBIENT_ENTITY_EFFECT":
             return (T)  ParticleTypes.AMBIENT_ENTITY_EFFECT;
         case "ANGRY_VILLAGER":

@@ -6,7 +6,6 @@ import java.time.Duration;
 import java.util.Locale;
 
 public class CSUtil {
-
     public static boolean tryParseDouble(String str) {
         return Doubles.tryParse(str) != null;
     }
@@ -23,5 +22,4 @@ public class CSUtil {
     public static String substring(String haystack, int begin, int length) {
         return haystack.substring(begin, begin + length);
     }
-
 }

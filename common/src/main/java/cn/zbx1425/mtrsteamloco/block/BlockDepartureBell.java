@@ -25,7 +25,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class BlockDepartureBell extends BlockDirectionalMapper {
-
     public BlockDepartureBell() {
         super(
 #if MC_VERSION < "12000"

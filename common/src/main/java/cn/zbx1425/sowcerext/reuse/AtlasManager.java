@@ -15,7 +15,6 @@ import java.util.HashSet;
 import java.util.Map;
 
 public class AtlasManager {
-
     public HashMap<ResourceLocation, AtlasSprite> sprites = new HashMap<>();
 
     public HashSet<ResourceLocation> noAtlasList = new HashSet<>();
@@ -58,5 +57,4 @@ public class AtlasManager {
     public void clear() {
         sprites.clear();
     }
-
 }

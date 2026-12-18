@@ -42,7 +42,6 @@ import java.util.HashMap;
 
 @Mixin(value = Rail.class, priority = 1425)
 public abstract class RailMixin implements RailExtraSupplier {
-
     private static final double ACCEPT_THRESHOLD = 1E-4;
     @Shadow(remap = false) @Final @Mutable private RailType railType;
 	@Shadow(remap = false) @Final @Mutable private TransportMode transportMode;
@@ -52,7 +51,7 @@ public abstract class RailMixin implements RailExtraSupplier {
 	@Shadow(remap = false) @Final @Mutable private double h2, k2, r2, tStart2, tEnd2;
 	@Shadow(remap = false) @Final @Mutable private int yStart, yEnd;
 	@Shadow(remap = false) @Final @Mutable private boolean reverseT1, isStraight1, reverseT2, isStraight2;
-    
+
 	private static double getTBounds(double x, double h, double z, double k, double r) {
 		return Mth.atan2(z - k, x - h) * r;
 	}
@@ -74,7 +73,7 @@ public abstract class RailMixin implements RailExtraSupplier {
     private Map<String, String> customConfigs = new HashMap<>();
     private Map<String, ConfigResponder> customResponders = new HashMap<>();
     private Map<Double, Float> rollAngleMap = new HashMap<>();
-    private int openingDirection = 0;// 0 不开 1 左 2 右 3 双向
+    private int openingDirection = 0;
     private float rollingOffset = 1.435F / 2F;
 
     @Override
@@ -179,7 +178,7 @@ public abstract class RailMixin implements RailExtraSupplier {
     public void partialCopyFrom(Rail other) {
         RailExtraSupplier oth = (RailExtraSupplier) other;
         setModelKey(oth.getModelKey());
-        // setRenderReversed(oth.getRenderReversed());
+
         setVerticalCurveRadius(oth.getVerticalCurveRadius());
         setCustomConfigs(oth.getCustomConfigs());
         double length0 = other.getLength();
@@ -213,7 +212,6 @@ public abstract class RailMixin implements RailExtraSupplier {
 
     @Inject(method = "<init>(Lnet/minecraft/core/BlockPos;Lmtr/data/RailAngle;Lnet/minecraft/core/BlockPos;Lmtr/data/RailAngle;Lmtr/data/RailType;Lmtr/data/TransportMode;)V", at = @At("TAIL"))
     private void onCreate(BlockPos posStart, RailAngle facingStart, BlockPos posEnd, RailAngle facingEnd, RailType railType, TransportMode transportMode, CallbackInfo ci) {
-
         final int xStart = posStart.getX();
 		final int zStart = posStart.getZ();
 		final int xEnd = posEnd.getX();
@@ -281,7 +279,7 @@ public abstract class RailMixin implements RailExtraSupplier {
         if (f3 < 0.3 || f3 > 179.7) b2 = true;
         if (f4 < 0.3 || f4 > 179.7) b3 = true;
         b2 = b2 && b3;
-        // Main.LOGGER.info("isValid: " + b1 + " " + b2 + " "+ f1 + " " + f2 + " * " + facingStart + " " + facingEnd + " ** " + f3 + " " + f4);
+
         cir.setReturnValue(b1 && b2);
         cir.cancel();
         return;
@@ -448,10 +446,8 @@ public abstract class RailMixin implements RailExtraSupplier {
         double maxRadius = (H == 0) ? 0 : Math.abs((H * H + L * L) / (H * 4));
         double result = 0d;
         if (verticalCurveRadius < 0) {
-            // Magic value for a flat rail
             result = sign * (rawValue / L) * H + yStart;
         } else if (verticalCurveRadius == 0 || verticalCurveRadius > maxRadius) {
-            // Magic default value / impossible radius, fallback to MTR all curvy track
             result  = _getPositionY(rawValue);
         } else {
             if (vTheta == 0) vTheta = RailExtraSupplier.getVTheta((Rail)(Object)this, verticalCurveRadius);

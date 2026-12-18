@@ -23,7 +23,6 @@ import java.util.function.Consumer;
 
 @Mixin(Rail.RailActions.class)
 public abstract class RailActionsMixin {
-
     @Shadow(remap = false) protected abstract boolean create(boolean includeMiddle, Consumer<Vec3> consumer);
 
     @Shadow(remap = false) @Final private Set<BlockPos> blacklistedPos;
@@ -41,10 +40,6 @@ public abstract class RailActionsMixin {
 
     @Shadow(remap = false) @Final private int radius;
 
-    /**
-     * @author Zbx1425
-     * @reason To speed up bridge construction
-     */
     @Overwrite(remap = false)
     private boolean createBridge() {
         return this.create(false, (editPos) -> {
@@ -91,5 +86,4 @@ public abstract class RailActionsMixin {
     private double modifyCreateInterval2(double original) {
         return 0.1;
     }
-
 }

@@ -5,7 +5,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 public class Vector3f {
-
 #if MC_VERSION >= "11903"
 
     protected final org.joml.Vector3f impl;

@@ -4,7 +4,6 @@ import java.util.Map;
 import java.util.HashMap;
 
 public class DoubleFloatMapSerializer {
-
     public static Map<Double, Float> deserialize(String str) {
         if (str == null || str.isEmpty()) {
             return new HashMap<>();
@@ -19,7 +18,6 @@ public class DoubleFloatMapSerializer {
                     float value = Float.parseFloat(kv[1]);
                     map.put(key, value);
                 } catch (NumberFormatException e) {
-                    // ignore invalid pairs
                 }
             }
         }

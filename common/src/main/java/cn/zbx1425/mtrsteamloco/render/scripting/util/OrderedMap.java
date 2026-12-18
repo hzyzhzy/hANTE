@@ -83,7 +83,7 @@ public class OrderedMap<K, V> implements Map<K, V> {
     public boolean isEmpty() {
         return valueMap.isEmpty();
     }
-    
+
     @Override
     public boolean containsKey(Object key) {
         return valueMap.containsKey(key);
@@ -187,6 +187,5 @@ public class OrderedMap<K, V> implements Map<K, V> {
             this.value = value;
             return oldValue;
         }
-
     }
 }

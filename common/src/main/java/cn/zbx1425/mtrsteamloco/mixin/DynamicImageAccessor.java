@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(DynamicTexture.class)
 public interface DynamicImageAccessor {
-
     @Accessor(value = "pixels")
     void mtrsteamloco$setPixels(NativeImage pixels);
 }

@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.util.Objects;
 
 public class Vertex {
-
     public Vector3f position;
     public Vector3f normal;
     public float u, v;
@@ -17,7 +16,6 @@ public class Vertex {
     public int light;
 
     public Vertex() {
-
     }
 
     public Vertex(Vector3f position) {

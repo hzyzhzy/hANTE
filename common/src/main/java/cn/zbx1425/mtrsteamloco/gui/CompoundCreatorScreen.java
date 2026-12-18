@@ -102,7 +102,7 @@ public class CompoundCreatorScreen extends Screen {
     private Screen parent;
     private List<Entry> entries = new ArrayList<>();
     private Entry selectedEntry = null;
-    private int scroll = 0; 
+    private int scroll = 0;
     private Rectangle scissor = null;
     private boolean draggingSlider = false;
 
@@ -177,7 +177,6 @@ public class CompoundCreatorScreen extends Screen {
         });
     }
 
-
     private void clearEntries() {
         entries.clear();
         selectedEntry = null;
@@ -224,7 +223,7 @@ public class CompoundCreatorScreen extends Screen {
         renderDirtBackground(this, matrices);
         super.render(matrices, mouseX, mouseY, partialTick);
         fill(matrices, 0, 38, width, height - 38, 0x90000000);
-        
+
         drawCenteredString(matrices, minecraft.font, Text.translatable("gui.mtrsteamloco.compound_creator.title").getString() , width / 2, 18, 0xFFFFFFFF);
         IDrawing.setPositionAndWidth(btnAdd, width - 50, 60, 40);
         IDrawing.setPositionAndWidth(btnRemove, width - 50, 90, 40);
@@ -270,7 +269,6 @@ public class CompoundCreatorScreen extends Screen {
         if (temp < min) temp = min;
         scroll = temp;
     }
-
 
     @Override
     public boolean mouseScrolled(double x, double y, double amount) {
@@ -337,7 +335,7 @@ public class CompoundCreatorScreen extends Screen {
         for (Entry entry : entries) {
             result.addAll(entry.children());
         }
-        // result.add(title);
+
         result.add(btnAdd);
         result.add(btnRemove);
         result.add(btnCopy);
@@ -380,7 +378,7 @@ public class CompoundCreatorScreen extends Screen {
     public static void renderDirtBackground(Screen screen, PoseStack matrices) {
         screen.renderDirtBackground(matrices);
     }
-#else 
+#else
     public static void renderDirtBackground(Screen screen, PoseStack matrices) {
         screen.renderDirtBackground(0);
     }
@@ -417,7 +415,7 @@ public class CompoundCreatorScreen extends Screen {
 
         public void enter() {
             if (task instanceof SliceTask) {
-                minecraft.setScreen(new SliceTaskScreen((SliceTask) task));    
+                minecraft.setScreen(new SliceTaskScreen((SliceTask) task));
             } else if (task instanceof RailModifierTask) {
                 setRailModifierScreen((RailModifierTask) task);
             } else {
@@ -442,7 +440,7 @@ public class CompoundCreatorScreen extends Screen {
         }
 
         private boolean isFocused = false;
-        
+
         public boolean isFocused() {
             return isFocused;
         }
@@ -559,7 +557,7 @@ public class CompoundCreatorScreen extends Screen {
 
     #if MC_VERSION >= "12000"
         public void render(GuiGraphics matrices, int mouseX, int mouseY, float partialTick) {
-    #else 
+    #else
         public void render(PoseStack matrices, int mouseX, int mouseY, float partialTick) {
     #endif
             IDrawing.setPositionAndWidth(btnNewRailModifier, width / 2 - 150, 50, 300);
@@ -679,7 +677,6 @@ public class CompoundCreatorScreen extends Screen {
     }
 
     private class SelectScreen extends SelectListScreen {
-
         private static final String INSTRUCTION_LINK = "https://aphrodite281.github.io/mtr-ante/#/railmodel";
         private final WidgetLabel lblInstruction = new WidgetLabel(0, 0, 0, Text.translatable("gui.mtrsteamloco.eye_candy.tip_resource_pack"), () -> {
             this.minecraft.setScreen(new ConfirmLinkScreen(bl -> {
@@ -713,7 +710,6 @@ public class CompoundCreatorScreen extends Screen {
         protected void loadPage() {
             clearWidgets();
 
-            
             String modelKey = extra.getModelKey();
             scrollList.visible = true;
             loadSelectPage(key -> !key.equals(modelKey));
@@ -833,7 +829,7 @@ public class CompoundCreatorScreen extends Screen {
 
             nameField.setResponder(str -> {
                 task.name = str;
-                updateTask();   
+                updateTask();
             });
             updateWidgetPosition();
             addRenderableWidget(btnReturn);
@@ -885,7 +881,7 @@ public class CompoundCreatorScreen extends Screen {
 
             fill(matrices, scissor.x - 1, scissor.y - 1, scissor.x + scissor.width + 1, scissor.y + scissor.height + 1, scissor.contains(mouseX, mouseY) ? 0xffd1b2b2 : 0xff403636);
             fill(matrices, scissor.x, scissor.y, scissor.x + scissor.width, scissor.y + scissor.height, 0xff8f5d5d);
-            
+
             ScissorsHandler.INSTANCE.scissor(new Rectangle(scissor.x, full.y, scissor.width, 12));
             int a = task.width / 2;
             int in = 3;
@@ -936,11 +932,10 @@ public class CompoundCreatorScreen extends Screen {
             now.render(matrices, mouseX, mouseY, 191, 11, partialTick);
 
             inventory.render(matrices, mouseX, mouseY, partialTick);
-            
+
             if (mouseOver != null) {
                 mouseOver.renderTooltip(matrices, mouseX, mouseY, partialTick);
             }
-            // drawCenteredString(matrices, minecraft.font, task.width + "x" + task.height, (200 + width - Inventory.width) / 2, 11, 0xFFFFFFFF);
         }
 
         private void setConfigScreen() {
@@ -1118,7 +1113,7 @@ public class CompoundCreatorScreen extends Screen {
     #endif
         private void renderBlockState(PoseStack poseStack, int x, int y, float partialTick, BlockState state) {
             BlockRenderDispatcher blockRenderer = minecraft.getBlockRenderer();
-            
+
             poseStack.pushPose();
             poseStack.translate(x, y + 16 , 0);
             poseStack.scale(15.5F, -15.5F, 15.5F);
@@ -1129,7 +1124,7 @@ public class CompoundCreatorScreen extends Screen {
             RenderSystem.enableDepthTest();
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
-            
+
             blockRenderer.renderSingleBlock(
                 state,
                 poseStack,
@@ -1138,7 +1133,6 @@ public class CompoundCreatorScreen extends Screen {
                 OverlayTexture.NO_OVERLAY
             );
 
-            
             buffer.endBatch();
             poseStack.popPose();
         }
@@ -1270,7 +1264,6 @@ public class CompoundCreatorScreen extends Screen {
                 isFocused = focused;
             }
         }
-
 
     public Screen newPropertyScreen(Square square, boolean fixed) {
             Square present = fixed ? new Square(square) : square;

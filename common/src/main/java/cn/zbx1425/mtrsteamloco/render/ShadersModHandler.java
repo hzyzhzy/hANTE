@@ -7,7 +7,6 @@ import java.lang.reflect.Method;
 import java.util.function.BooleanSupplier;
 
 public final class ShadersModHandler {
-
     private static InternalHandler internalHandler;
 
     public static void init() {
@@ -119,7 +118,7 @@ public final class ShadersModHandler {
             try {
                 Class<?> ofShaders = Class.forName("net.optifine.shaders.Shaders");
                 Field field = ofShaders.getDeclaredField("activeProgramID");
-                // field.setAccessible(true);
+
                 return () -> {
                     try {
                         return (int)field.get(null) != 0;

@@ -2,7 +2,6 @@ package cn.zbx1425.mtrsteamloco.render.scripting.util;
 
 @SuppressWarnings("unused")
 public class StateTracker {
-
     private String lastState;
     private String currentState;
     private double currentStateTime;

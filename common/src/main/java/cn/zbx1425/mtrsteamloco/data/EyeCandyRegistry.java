@@ -32,7 +32,6 @@ import java.util.*;
 import java.util.function.Supplier;
 
 public class EyeCandyRegistry {
-
     public static Map<String, EyeCandyProperties> elements = new HashMap<>();
 
     public static void register(String key, EyeCandyProperties properties) {
@@ -88,7 +87,6 @@ public class EyeCandyRegistry {
         ModelCluster cluster = null;
         Supplier<ModelCluster> modelSupplier = null;
         if (obj.has("model")) {
-            // Keep a permanent supplier so an aggressively unloaded model can be rebuilt.
             final JsonObject modelObj = obj;
             modelSupplier = () -> {
                 try {

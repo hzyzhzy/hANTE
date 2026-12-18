@@ -13,7 +13,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 
 public class DwellTimeBveTrainSound extends TrainSoundBase {
-
     private BveTrainSound bveTrainSound;
     private TrainClient train;
 
@@ -22,7 +21,6 @@ public class DwellTimeBveTrainSound extends TrainSoundBase {
     }
 
     private DwellTimeBveTrainSound() {
-
     }
 
     @Override
@@ -64,7 +62,6 @@ public class DwellTimeBveTrainSound extends TrainSoundBase {
             totalDwellTicks = train.getTotalDwellTicks();
         }
 
-        // Get door delay of the first sec off
         final int dwellTicks = (int) (totalDwellTicks - 20);
         final float stopTicks = elapsedDwellTicks;
 

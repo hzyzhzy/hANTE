@@ -113,7 +113,18 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.12**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.1.13**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.1.13 主要变更
+
+- 摇晃改为按车型独立控制，并在「视角」菜单新增金色加粗高亮的 **摇晃** 标题和 **启用摇晃（总开关）**；关闭总开关后停止全部摇晃并隐藏其余摇晃选项：
+  - 列车默认开启 **60%**，渡轮/船只默认开启 **50%**，缆车默认开启 **70%**，飞机默认关闭且幅度默认 **10%**；各车型均有独立开关与 0%～200% 幅度滑条；
+  - 「经过轨道节点时摇晃」「随机时间间隔摇晃」移到车型选项上方作为全局触发方式，所有车型摇晃都关闭时隐藏；
+  - 各车型及上下车幅度滑条在对应开关关闭时隐藏；
+  - 上下车摇晃改为独立开关与独立幅度（默认开启 **30%**）：仅检测到真实上下车事件（`Train.ridingEntities` 变化）时触发一次短暂衰减的轻柔摇晃，不再叠加基础摇晃倍率；对应车型摇晃关闭时不触发；
+- 「视角」菜单的 **滚转**、**惯性** 也使用同款金色加粗高亮标题；「实验性」页删除与父菜单重复的“实验性功能”大字，**内存优化**、**距离现象修复** 改为同款高亮标题；
+- 新增顶层 **调试** 分类，原「脚本: 显示 JS 调试信息」开关移入其中；
+- 清理第一方源码中冗长、复述性的注释及遗留注释代码，只在非直观处保留极少数简短说明。
 
 ### 1.1.12 主要变更
 
@@ -382,7 +393,18 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.12**, based on upstream `alpha` at `0506691f`.
+Current version: **1.1.13**, based on upstream `alpha` at `0506691f`.
+
+### 1.1.13 highlights
+
+- Sway is now controlled independently per vehicle type under a gold, bold **Sway** heading in the **View** tab, with an **Enable Sway (Master Switch)** toggle; turning the master switch off stops all sway and hides every other sway option:
+  - train defaults to **60%** (enabled), ferry/boat **50%** (enabled), cable car **70%** (enabled), airplane **10%** (disabled); each type has its own toggle and 0%–200% amplitude slider;
+  - **Sway When Passing Rail Nodes** and **Random-Interval Sway** now sit above the vehicle entries as global triggers and are hidden when every vehicle type's sway is off;
+  - each vehicle type's and the boarding/alighting amplitude slider is hidden when its toggle is off;
+  - boarding/alighting sway now has its own toggle and independent amplitude (default **30%**, enabled): actual board/alight events (`Train.ridingEntities` changes) trigger one short, decaying gentle rock, no longer scaled by the base sway multiplier, and only while that vehicle type's sway is enabled;
+- **Rolling** and **Inertia** in the **View** tab use the same gold, bold section headings; the duplicate **Experimental features** heading was removed from the Experimental tab and **Memory optimisation** / **Distance-phenomenon fixes** use the highlighted heading style;
+- added a top-level **Debug** tab and moved the **Scripts: Display JS Debug Info** toggle into it;
+- removed verbose, redundant comments and leftover commented-out code from first-party sources, keeping only a few short notes for non-obvious constraints.
 
 ### 1.1.12 highlights
 

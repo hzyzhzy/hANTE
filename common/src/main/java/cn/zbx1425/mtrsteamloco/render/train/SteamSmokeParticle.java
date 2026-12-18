@@ -6,7 +6,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 import org.jetbrains.annotations.Nullable;
 
 public class SteamSmokeParticle extends TextureSheetParticle {
-
     SteamSmokeParticle(ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
         super(clientLevel, d, e, f);
         this.scale(3.0f);
@@ -49,7 +48,6 @@ public class SteamSmokeParticle extends TextureSheetParticle {
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
-
         private final SpriteSet sprites;
 
         public Provider(SpriteSet spriteSet) {

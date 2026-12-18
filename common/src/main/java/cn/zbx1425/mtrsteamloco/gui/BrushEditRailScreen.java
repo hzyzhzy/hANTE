@@ -90,7 +90,6 @@ import java.util.function.Supplier;
 import java.util.Optional;
 
 public class BrushEditRailScreen {
-
     private final Rail pickedRail;
     private final RailExtraSupplier supplier;
     private final BlockPos pickedPosStart;
@@ -119,7 +118,7 @@ public class BrushEditRailScreen {
     private BrushEditRailScreen(Screen parent) {
         this(RailPicker.pickedRail, RailPicker.pickedPosStart, RailPicker.pickedPosEnd, parent);
     }
-    
+
     private void init() {
         if (pickedRail == null) screen = parent;
         else {
@@ -168,7 +167,6 @@ public class BrushEditRailScreen {
                     );
                 }
             }
-
 
             common.addEntry(
                 entryBuilder.startTextDescription(
@@ -426,7 +424,6 @@ public class BrushEditRailScreen {
             propertyUpdated = true;
         }
         if (isBatchApply && !propertyUpdated) {
-            // Right-click again to reverse the direction
             pickedExtra.setRenderReversed(!pickedExtra.getRenderReversed());
         }
         PacketUpdateRail.sendUpdateC2S(pickedRail, posStart, posEnd);
@@ -460,7 +457,6 @@ public class BrushEditRailScreen {
     }
 
     private class SelectScreen extends SelectListScreen {
-
         private static final String INSTRUCTION_LINK = "https://aphrodite281.github.io/mtr-ante/#/railmodel";
         private final WidgetLabel lblInstruction = new WidgetLabel(0, 0, 0, Text.translatable("gui.mtrsteamloco.eye_candy.tip_resource_pack"), () -> {
             this.minecraft.setScreen(new ConfirmLinkScreen(bl -> {
@@ -501,7 +497,7 @@ public class BrushEditRailScreen {
             BrushEditRailScreen.updateBrushTag(compoundTag -> {
                 compoundTag.putString("ModelKey", btnKey);
                 applyBrushToPickedRail(pickedPosStart, pickedPosEnd, pickedRail, compoundTag, false);
-            });            
+            });
         }
 
         @Override
@@ -534,10 +530,9 @@ public class BrushEditRailScreen {
             return true;
         }
     }
-    
+
     @Environment(EnvType.CLIENT)
     private class VertCurveRadiusListEntry extends TooltipListEntry<String> implements ContainerEventHandler {
-        
         private final Button btnSetDefaultRadius = UtilitiesClient.newButton(
         Text.translatable("gui.mtrsteamloco.brush_edit_rail.vertical_curve_radius_set_max"),
         sender -> updateRadius(0, true));
@@ -545,7 +540,7 @@ public class BrushEditRailScreen {
             Text.translatable("gui.mtrsteamloco.brush_edit_rail.vertical_curve_radius_set_none"),
             sender -> updateRadius(-1, true)
         );
-        private final WidgetBetterTextField radiusInput = new WidgetBetterTextField("", 8); 
+        private final WidgetBetterTextField radiusInput = new WidgetBetterTextField("", 8);
         private final BrushEditRailScreen screen;
         private final List<AbstractWidget> widgets;
         private float vertCurveRadius = 0;
@@ -610,7 +605,7 @@ public class BrushEditRailScreen {
         public String getValue() {
             return "";
         }
-        
+
         @Override
         public Optional<String> getDefaultValue() {
             return Optional.empty();
@@ -635,15 +630,14 @@ public class BrushEditRailScreen {
         public List<? extends GuiEventListener> children() {
             return widgets;
         }
-        
+
         @Override
         public List<? extends NarratableEntry> narratables() {
             return widgets;
         }
-        
+
         @Override
         public void save() {
-            
         }
     }
 }

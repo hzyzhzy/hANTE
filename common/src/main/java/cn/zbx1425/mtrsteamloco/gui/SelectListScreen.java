@@ -19,7 +19,6 @@ import java.util.*;
 import java.util.function.Function;
 
 public abstract class SelectListScreen extends ScreenMapper {
-
     protected final int SQUARE_SIZE = 20;
     protected final int TEXT_HEIGHT = 8;
     protected final int COLUMN_WIDTH = 80;
@@ -97,7 +96,6 @@ public abstract class SelectListScreen extends ScreenMapper {
 #else
     protected void renderSelectPage(PoseStack guiGraphics) {
 #endif
-
     }
 
     @Override
@@ -131,5 +129,4 @@ public abstract class SelectListScreen extends ScreenMapper {
     public boolean isSelecting() {
         return scrollList.visible;
     }
-
 }

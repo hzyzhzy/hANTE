@@ -3,13 +3,7 @@ package cn.zbx1425.mtrsteamloco.game;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
-/**
- * Keyboard input for virtual driving. The original NTE HMI polled the MTR key bindings from its
- * render overlay; hANTE renders the enhanced console instead, so the same repeat logic lives here
- * and runs once per client tick.
- */
 public final class DriveInputHandler {
-
     private static final KeyMapping ACCELERATE = mtr.KeyMappings.TRAIN_ACCELERATE;
     private static final KeyMapping BRAKE = mtr.KeyMappings.TRAIN_BRAKE;
     private static final KeyMapping DOORS = mtr.KeyMappings.TRAIN_TOGGLE_DOORS;

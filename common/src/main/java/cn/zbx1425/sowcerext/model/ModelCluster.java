@@ -18,7 +18,6 @@ import java.io.Closeable;
 import java.util.function.Function;
 
 public class ModelCluster implements Closeable {
-
     public final VertArrays uploadedOpaqueParts;
     public final RawModel opaqueParts;
     public final VertArrays uploadedTranslucentParts;
@@ -46,7 +45,6 @@ public class ModelCluster implements Closeable {
     }
 
     public ModelCluster(RawModel source, VertAttrMapping mapping) {
-        // Untracked variant
         this.translucentParts = new RawModel();
         this.opaqueParts = new RawModel();
         for (RawMesh mesh : source.meshList.values()) {
@@ -78,8 +76,6 @@ public class ModelCluster implements Closeable {
     }
 
     public void enqueueOpaqueGl(BatchManager batchManager, Matrix4f pose, int light, DrawContext drawContext) {
-        // KHRDebug.glDebugMessageInsert(KHRDebug.GL_DEBUG_SOURCE_APPLICATION, KHRDebug.GL_DEBUG_TYPE_MARKER,
-        //        0, KHRDebug.GL_DEBUG_SEVERITY_NOTIFICATION, "RenderOptimized " + (source.sourceLocation == null ? "unknown" : source.sourceLocation.toString()));
         int shaderLightmapUV = AttrUtil.exchangeLightmapUVBits(light);
         batchManager.enqueue(uploadedOpaqueParts, new EnqueueProp(
                 new VertAttrState()
@@ -117,7 +113,6 @@ public class ModelCluster implements Closeable {
         uploadedOpaqueParts.close();
         uploadedTranslucentParts.close();
     }
-
 
     public void replaceTexture(String oldTexture, ResourceLocation newTexture) {
         uploadedOpaqueParts.replaceTexture(oldTexture, newTexture);

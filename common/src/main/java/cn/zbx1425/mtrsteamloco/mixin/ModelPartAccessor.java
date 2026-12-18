@@ -9,7 +9,6 @@ import java.util.Map;
 
 @Mixin(ModelPart.class)
 public interface ModelPartAccessor {
-
     @Accessor
     List<ModelPart.Cube> getCubes();
 

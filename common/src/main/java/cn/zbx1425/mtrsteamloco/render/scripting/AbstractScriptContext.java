@@ -12,7 +12,6 @@ import cn.zbx1425.mtrsteamloco.render.scripting.util.OrderedMap;
 import cn.zbx1425.mtrsteamloco.render.scripting.AbstractDrawCalls.*;
 
 public abstract class AbstractScriptContext {
-
     public Scriptable state;
     public boolean created = false;
     public Future<?> scriptStatus;
@@ -44,9 +43,9 @@ public abstract class AbstractScriptContext {
     public void setDebugInfo(String key, Object... values) {
         synchronized (debugInfo) {
             OrderedMap.PlacementOrder order = OrderedMap.PlacementOrder.CENTRAL;
-            
+
             List<Object> list = new ArrayList<>();
-            
+
             if (values == null || values.length == 0) return;
             for (Object value : values) {
                 list.add(value);

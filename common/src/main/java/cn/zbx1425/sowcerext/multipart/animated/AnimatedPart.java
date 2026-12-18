@@ -10,14 +10,12 @@ import cn.zbx1425.sowcer.math.Matrix4f;
 import cn.zbx1425.sowcer.math.Vector3f;
 
 public class AnimatedPart extends PartBase {
-
     public RawModel[] rawStates;
     public Vector3f externTranslation = new Vector3f(0, 0, 0);
 
     public ModelCluster[] uploadedStates;
 
     public int refreshRateMillis = 0;
-    //public boolean billboard = false;
 
     public FunctionScript stateFunction = FunctionScript.DEFAULT;
 

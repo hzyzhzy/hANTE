@@ -19,7 +19,6 @@ import java.util.function.BiConsumer;
 
 @Mixin(ResourcePackCreatorProperties.class)
 public class ResourcePackCreatorPropertiesMixin {
-
     @Inject(method = "readJson", at = @At("HEAD"), cancellable = true, remap = false)
     private static void readJson(Path path, BiConsumer<String, JsonObject> jsonCallback, CallbackInfo ci) {
         if (path.toString().toLowerCase(Locale.ROOT).endsWith(".obj")) {

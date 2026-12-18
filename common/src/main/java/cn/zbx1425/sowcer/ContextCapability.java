@@ -9,7 +9,6 @@ import org.lwjgl.system.MemoryStack;
 import java.util.Locale;
 
 public class ContextCapability {
-
     public static boolean supportVertexAttribDivisor = false;
 
     public static int contextVersion = 32;

@@ -21,7 +21,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class MiLoader {
-
     public static MultipartContainer loadModel(ResourceManager resourceManager, ModelManager modelManager, AtlasManager atlasManager, ResourceLocation objLocation) throws IOException {
         JsonObject configData = Main.JSON_PARSER.parse(ResourceUtil.readResource(resourceManager, objLocation)).getAsJsonObject();
         JsonObject miData = Main.JSON_PARSER.parse(ResourceUtil.readResource(resourceManager,
@@ -115,7 +114,6 @@ public class MiLoader {
             }
         }
 
-
         return container;
     }
 
@@ -127,7 +125,7 @@ public class MiLoader {
                 tokens.length >= 3 ? Float.parseFloat(tokens[2].trim()) : 0
         );
     }
-    
+
     private static float frameValue(JsonObject keyFrameObj, String element) {
         return keyFrameObj.has(element) ? keyFrameObj.get(element).getAsFloat() : 0F;
     }

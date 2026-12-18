@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 
 public class ScriptDebugOverlay {
-
 #if MC_VERSION >= "12000"
     public synchronized static void render(GuiGraphics vdStuff) {
         PoseStack matrices = vdStuff.pose();
@@ -84,7 +83,6 @@ public class ScriptDebugOverlay {
 
         matrices.popPose();
     }
-
 
 #if MC_VERSION >= "12000"
     private static int drawText(GuiGraphics guiGraphics, Font font, String text, int x, int y, int color) {

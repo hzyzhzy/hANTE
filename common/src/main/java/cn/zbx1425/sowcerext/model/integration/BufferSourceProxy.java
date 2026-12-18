@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class BufferSourceProxy {
-
     private final MultiBufferSource bufferSource;
     private final Map<RenderType, FaceList> builders = new HashMap<>();
 

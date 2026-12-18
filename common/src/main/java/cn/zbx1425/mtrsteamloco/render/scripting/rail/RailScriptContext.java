@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.Collection;
 
 public class RailScriptContext extends AbstractScriptContext {
-
     public final RailWrapper rail;
     public final Map<Object, RailDrawCall> drawCalls = new HashMap<>();
     public List<RailDrawCall> scriptResult = new ArrayList<>();
@@ -68,5 +67,4 @@ public class RailScriptContext extends AbstractScriptContext {
     public void drawModel(DynamicModelHolder model, Matrices matrices) {
         scriptResultWriting.add(new SimpleRailDrawCall(model, matrices.last()));
     }
-
 }

@@ -129,7 +129,7 @@ public class TrainVirtualDrive extends TrainClient {
          }
 
          float accelDueToFriction = -1.3888889E-4F;
-         // YMTR 3.6.3 does not expose keyPointsPositions/getBogiePosition; omit pitch acceleration.
+
          float sinPitch = 0F;
          float accelDueToPitch = sinPitch * 9.8F / 400.0F;
          float passiveAccel = accelDueToFriction + accelDueToPitch;
@@ -353,7 +353,6 @@ public class TrainVirtualDrive extends TrainClient {
       }
    }
 
-   /** ClientData.deleteTrains() periodically removes client-only trains; keep the virtual one alive. */
    public static void keepAlive() {
       if (pendingRemove != null) {
          ClientData.TRAINS.remove(pendingRemove);

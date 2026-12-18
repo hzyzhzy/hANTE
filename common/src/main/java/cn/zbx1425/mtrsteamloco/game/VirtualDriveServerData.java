@@ -14,16 +14,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.lang.reflect.Field;
 
-/**
- * Server-side bookkeeping for virtual driving.
- *
- * <p>NeoMTR's built-in NTE hooks this into {@code RailwayDataCoolDownModule}; YMTR 3.6.3 does
- * not have those members, so the state lives here instead. The player is kept in the same
- * no-gravity/no-clip/teleportation state MTR uses while a player rides a train; this is what
- * stops the server from dropping them out of the world while the client-side virtual train moves.
- */
 public final class VirtualDriveServerData {
-
     private static final Map<UUID, Player> DRIVING_PLAYERS = new ConcurrentHashMap<>();
     private static Field playerRidingCoolDownField;
     private static Field playerRidingRouteField;
@@ -42,7 +33,6 @@ public final class VirtualDriveServerData {
         return DRIVING_PLAYERS.values();
     }
 
-    /** Called from MTR's server tick event; no mixin needed. */
     public static void tick(MinecraftServer server) {
         for (Player player : DRIVING_PLAYERS.values()) {
             if (player == null || player.isRemoved()) continue;
@@ -56,11 +46,6 @@ public final class VirtualDriveServerData {
         }
     }
 
-    /**
-     * MTR's RailwayDataCoolDownModule decrements playerRidingCoolDown and calls
-     * player.stopRiding() when it reaches zero. Holding it at 2 keeps the virtual-drive
-     * player attached. Reflection is used so no new Mixin is added at startup.
-     */
     private static void initFields() {
         if (fieldsTried) return;
         fieldsTried = true;

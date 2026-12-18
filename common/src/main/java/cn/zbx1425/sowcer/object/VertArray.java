@@ -10,7 +10,6 @@ import org.lwjgl.opengl.GL33;
 import java.io.Closeable;
 
 public class VertArray implements Closeable {
-
     public int id;
     public MaterialProp materialProp;
     public IndexBuf indexBuf;

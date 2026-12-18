@@ -9,7 +9,6 @@ import java.io.Closeable;
 import java.nio.ByteBuffer;
 
 public class VertBuf implements Closeable {
-
     public int id;
 
     public static final int USAGE_STATIC_DRAW = GL33.GL_STATIC_DRAW;
@@ -17,7 +16,6 @@ public class VertBuf implements Closeable {
     public static final int USAGE_STREAM_DRAW = GL33.GL_STREAM_DRAW;
 
     public VertBuf() {
-        
         id = GL33.glGenBuffers();
     }
 

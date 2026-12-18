@@ -22,15 +22,7 @@ import org.joml.Matrix4f;
 
 import java.util.Random;
 
-/**
- * 1.20.1 port of NTE's drive_hmi.png based cab display.
- *
- * <p>The original class was written against 1.20.4's BufferBuilder API (begin/buildOrThrow) and
- * cannot be compiled for 1.20.1. This version keeps the original atlas coordinates and layout,
- * but builds a 1.20.1 POSITION_TEX_COLOR quad per sprite.
- */
 public final class VirtualDriveHmi {
-
     private static final ResourceLocation TEXTURE = new ResourceLocation(Main.MOD_ID, "textures/gui/drive_hmi.png");
     private static final int GAUGE_MAX_SPEED = 100;
 
@@ -59,7 +51,6 @@ public final class VirtualDriveHmi {
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         RenderSystem.enableBlend();
 
-        // Gauge face: shadow, bezel, white dial, inner dial.
         blit(guiGraphics, 25, -119, 24, 96, 0.125F, 0.5F, 0.125F, 0.5F, -2011028958);
         blit(guiGraphics, 24, -120, 24, 96, 0.125F, 0.5F, 0.125F, 0.5F, -1);
         blit(guiGraphics, 48, -120, 96, 96, 0.0F, 0.0F, 0.5F, 0.5F, -14540254);
@@ -73,7 +64,6 @@ public final class VirtualDriveHmi {
             speedUpdateCooldown = random.nextInt(3) + 2;
         }
 
-        // Main needle.
         guiGraphics.pose().pushPose();
         guiGraphics.pose().rotateAround(
                 Axis.ZP.rotationDegrees(-140.0F + Mth.clamp(Math.round(delayedTrainSpeed * 3.6F * 20.0F * 4.0F) / 4.0F, 0.0F, 100.0F) / 100.0F * 280.0F),
@@ -97,7 +87,6 @@ public final class VirtualDriveHmi {
             guiGraphics.pose().popPose();
         }
 
-        // Platform / ATP / door icons.
         float platformDistance = (float) (train.nextPlatformRailProgress - train.getRailProgress());
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(147.0F, -120.0F, 0.0F);
@@ -119,7 +108,6 @@ public final class VirtualDriveHmi {
         }
         guiGraphics.pose().popPose();
 
-        // Speed digits.
         guiGraphics.pose().pushPose();
         guiGraphics.pose().translate(96.0F, -72.0F, 0.0F);
         float speedTextScale = 6.575342F / 9.0F;
@@ -136,7 +124,6 @@ public final class VirtualDriveHmi {
         }
         guiGraphics.pose().popPose();
 
-        // ATP target speed and target distance bar.
         if (train.atpTargetSpeed >= 0.0F && !train.atpCutout) {
             guiGraphics.pose().pushPose();
             guiGraphics.pose().translate(36.0F, -103.5F, 0.0F);
@@ -168,7 +155,6 @@ public final class VirtualDriveHmi {
             }
         }
 
-        // ATP overspeed warning block.
         if (!train.atpCutout) {
             float x1 = 24.0F;
             float x2 = x1 + 15.0F;
@@ -181,7 +167,6 @@ public final class VirtualDriveHmi {
             }
         }
 
-        // Reverser and notch.
         String reverserText = train.vdReverser == 0 ? "N" : (train.vdReverser < 0 ? "R" : "F");
         int reverserColor = train.vdReverser == 0 ? -16742332 : (train.vdReverser < 0 ? -23296 : -7829368);
         String notchText = train.vdNotch == 0
@@ -191,7 +176,6 @@ public final class VirtualDriveHmi {
         guiGraphics.drawString(font, Component.literal(reverserText), 24, -34, reverserColor);
         guiGraphics.drawString(font, Component.literal(notchText), 36, -34, notchColor);
 
-        // Stop position and ATP EB warning.
         int lineHeight = 10;
         int y = -130 - lineHeight;
         int x = 20;

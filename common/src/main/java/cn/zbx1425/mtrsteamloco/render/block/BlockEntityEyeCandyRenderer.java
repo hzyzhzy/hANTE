@@ -45,7 +45,6 @@ import java.util.Iterator;
 import java.util.Map;
 
 public class BlockEntityEyeCandyRenderer extends BlockEntityRendererMapper<BlockEyeCandy.BlockEntityEyeCandy> {
-
     public BlockEntityEyeCandyRenderer(BlockEntityRenderDispatcher dispatcher) {
         super(dispatcher);
     }
@@ -72,13 +71,11 @@ public class BlockEntityEyeCandyRenderer extends BlockEntityRendererMapper<Block
     }
 
     public static void commit(@NotNull PoseStack matrices, @NotNull MultiBufferSource vertexConsumers) {
-        // 光影的阴影 pass 用光源视角矩阵，糖眼的矩阵是「pose(-cam) × 方块世界坐标」，
-        // 在光源空间里会相消失真，影子随视角抽搐；这里直接跳过，宁可不投影。
         try {
             if (cn.zbx1425.mtrsteamloco.render.ShadersModHandler.isRenderingShadowPass()) return;
         } catch (Throwable ignored) {
         }
-        // rawPose 保持宿主原样；worldPose 归一化成 R*T(-cam) 供脚本/音源使用
+
         Matrix4f rawPose = new Matrix4f(matrices.last().pose()).copy();
         Matrix4f worldPose = RenderSpace.normalizeView(rawPose.copy());
         final Vec3 renderShift = RenderSpace.worldShift();
@@ -86,7 +83,7 @@ public class BlockEntityEyeCandyRenderer extends BlockEntityRendererMapper<Block
         HashSet<BlockEyeCandy.BlockEntityEyeCandy> temp = new HashSet<>(entitysToRender);
         for (BlockEyeCandy.BlockEntityEyeCandy blockEntity : temp) {
             if (blockEntity == null) continue;
-            
+
             final Level world = blockEntity.getLevel();
             if (world == null) continue;
             BlockPos pos = blockEntity.getBlockPos();
@@ -115,15 +112,12 @@ public class BlockEntityEyeCandyRenderer extends BlockEntityRendererMapper<Block
                 }
 #endif
                 matrices.popPose();
-
             }
             if (prop == null) continue;
-            
+
             Matrix4f baseMatrix = blockEntity.getBaseMatrix();
             Matrix4f candyPose;
             if (ClientConfig.precisionFix) {
-                // baseMatrix 的平移就是方块世界坐标。先在 double 下和相机坐标作差，
-                // 再乘上「去掉平移」的旋转/缩放部分 —— 平移列全程是小数值，不丢精度。
                 Vec3 basePos = baseMatrix.getTranslationPart().toVec3();
                 candyPose = RailChunkBase.cameraRelativeMatrix(rawPose,
                         basePos.x - cameraPos.x, basePos.y - cameraPos.y, basePos.z - cameraPos.z);

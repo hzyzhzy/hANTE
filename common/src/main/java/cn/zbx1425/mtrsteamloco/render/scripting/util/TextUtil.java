@@ -3,7 +3,6 @@ package cn.zbx1425.mtrsteamloco.render.scripting.util;
 import mtr.data.IGui;
 
 public class TextUtil {
-
     public static String getCjkParts(String src) {
         return getCjkMatching(src, true);
     }
@@ -50,5 +49,4 @@ public class TextUtil {
         }
         return result.toString().trim();
     }
-
 }

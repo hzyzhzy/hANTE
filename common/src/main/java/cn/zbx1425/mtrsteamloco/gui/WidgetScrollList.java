@@ -11,7 +11,6 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import java.util.ArrayList;
 
 public class WidgetScrollList extends AbstractScrollWidget {
-
     public final ArrayList<AbstractWidget> children = new ArrayList<>();
 
     public WidgetScrollList(int x, int y, int w, int h) {
@@ -74,7 +73,6 @@ public class WidgetScrollList extends AbstractScrollWidget {
     public void setHeight(int height) {
         this.height = height;
     }
-
 
 #if MC_VERSION >= "11903"
     @Override

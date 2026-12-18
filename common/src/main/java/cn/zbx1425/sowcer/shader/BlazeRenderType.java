@@ -10,7 +10,6 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 public class BlazeRenderType {
-
     private static final Function<ResourceLocation, RenderType> ENTITY_CUTOUT = Util.memoize(resourceLocation ->
             RenderType.create(
                 "entity_cutout", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES,

@@ -35,7 +35,6 @@ import java.io.IOException;
 import java.util.List;
 
 public class RenderTrainDK3 extends TrainRendererBase {
-
     private static final MultipartContainer[] models = new MultipartContainer[4];
 
     protected final TrainClient train;
@@ -93,9 +92,7 @@ public class RenderTrainDK3 extends TrainRendererBase {
 
         int carNum = !train.isReversed() ? carIndex : (train.trainCars - carIndex - 1);
         boolean isTail = (carNum % 2 != 0) || (carNum == train.trainCars - 1);
-        if (train.spacing == 20 && carIndex == 2) isTail = true; // Pulled by D51, car 3
-
-        // if (carNum > 1 && !(this instanceof RenderTrainDK3Mini)) return;
+        if (train.spacing == 20 && carIndex == 2) isTail = true;
 
         if (isTranslucentBatch) {
             return;
@@ -115,7 +112,6 @@ public class RenderTrainDK3 extends TrainRendererBase {
             totalDwellTicks = train.getTotalDwellTicks();
         }
 
-        // Get door delay of the first sec off
         final float dwellTicks = totalDwellTicks - 20;
         final float stopTicks = elapsedDwellTicks;
 
@@ -155,7 +151,7 @@ public class RenderTrainDK3 extends TrainRendererBase {
         }
 
         matrices.pushPose();
-        // 只在宿主已去掉相机平移时补偏移；原版 MTR 上 shift 为 0，与以前完全一致
+
         final Vec3 renderShift = RenderSpace.worldShift();
         matrices.translate(x + renderShift.x, y - 1 + renderShift.y, z + renderShift.z);
         PoseStackUtil.rotY(matrices, (float) Math.PI + yaw);
@@ -163,7 +159,7 @@ public class RenderTrainDK3 extends TrainRendererBase {
         PoseStackUtil.rotX(matrices, hasPitch ? pitch : 0);
 
         float roll = TrainExtraSupplier.getRenderRollAngleAt(train, carIndex);
-        
+
         matrices.translate(0D, 1D, 0D);
         PoseStackUtil.rotZ(matrices, train.isReversed() ? roll : -roll);
         matrices.translate(0D, -1D, 0D);
@@ -194,7 +190,6 @@ public class RenderTrainDK3 extends TrainRendererBase {
         if (!(this instanceof RenderTrainDK3Mini)) {
             matrices.translate(0, 0, 1);
             if (this.train.spacing == 20) {
-                // Pulled by D51
                 if (carIndex == 2) {
                     matrices.translate(0, 0, -1.5);
                 } else {
@@ -228,12 +223,9 @@ public class RenderTrainDK3 extends TrainRendererBase {
 
     @Override
     public void renderConnection(Vec3 prevPos1, Vec3 prevPos2, Vec3 prevPos3, Vec3 prevPos4, Vec3 thisPos1, Vec3 thisPos2, Vec3 thisPos3, Vec3 thisPos4, double x, double y, double z, float yaw, float pitch) {
-
     }
 
     @Override
     public void renderBarrier(Vec3 prevPos1, Vec3 prevPos2, Vec3 prevPos3, Vec3 prevPos4, Vec3 thisPos1, Vec3 thisPos2, Vec3 thisPos3, Vec3 thisPos4, double x, double y, double z, float yaw, float pitch) {
-
     }
-
 }

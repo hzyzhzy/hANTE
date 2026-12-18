@@ -24,27 +24,12 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public class ClientConfig {
-
     private static Path path;
 
     public static boolean enableOptimization = true;
-    /**
-     * 修复浮点精度问题导致的抖动（远坐标下轨道/列车抖动、乃至消失）。
-     * <p>
-     * 开启后 ANTE 自己的渲染改用「区块相对几何 + 相机相对矩阵」：顶点与矩阵里只保存
-     * 小块数值，世界坐标的大数值始终留在 double 侧。同时兼容 YMTR 上游「距离现象修复」
-     * （提交 80395926）那种把相机平移从 pose stack 里去掉的宿主。
-     * <p>
-     * 默认开启。若遇到个别光影/渲染异常可关闭，关闭后行为与 1.1.5 完全一致。
-     */
+
     public static boolean precisionFix = true;
-    /**
-     * 是否用 Mixin 直接改写 MTR 自己列车渲染器里的 {@code matrices.translate(x, y, z)}。
-     * <p>
-     * 开启后远处列车不再抖动，但「坐在车上」时 MTR 给的 pose stack 与平时不同，
-     * 改写平移列会把车厢推到错误位置（表现为上车后车厢模型消失）。
-     * 因此默认关闭；若宿主本身已修好距离现象（YMTR 3.6.4），也不需要它。
-     */
+
     public static boolean mixinMtrPrecision = false;
     public static boolean enableBbModelPreload = false;
     public static boolean experimentalLazyTrainModels = false;
@@ -60,38 +45,41 @@ public class ClientConfig {
     public static boolean enableTrainSound = true;
     public static boolean enableSmoke = true;
     public static boolean enableRolling = true;
-    /** 列车视角惯性（弹簧-阻尼）：列车加减速/过弯时相机滞后晃动，类似真人头部。 */
+
     public static boolean enableCameraInertia = true;
-    /** 惯性强度：稳态偏移 ≈ 加速度 × 本值 / 弹簧刚度。越大晃得越远。 */
+
     public static float cameraInertiaStrength = 0.2f;
-    /** 弹簧刚度：越大回正越快、越"硬"（同时会压缩稳态偏移）。 */
-    // 保持 70（用户确定不再改刚度）。CameraInertia 里的横向/纵向增益是按这个值配的 ——
-    // 两者是倒数关系（稳态偏移 ∝ 增益 / 刚度），改这里就必须同步改那两个增益。
+
     public static float cameraInertiaStiffness = 70.0f;
-    /** 阻尼：每秒速度保留比例。越大余晃越久，越小越快停住。 */
+
     public static float cameraInertiaDamping = 0.2f;
-    /**
-     * MTR4 同款列车摇晃（车辆振荡）：运行时车厢绕自身纵轴左右轻摇。
-     * 默认开启，默认幅度 70%。
-     */
+
+    public static boolean enableSway = true;
+
     public static boolean enableTrainSway = true;
-    /**
-     * 摇晃幅度倍率：0.0 关闭摇晃效果，0.7 为默认幅度，最大 2.0。
-     */
-    public static float trainSwayMultiplier = 0.7f;
-    /** 经过轨道节点（轨道分段边界）时是否产生一次明显的摇晃。 */
+
+    public static float trainSwayMultiplier = 0.6f;
+
+    public static boolean enableBoatSway = true;
+
+    public static float boatSwayMultiplier = 0.5f;
+
+    public static boolean enableCableCarSway = true;
+
+    public static float cableCarSwayMultiplier = 0.7f;
+
+    public static boolean enableAirplaneSway = false;
+
+    public static float airplaneSwayMultiplier = 0.1f;
+
     public static boolean trainSwayRailNodes = true;
-    /** 以随机时间间隔产生轻微摇晃的开关。 */
+
     public static boolean trainSwayRandom = true;
-    /** 检测到有乘客上下车（车门开启）时加大摇晃幅度的开关。 */
-    public static boolean trainSwayBoardingBoost = true;
-    /** 上下车时额外增加的摇晃幅度（倍率，0.1 = 额外 +10%），与 trainSwayMultiplier 相加。 */
-    public static float trainSwayBoardingBoostAmount = 0.1f;
-    /**
-     * 阴影贴图 pass 中跳过 ANTE 自己的轨道渲染与几何提交（GlStateTracker/drawRails/drawScheduler）。
-     * RenderTrains.render 每帧会被主 pass 与 Iris 阴影 pass 各调用一次，这段开销大且在阴影 pass 里
-     * 没有意义（阴影贴图只需 MTR 的列车几何）。**不影响 MTR 列车自身的渲染**，所以列车影子仍在。
-     */
+
+    public static boolean enableBoardingSway = true;
+
+    public static float boardingSwayAmount = 0.3f;
+
     public static boolean skipAnteRailRenderInShadowPass = true;
     public static int railDistanceRendererInterval = 5;
     public static int railDistanceRendererMaxDistanceSqr = 16 * 16;
@@ -134,16 +122,19 @@ public class ClientConfig {
             cameraInertiaStrength = getOrDefault(configObject, "cameraInertiaStrength", JsonElement::getAsFloat, 0.2f);
             cameraInertiaStiffness = getOrDefault(configObject, "cameraInertiaStiffness", JsonElement::getAsFloat, 70.0f);
             cameraInertiaDamping = getOrDefault(configObject, "cameraInertiaDamping", JsonElement::getAsFloat, 0.2f);
+            enableSway = getOrDefault(configObject, "enableSway", JsonElement::getAsBoolean, true);
             enableTrainSway = getOrDefault(configObject, "enableTrainSway", JsonElement::getAsBoolean, true);
-            trainSwayMultiplier = getOrDefault(configObject, "trainSwayMultiplier", JsonElement::getAsFloat, 0.7f);
-            if (Float.isNaN(trainSwayMultiplier) || trainSwayMultiplier < 0f) trainSwayMultiplier = 0f;
-            if (trainSwayMultiplier > 2.0f) trainSwayMultiplier = 2.0f;
+            trainSwayMultiplier = clampSwayMultiplier(getOrDefault(configObject, "trainSwayMultiplier", JsonElement::getAsFloat, 0.6f));
+            enableBoatSway = getOrDefault(configObject, "enableBoatSway", JsonElement::getAsBoolean, true);
+            boatSwayMultiplier = clampSwayMultiplier(getOrDefault(configObject, "boatSwayMultiplier", JsonElement::getAsFloat, 0.5f));
+            enableCableCarSway = getOrDefault(configObject, "enableCableCarSway", JsonElement::getAsBoolean, true);
+            cableCarSwayMultiplier = clampSwayMultiplier(getOrDefault(configObject, "cableCarSwayMultiplier", JsonElement::getAsFloat, 0.7f));
+            enableAirplaneSway = getOrDefault(configObject, "enableAirplaneSway", JsonElement::getAsBoolean, false);
+            airplaneSwayMultiplier = clampSwayMultiplier(getOrDefault(configObject, "airplaneSwayMultiplier", JsonElement::getAsFloat, 0.1f));
             trainSwayRailNodes = getOrDefault(configObject, "trainSwayRailNodes", JsonElement::getAsBoolean, true);
             trainSwayRandom = getOrDefault(configObject, "trainSwayRandom", JsonElement::getAsBoolean, true);
-            trainSwayBoardingBoost = getOrDefault(configObject, "trainSwayBoardingBoost", JsonElement::getAsBoolean, true);
-            trainSwayBoardingBoostAmount = getOrDefault(configObject, "trainSwayBoardingBoostAmount", JsonElement::getAsFloat, 0.1f);
-            if (Float.isNaN(trainSwayBoardingBoostAmount) || trainSwayBoardingBoostAmount < 0f) trainSwayBoardingBoostAmount = 0f;
-            if (trainSwayBoardingBoostAmount > 2.0f) trainSwayBoardingBoostAmount = 2.0f;
+            enableBoardingSway = getOrDefault(configObject, "enableBoardingSway", JsonElement::getAsBoolean, true);
+            boardingSwayAmount = clampSwayMultiplier(getOrDefault(configObject, "boardingSwayAmount", JsonElement::getAsFloat, 0.3f));
             skipAnteRailRenderInShadowPass = getOrDefault(configObject, "skipAnteRailRenderInShadowPass", JsonElement::getAsBoolean, true);
             useEditBoxSetRailRolling = getOrDefault(configObject, "useEditBoxSetRailRolling", JsonElement::getAsBoolean, true);
             railDistanceRendererInterval = getOrDefault(configObject, "railDistanceRendererInterval", JsonElement::getAsInt, 5);
@@ -199,6 +190,11 @@ public class ClientConfig {
         return enableOptimization && ShadersModHandler.canDrawWithBuffer();
     }
 
+    private static float clampSwayMultiplier(float value) {
+        if (Float.isNaN(value) || value < 0f) return 0f;
+        return Math.min(value, 2.0f);
+    }
+
     public static void save() {
         try {
             if (path == null) return;
@@ -226,12 +222,19 @@ public class ClientConfig {
             configObject.addProperty("cameraInertiaStrength", cameraInertiaStrength);
             configObject.addProperty("cameraInertiaStiffness", cameraInertiaStiffness);
             configObject.addProperty("cameraInertiaDamping", cameraInertiaDamping);
+            configObject.addProperty("enableSway", enableSway);
             configObject.addProperty("enableTrainSway", enableTrainSway);
             configObject.addProperty("trainSwayMultiplier", trainSwayMultiplier);
+            configObject.addProperty("enableBoatSway", enableBoatSway);
+            configObject.addProperty("boatSwayMultiplier", boatSwayMultiplier);
+            configObject.addProperty("enableCableCarSway", enableCableCarSway);
+            configObject.addProperty("cableCarSwayMultiplier", cableCarSwayMultiplier);
+            configObject.addProperty("enableAirplaneSway", enableAirplaneSway);
+            configObject.addProperty("airplaneSwayMultiplier", airplaneSwayMultiplier);
             configObject.addProperty("trainSwayRailNodes", trainSwayRailNodes);
             configObject.addProperty("trainSwayRandom", trainSwayRandom);
-            configObject.addProperty("trainSwayBoardingBoost", trainSwayBoardingBoost);
-            configObject.addProperty("trainSwayBoardingBoostAmount", trainSwayBoardingBoostAmount);
+            configObject.addProperty("enableBoardingSway", enableBoardingSway);
+            configObject.addProperty("boardingSwayAmount", boardingSwayAmount);
             configObject.addProperty("skipAnteRailRenderInShadowPass", skipAnteRailRenderInShadowPass);
             eyecandyScreenGroup.save(configObject);
             directNodeScreenGroup.save(configObject);
@@ -289,7 +292,7 @@ public class ClientConfig {
                 entries.addAll(customResponders.get(key).getListEntries(customConfigs, builder, screenSupplier));
             }
         }
-        // if (!unusedKeys.isEmpty()) {
+
         if (false) {
             entries.add(builder.startTextDescription(Text.translatable("gui.mtrsteamloco.config.client.custom_config.untapped")).build());
             for (String key : unusedKeys) {
@@ -347,10 +350,9 @@ public class ClientConfig {
     }
 
     public static class RollAnglesListEntryGroup extends EntryGroup {
-
         public RollAnglesListEntryGroup() {
             super(
-                "roll_angles_list_entry", 
+                "roll_angles_list_entry",
                 new Entry("rotation", -20F, 20F, 80, 1, 2),
                 new Entry("offset", 0F, 1F, 10000, 1, 2)
             );
@@ -358,10 +360,9 @@ public class ClientConfig {
     }
 
     public static class EyecandyScreenGroup extends EntryGroup {
-
         public EyecandyScreenGroup() {
             super(
-                "eyecandy_screen", 
+                "eyecandy_screen",
                 new Entry("translation", -1.0F, 1.0F, 40, 1, 3),
                 new Entry("rotation", -180F, 180F, 36, 1, 3),
                 new Entry("scale", -2.0F, 2.0F, 40, 1, 3)
@@ -381,7 +382,7 @@ public class ClientConfig {
         public Entry(String key, float defaultMin, float defaultMax, int defaultStep, int defaultMode, int quantity) {
             this(key, key, defaultMin, defaultMax, defaultStep, defaultMode, quantity);
         }
-        
+
         public Entry(String key, String tooltipKey, float defaultMin, float defaultMax, int defaultStep, int defaultMode, int quantity) {
             this.defaultMin = defaultMin;
             this.defaultMax = defaultMax;

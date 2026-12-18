@@ -7,7 +7,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(ModelMapper.class)
 public interface ModelMapperAccessor {
-
     @Accessor
     ModelPart getModelPart();
 }

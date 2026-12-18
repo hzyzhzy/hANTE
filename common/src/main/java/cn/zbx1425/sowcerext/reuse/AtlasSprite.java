@@ -6,13 +6,12 @@ import cn.zbx1425.sowcerext.util.Logging;
 import net.minecraft.resources.ResourceLocation;
 
 public class AtlasSprite {
-
     public ResourceLocation sheet;
     public int sheetWidth, sheetHeight;
     public int frameX, frameY, frameWidth, frameHeight;
     public int spriteX, spriteY, spriteWidth, spriteHeight;
     public int sourceWidth, sourceHeight;
-    public boolean rotated; // TODO
+    public boolean rotated;
 
     public void applyToMesh(RawMesh mesh) {
         boolean uvBleeding = false;
@@ -54,5 +53,4 @@ public class AtlasSprite {
         this.sourceHeight = sourceHeight;
         this.rotated = rotated;
     }
-
 }

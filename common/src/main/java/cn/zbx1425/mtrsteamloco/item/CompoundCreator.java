@@ -76,7 +76,6 @@ public class CompoundCreator extends ItemNodeModifierBase {
 
     @Override
     protected void onRemove(Level world, BlockPos start, BlockPos end, Player player, RailwayData data) {
-        
     }
 
 	@Override
@@ -136,7 +135,6 @@ public class CompoundCreator extends ItemNodeModifierBase {
 	}
 
     private static boolean railModifier(Level world, ItemStack stack, TransportMode transportMode, BlockState stateStart, BlockState stateEnd, BlockPos posStart, BlockPos posEnd, RailAngle facingStart, RailAngle facingEnd, Player player, RailwayData railwayData, Rail baseRail, boolean isOneWay, boolean isReversed) {
-
         RailType railType = baseRail.railType;
         if (railType.hasSavedRail && (railwayData.hasSavedRail(posStart) || railwayData.hasSavedRail(posEnd))) {
 			if (player != null) {
@@ -185,8 +183,6 @@ public class CompoundCreator extends ItemNodeModifierBase {
 
 			final boolean goodRadius = rail1.goodRadius() && rail2.goodRadius();
 			final boolean isValid = rail1.isValid() && rail2.isValid();
-
-            // Main.LOGGER.info("*****" + isValid + " " + isValidContinuousMovement + " " + goodRadius);
 
 			if (goodRadius && isValid && isValidContinuousMovement) {
                 RailExtraSupplier rail1Extra = (RailExtraSupplier) (Object) rail1;
@@ -342,14 +338,14 @@ public class CompoundCreator extends ItemNodeModifierBase {
             if (width < 1 || height < 1) return false;
             if (width % 2 != 1 || height % 2 != 1) return false;
             if (width == this.width && height == this.height) return false;
-            
+
             List<Lump> lumps = new ArrayList<>();
             for (int i = 0; i < width * height; i++) lumps.add(new Lump(null, true));
             int thiMidX = width / 2;
             int thiMidY = height / 2;
             int oldMidX = this.width / 2;
             int oldMidY = this.height / 2;
-            
+
             for (int i = -thiMidY; i <= thiMidY; i++) {
                 int thiy = thiMidY + i;
                 int oldy = oldMidY + i;
@@ -358,7 +354,7 @@ public class CompoundCreator extends ItemNodeModifierBase {
                     int thix = thiMidX + j;
                     int oldx = oldMidX + j;
                     if (oldx < 0 || oldx >= this.width) continue;
-                    // blockIds[thiy * width + thix] = this.blockIds[oldy * this.width + oldx];
+
                     lumps.set(thiy * width + thix, this.lumps.get(oldy * this.width + oldx));
                 }
             }
@@ -446,7 +442,7 @@ public class CompoundCreator extends ItemNodeModifierBase {
             } catch (IOException e) {
                 e.printStackTrace();
             }
-            
+
             return lumps;
         }
 
@@ -499,7 +495,7 @@ public class CompoundCreator extends ItemNodeModifierBase {
 
         public RailModifierTask(RailModifierTask other) {
             super(other.order, other.name);
-            
+
             ByteBuf buf = Unpooled.buffer();
             FriendlyByteBuf buf2 = new FriendlyByteBuf(buf);
             other.rail.writePacket(buf2);
@@ -602,7 +598,7 @@ public class CompoundCreator extends ItemNodeModifierBase {
                     showProgressMessage(100);
                     return true;
                 }
-                
+
                 if (distance >= starts[index] + (task.length == null ? length : task.length)) {
                     index++;
                     if (index >= starts.length) {
@@ -619,7 +615,6 @@ public class CompoundCreator extends ItemNodeModifierBase {
                     return true;
                 }
                 Vec3 next = rail.getPosition(distance);
-                // Vec3 center = new Vec3((last.x + next.x) / 2, (last.y + next.y) / 2, (last.z + next.z) / 2);
 
                 Matrix4f mat = new Matrix4f();
                 mat.translate((float) last.x, (float) last.y, (float) last.z);
@@ -652,7 +647,7 @@ public class CompoundCreator extends ItemNodeModifierBase {
                         if (state == null) continue;
                         if (blacklistedPos.contains(blockPos)) continue;
                         if (!canPlace(world,blockPos)) continue;
-                            
+
                         if (state.hasProperty(BlockStateProperties.FACING)) {
                             Direction dir = rotateDirection(state.getValue(BlockStateProperties.FACING), mat);
                             state = state.setValue(BlockStateProperties.FACING, dir);
