@@ -91,6 +91,8 @@
     "gui.mtrsteamloco.config.client.shaderactive": "因其与 Optifine 冲突，立体轨道功能及渲染优化现无法使用。",
     "gui.mtrsteamloco.config.client.shadercompat": "使用渲染优化",
     "gui.mtrsteamloco.config.client.rail3d": "立体轨道模型",
+    "gui.mtrsteamloco.config.client.rail_deform": "轨道变形",
+    "gui.mtrsteamloco.config.client.rail_deform.description": "仅在开启立体轨道模型时生效。\n开启动态形变让轨道模型沿曲线平滑弯曲，消除弯道处的接缝与挤压；比普通渲染更耗性能。",
     "gui.mtrsteamloco.config.client.slider": "使用滑块调整姿态",
     "gui.mtrsteamloco.config.client.rail3d.description": "关闭立体轨道可使 WorldEdit 复制已连接的轨道节点造成的不可见的轨道节点可见。",
     "gui.mtrsteamloco.config.client.slsmoke": "显示蒸汽机车的烟雾",
@@ -212,5 +214,7 @@
     "gui.mtrsteamloco.config.client.boarding_sway_amplitude.tooltip": "上下车一次性轻摇的独立幅度（默认 30%，最高 200%）；不受基础摇晃幅度影响，但该类型摇晃关闭时不会触发。",
     "gui.mtrsteamloco.config.client.category.view": "视角",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "内存优化",
-    "gui.mtrsteamloco.config.client.category.experimental.distance": "距离现象修复"
+    "gui.mtrsteamloco.config.client.category.experimental.distance": "距离现象修复",
+    "tooltip.mtrsteamloco.rail.path_mode.bezier": "路径模式: 贝塞尔曲线",
+    "tooltip.mtrsteamloco.rail.path_mode.original": "路径模式: 原版"
 }

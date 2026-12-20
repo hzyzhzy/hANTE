@@ -53,6 +53,10 @@ public interface RailExtraSupplier {
 
     boolean isStraightOnly();
 
+    void changePathMode(int mode);
+
+    int getPathMode();
+
     static float getVTheta(Rail rail, double verticalCurveRadius) {
         double H = Math.abs(((RailExtraSupplier) rail).getHeight());
         double L = rail.getLength();

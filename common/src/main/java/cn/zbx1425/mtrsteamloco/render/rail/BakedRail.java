@@ -4,28 +4,30 @@ import cn.zbx1425.mtrsteamloco.ClientConfig;
 import cn.zbx1425.mtrsteamloco.data.RailExtraSupplier;
 import cn.zbx1425.mtrsteamloco.data.RailModelRegistry;
 import cn.zbx1425.sowcer.math.Matrix4f;
-import cn.zbx1425.sowcer.math.Vector3f;
 import cn.zbx1425.sowcer.util.AttrUtil;
 import net.minecraft.world.phys.Vec3;
 import mtr.data.Rail;
 import cn.zbx1425.mtrsteamloco.data.RailModelProperties;
 import net.minecraft.util.Mth;
-import cn.zbx1425.mtrsteamloco.Main;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import cn.zbx1425.mtrsteamloco.render.scripting.rail.RailScriptContext;
 
 public class BakedRail {
     public HashMap<Long, ArrayList<Matrix4f>> coveredChunks = new HashMap<>();
+    public final Rail rail;
 
     public static final int POS_SHIFT = 1;
+
+    private static final double ACCEPT_THRESHOLD = 1.0E-2;
+    private static final double HALF_ACCEPT_THRESHOLD = ACCEPT_THRESHOLD / 2;
 
     public String modelKey;
     public int color;
     public RailScriptContext scriptContext;
 
     public BakedRail(Rail rail) {
+        this.rail = rail;
         modelKey = RailRenderDispatcher.getModelKeyForRender(rail);
         RailModelProperties prop = getProperties();
         color = AttrUtil.argbToBgr(rail.railType.color | 0xFF000000);
@@ -34,31 +36,31 @@ public class BakedRail {
             scriptContext = new RailScriptContext(rail);
         }
 
-        if (!modelKey.equals("null")) {
+        if (!modelKey.equals("null") && prop.repeatInterval > 0) {
             RailExtraSupplier supplier = (RailExtraSupplier) rail;
             final boolean reverse = supplier.getRenderReversed();
             final float interval = prop.repeatInterval;
             final float yOffset = prop.yOffset;
-            final double length = rail.getLength();
-            final double num = Math.floor(length / interval);
-            final double ins = (length - num * interval) / num + interval;
-            Vec3 pre = rail.getPosition(0);
-            for (double i = ins; i < length + ins * 0.8D; i += ins) {
-                Vec3 thi = rail.getPosition(i);
-                Vec3 mid = rail.getPosition(i - interval / 2);
-                float roll = RailExtraSupplier.getRollAngle(rail, i - interval / 2);
-
-                final Vec3 bakePos;
-                if (ClientConfig.precisionFix) {
-                    Vec3 chunkOrigin = new Vec3((int) mid.x & ~31, 0, (int) mid.z & ~31);
-                    bakePos = mid.subtract(chunkOrigin);
-                } else {
-                    bakePos = mid;
+            final double length = rail.getLength() - ACCEPT_THRESHOLD;
+            if (length > 0 && Double.isFinite(length)) {
+                final double segmentLength = length / Math.max(1, Math.round(length / interval));
+                Vec3 pre = rail.getPosition(HALF_ACCEPT_THRESHOLD);
+                for (double i = segmentLength; i <= length + ACCEPT_THRESHOLD; i += segmentLength) {
+                    Vec3 thi = rail.getPosition(i);
+                    Vec3 mid = pre.add(thi).scale(0.5F);
+                    float roll = RailExtraSupplier.getRollAngle(rail, i - interval / 2);
+                    final Vec3 bakePos;
+                    if (ClientConfig.precisionFix) {
+                        Vec3 chunkOrigin = new Vec3((int) mid.x & ~31, 0, (int) mid.z & ~31);
+                        bakePos = mid.subtract(chunkOrigin);
+                    } else {
+                        bakePos = mid;
+                    }
+                    coveredChunks
+                        .computeIfAbsent(chunkIdFromWorldPos((int) mid.x, (int) mid.z), ignored -> new ArrayList<>())
+                        .add(getLookAtMat(bakePos, pre, thi, roll, yOffset, reverse, interval));
+                    pre = thi;
                 }
-                coveredChunks
-                    .computeIfAbsent(chunkIdFromWorldPos((int) mid.x, (int) mid.z), ignored -> new ArrayList<>())
-                    .add(getLookAtMat(bakePos, pre, thi, roll, yOffset, reverse));
-                pre = thi;
             }
         }
     }
@@ -81,6 +83,13 @@ public class BakedRail {
         return ((long)(spX >> POS_SHIFT) << 32) | ((long)(spZ >> POS_SHIFT) & 0xFFFFFFFFL);
     }
 
+    public static Matrix4f getLookAtMat(Vec3 pos, Vec3 last, Vec3 next, float roll, float yOffset, boolean reverse, float interval) {
+        Matrix4f result = getLookAtMat(pos, last, next, roll, yOffset, reverse);
+        float len = (float) last.distanceTo(next);
+        if (interval > 0) result.scale(1, 1, len / interval);
+        return result;
+    }
+
     public static Matrix4f getLookAtMat(Vec3 pos, Vec3 last, Vec3 next, float roll, float yOffset, boolean reverse) {
         Matrix4f matrix4f = new Matrix4f();
         matrix4f.translate((float) pos.x, (float) pos.y, (float) pos.z);
@@ -97,7 +106,7 @@ public class BakedRail {
         matrix4f.rotateY(yaw);
         matrix4f.rotateX(-pitch);
         matrix4f.translate(0, yOffset, 0);
-        matrix4f.rotateZ(reverse? -roll : roll);
+        matrix4f.rotateZ(reverse ? -roll : roll);
 
         return matrix4f;
     }

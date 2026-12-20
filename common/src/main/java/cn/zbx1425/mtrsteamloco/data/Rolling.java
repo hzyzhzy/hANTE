@@ -39,7 +39,7 @@ public class Rolling {
     public static float diagSetupCamX, diagSetupCamY, diagSetupCamZ;
     public static long diagSetupNanos = 0L;
 
-    private static float smoothCarX, smoothCarY, smoothCarZ;
+    private static double smoothCarX, smoothCarY, smoothCarZ;
     private static boolean hasSmoothCar = false;
 
     private static final float CAR_POS_TAU = 0.10f;
@@ -50,7 +50,7 @@ public class Rolling {
             cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
                     "[ANTE-Roll] 首次收到车厢姿态：roll=%.2f yaw=%.2f pitch=%.2f reversed=%s carPos=(%.1f, %.1f, %.1f)",
                     newRotation.roll, newRotation.yaw, newRotation.pitch, newRotation.reversed,
-                    newRotation.pos.x(), newRotation.pos.y(), newRotation.pos.z()));
+                    newRotation.posX, newRotation.posY, newRotation.posZ));
         }
 
         final long nowNanos = System.nanoTime();
@@ -61,19 +61,19 @@ public class Rolling {
         smoothRoll += aRoll * (newRotation.roll - smoothRoll);
 
         if (!hasSmoothCar) {
-            smoothCarX = newRotation.pos.x();
-            smoothCarY = newRotation.pos.y();
-            smoothCarZ = newRotation.pos.z();
+            smoothCarX = newRotation.posX;
+            smoothCarY = newRotation.posY;
+            smoothCarZ = newRotation.posZ;
             hasSmoothCar = true;
         } else {
-            final float aCar = 1.0f - (float) Math.exp(-smoothDt / CAR_POS_TAU);
-            smoothCarX += aCar * (newRotation.pos.x() - smoothCarX);
-            smoothCarY += aCar * (newRotation.pos.y() - smoothCarY);
-            smoothCarZ += aCar * (newRotation.pos.z() - smoothCarZ);
+            final double aCar = 1.0 - Math.exp(-smoothDt / CAR_POS_TAU);
+            smoothCarX += aCar * (newRotation.posX - smoothCarX);
+            smoothCarY += aCar * (newRotation.posY - smoothCarY);
+            smoothCarZ += aCar * (newRotation.posZ - smoothCarZ);
         }
 
         rotation = smoothRoll == newRotation.roll ? newRotation
-                : new Rotation(newRotation.pos.x(), newRotation.pos.y(), newRotation.pos.z(),
+                : new Rotation(newRotation.posX, newRotation.posY, newRotation.posZ,
                         newRotation.yaw, newRotation.pitch, smoothRoll, newRotation.reversed);
         riding = true;
         lastRotationNanos = nowNanos;
@@ -96,11 +96,11 @@ public class Rolling {
                         rotation = Rotation.IDENTITY;
                         riding = false;
                     } else {
-                        rotation = new Rotation(rotation.pos.x(), rotation.pos.y(), rotation.pos.z(),
+                        rotation = new Rotation(rotation.posX, rotation.posY, rotation.posZ,
                                 rotation.yaw, rotation.pitch, 0.0f, rotation.reversed);
                     }
                 } else {
-                    rotation = new Rotation(rotation.pos.x(), rotation.pos.y(), rotation.pos.z(),
+                    rotation = new Rotation(rotation.posX, rotation.posY, rotation.posZ,
                             rotation.yaw, rotation.pitch, smoothRoll, rotation.reversed);
                 }
             } else {
@@ -113,7 +113,7 @@ public class Rolling {
             cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
                     "[ANTE-Roll] 乘座状态变化：riding=%s roll=%.3f yaw=%.1f pitch=%.1f carPos=(%.1f, %.1f, %.1f)",
                     riding, rotation.roll, rotation.yaw, rotation.pitch,
-                    rotation.pos.x(), rotation.pos.y(), rotation.pos.z()));
+                    rotation.posX, rotation.posY, rotation.posZ));
         }
     }
 
@@ -165,8 +165,16 @@ public class Rolling {
         return riding;
     }
 
-    public static Vector3f getRidingCarPos() {
-        return rotation.pos;
+    public static double getRidingCarPosX() {
+        return rotation.posX;
+    }
+
+    public static double getRidingCarPosY() {
+        return rotation.posY;
+    }
+
+    public static double getRidingCarPosZ() {
+        return rotation.posZ;
     }
 
     public static float getRidingCarYaw() {
@@ -183,16 +191,16 @@ public class Rolling {
         if (smoothRoll == 0.0f && rotation.roll == 0.0f) return;
 
         final Vec3 camPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        final float px = smoothCarX - (float) camPos.x;
-        final float py = (smoothCarY - 1.0f) - (float) camPos.y;
-        final float pz = smoothCarZ - (float) camPos.z;
+        final float px = (float) (smoothCarX - camPos.x);
+        final float py = (float) ((smoothCarY - 1.0) - camPos.y);
+        final float pz = (float) (smoothCarZ - camPos.z);
 
         poseStack.translate(px, py, pz);
         poseStack.mulPose(getRollQuaternion(true));
         poseStack.translate(-px, -py, -pz);
     }
 
-    public static Vector3f applyRolling(Vector3f pos, float eyeHeight) {
+    public static Vec3 applyRolling(Vec3 pos, float eyeHeight) {
         if (!ClientConfig.enableRolling) return pos;
         if (rotation.isIdentity()) return pos;
 
@@ -200,24 +208,21 @@ public class Rolling {
 
         if (rot.roll == 0.0f) return pos;
 
-        final float pivotX = smoothCarX;
-        final float pivotY = smoothCarY - 1.0f;
-        final float pivotZ = smoothCarZ;
+        final double dx = pos.x - smoothCarX;
+        final double dy = pos.y - (smoothCarY - 1.0);
+        final double dz = pos.z - smoothCarZ;
 
         final Matrix4f mat = new Matrix4f();
-        mat.translate(pivotX, pivotY, pivotZ);
         mat.rotateY(-rot.yaw);
 
         mat.rotateZ(rot.reversed ? -rot.roll : rot.roll);
         mat.rotateY(rot.yaw);
-        mat.translate(-pivotX, -pivotY, -pivotZ);
 
-        final float origY = pos.y();
-        final Vector3f out = mat.transform(pos);
+        final Vector3f relative = mat.transform(new Vector3f((float) dx, (float) dy, (float) dz));
+        final double deltaX = relative.x() - dx;
+        final double deltaZ = relative.z() - dz;
 
-        out.add(0.0f, origY - out.y(), 0.0f);
-
-        return out;
+        return new Vec3(pos.x + deltaX, pos.y, pos.z + deltaZ);
     }
 
 #if MC_VERSION >= "11903"
@@ -259,7 +264,7 @@ public class Rolling {
 #endif
 
     public static class Rotation {
-        public final Vector3f pos;
+        public final double posX, posY, posZ;
         public final float yaw;
         public final float pitch;
         public final float roll;
@@ -268,7 +273,9 @@ public class Rolling {
         public static final Rotation IDENTITY = new Rotation(0, 0, 0, 0, 0, 0, false);
 
         public Rotation(double x, double y, double z, float yaw, float pitch, float roll, boolean reversed) {
-            this.pos = new Vector3f(x, y, z);
+            this.posX = x;
+            this.posY = y;
+            this.posZ = z;
             this.yaw = yaw;
             this.pitch = pitch;
             this.roll = roll;
@@ -280,7 +287,7 @@ public class Rolling {
         }
 
         public Rotation copy() {
-            return new Rotation(pos.x(), pos.y(), pos.z(), yaw, pitch, roll, reversed);
+            return new Rotation(posX, posY, posZ, yaw, pitch, roll, reversed);
         }
     }
 }

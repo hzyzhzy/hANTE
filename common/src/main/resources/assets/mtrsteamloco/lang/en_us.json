@@ -91,6 +91,8 @@
     "gui.mtrsteamloco.config.client.shaderactive": "3D rail features and rendering optimizations disabled due to Optifine conflict.",
     "gui.mtrsteamloco.config.client.shadercompat": "Use Rendering Optimizations",
     "gui.mtrsteamloco.config.client.rail3d": "3D Rail Models",
+    "gui.mtrsteamloco.config.client.rail_deform": "Rail Deformation",
+    "gui.mtrsteamloco.config.client.rail_deform.description": "Only effective when 3D rail models are enabled.\nDeforms rail model vertices along curves to remove seams and pinching on bends; more expensive than plain rendering.",
     "gui.mtrsteamloco.config.client.slider": "Adjust Pose with Sliders",
     "gui.mtrsteamloco.config.client.rail3d.description": "Disabling 3D rails may reveal invisible nodes caused by WorldEdit-copied tracks.",
     "gui.mtrsteamloco.config.client.slsmoke": "Show Steam Locomotive Smoke",
@@ -212,5 +214,7 @@
     "gui.mtrsteamloco.config.client.boarding_sway_amplitude.tooltip": "Independent one-shot sway amplitude on boarding/alighting (default 30%, maximum 200%). Not scaled by the base amplitude, but requires that vehicle type's sway to be enabled.",
     "gui.mtrsteamloco.config.client.category.view": "View",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "Memory optimisation",
-    "gui.mtrsteamloco.config.client.category.experimental.distance": "Distance-phenomenon fixes"
+    "gui.mtrsteamloco.config.client.category.experimental.distance": "Distance-phenomenon fixes",
+    "tooltip.mtrsteamloco.rail.path_mode.bezier": "Path Mode: Bezier",
+    "tooltip.mtrsteamloco.rail.path_mode.original": "Path Mode: Vanilla"
 }

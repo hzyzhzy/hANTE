@@ -113,7 +113,21 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.13**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.1.14**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.1.14 主要变更
+
+- 从 ANTE 1.1.1 移植 **贝塞尔曲线轨道模式**：
+  - 手持 MTR 轨道连接器对着空气右键，可在「原版」与「贝塞尔曲线」路径模式间切换，快捷栏提示当前模式；对着方块右键仍执行原有的连接/移除操作；
+  - 贝塞尔模式下，新连接的两点轨道生成一条以两端节点位置与朝向为控制条件的三次贝塞尔曲线（曲线长度为实际弧长，按弧长取点）；双向轨道各自生成反向曲线；
+  - 列车运行、轨道角度、坡度、轨道超高/滚转偏移、脚本列车、轨道模型铺设与拾取提示均按贝塞尔曲线的实际弧长与位置工作；刷子指向贝塞尔轨道时，拾取提示显示 `BezierCurve` 与曲线长度；
+  - 贝塞尔曲线随轨道一同保存、加载并通过轨道数据包同步（协议版本 9）；
+  - **YMTR 兼容**：不接管 MTR/YMTR 的 `RailwayData.simulateTrains` 轨道同步，也不覆盖 `RenderTrains` 的私有 lambda 回调，避免复现 ANTE 1.1.1 在 YMTR 上轨道数据仍在但全部不渲染的问题；YMTR 自带的 ANTE fallback 路径仍由 hANTE 原有的 `YmtrAnteFallbackMixin` 关闭；
+  - 多人游戏需要客户端和服务端使用同一版本的 hANTE（协议版本 9）；协议不匹配的旧版（如 1.1.13）无法加入新版服务端；
+- 移植 ANTE 1.1.1 的 **轨道变形** 渲染选项（`hANTE 客户端配置 → 常用 → 轨道变形`，默认开启）：开启立体轨道模型时沿轨道曲线逐顶点弯曲轨道模型，减少弯道接缝与挤压；关闭后使用逐段刚性模型。该功能比普通立体轨道渲染更耗性能，且启用时不会使用实例化轨道渲染；默认开启但可随时关闭；
+- 未移植 ANTE 1.1.1 的 GraalJS 迁移（hANTE 仍使用 ANTE 1.1.0 同版 Rhino，JS 兼容口径不变），也未包含上游后续 alpha 的轨道路径编辑器、路线创建器等实验性内容。
+- 已在 YMTR 测试实例中用自动化游戏内测试验证：真实服务器创建的贝塞尔轨道（双向）可经轨道数据包同步到客户端，并在开启立体轨道时以 3D 轨道模型沿曲线渲染、关闭立体轨道时以原生双线渲染；轨道包与 `Rail` 往返后曲线的模式、长度、中点、终点和有效性保持一致。
+- 修复 **极远坐标（数百万格）移动卡顿/视角抖动**：`CameraMixin` 原先即使没有激活滚转或惯性偏移，也会把原版双精度相机位置转成 `Vector3f`（float）再写回，400 万格处仅 X/Z 方向就被量化到 0.25 格步进；现在相机基准位置全程保留 `Vec3` double，只有确实存在滚转或惯性偏移时才把相对偏移以 double 加到原位置上。`Rolling.Rotation` 的车厢参考位置、平滑位置与 `CameraInertia` 的位置/速度采样同步改为 double，避免大坐标下偏移计算本身被 float 量化。
 
 ### 1.1.13 主要变更
 
@@ -393,7 +407,21 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.13**, based on upstream `alpha` at `0506691f`.
+Current version: **1.1.14**, based on upstream `alpha` at `0506691f`.
+
+### 1.1.14 highlights
+
+- Ported the **Bezier curve rail mode** from ANTE 1.1.1:
+  - right-click with MTR's rail connector while aiming at air to toggle between **Vanilla** and **Bezier** path modes (the action bar reports the current mode); right-clicking a block still performs the normal connect/remove action;
+  - in Bezier mode, a newly connected rail is a cubic Bezier curve built from both nodes' positions and facing directions, with length and sampling defined by true arc length; the two directions of a bidirectional connection each get the reversed curve;
+  - train movement, rail angles, gradients, roll/superelevation offset, scripted trains, rail model placement and the picker tooltip all follow the curve's real arc length and positions; pointing the brush at a Bezier rail shows `BezierCurve` and its length;
+  - curves are saved, loaded and synced with the rail data (protocol version 9);
+  - **YMTR compatibility**: hANTE does not take over MTR/YMTR's `RailwayData.simulateTrains` rail sync or overwrite `RenderTrains`' private lambda callback, avoiding the ANTE 1.1.1 issue where rail data still exists on YMTR but no rails render at all; YMTR's built-in ANTE fallback path stays disabled by hANTE's existing `YmtrAnteFallbackMixin`;
+  - multiplayer still requires the same hANTE version on client and server (protocol version 9); older versions with a different protocol (such as 1.1.13) cannot join a 1.1.14 server;
+- Ported ANTE 1.1.1's **Rail Deformation** rendering option (`hANTE client config → Common → Rail Deformation`, enabled by default): with 3D rail models enabled, rail model vertices are bent along the track to reduce seams and pinching on bends; disabling it uses rigid per-segment models. It is more expensive than plain 3D rail rendering and disables instanced rail rendering while enabled; it can be turned off at any time;
+- Did not port ANTE 1.1.1's GraalJS migration (hANTE keeps the ANTE 1.1.0 Rhino, so the JS compatibility statement is unchanged), nor the later upstream alpha experiments such as the rail path editor and route-path creator.
+- Verified in a real YMTR test instance with an automated in-game check: bidirectional Bezier rails created on the server synced to the client through the rail packet and rendered as deformed 3D rail models when 3D rails were enabled, and as native double lines when 3D rails were disabled; a `Rail.writePacket` / `new Rail(buf)` round trip preserved path mode, length, midpoint, endpoint and validity.
+- Fixed **walking/view stutter at extreme coordinates (millions of blocks)**: `CameraMixin` previously converted vanilla's double-precision camera position to a float `Vector3f` and wrote it back even when no roll or inertia offset was active — at 4,000,000 blocks this quantised X/Z to 0.25-block steps. The base camera position now stays a double `Vec3`; only active roll/inertia offsets are added (in double) to it. `Rolling.Rotation`'s car reference position and smoothing, plus `CameraInertia`'s position/velocity sampling, now use doubles so the offsets themselves are not quantised at large coordinates.
 
 ### 1.1.13 highlights
 

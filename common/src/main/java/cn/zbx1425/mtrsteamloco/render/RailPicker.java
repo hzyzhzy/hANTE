@@ -1,6 +1,7 @@
 package cn.zbx1425.mtrsteamloco.render;
 
 import cn.zbx1425.mtrsteamloco.mixin.RailAccessor;
+import cn.zbx1425.mtrsteamloco.data.RailExtraSupplier;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import mtr.Blocks;
@@ -56,22 +57,29 @@ public class RailPicker {
 
         RailAccessor rail = (RailAccessor)pickedRail;
         double length = pickedRail.getLength();
-        double gradient = Math.abs(rail.invokeGetPositionY(length / 2 - 0.5) - rail.invokeGetPositionY(length / 2 + 0.5)) * 1000;
-        double radius;
-        if (!rail.getIsStraight1() && !rail.getIsStraight2()) {
-            radius = Math.min(rail.getR1(), rail.getR2());
-        } else if (!rail.getIsStraight1()) {
-            radius = rail.getR1();
-        } else if (!rail.getIsStraight2()) {
-            radius = rail.getR2();
+        String[] contents;
+        if (((RailExtraSupplier) (Object) pickedRail).getPathMode() == 1) {
+            contents = new String[] {
+                String.format("L%.1fm", length),
+                "BezierCurve"
+            };
         } else {
-            radius = 0;
+            double gradient = Math.abs(rail.invokeGetPositionY(length / 2 - 0.5) - rail.invokeGetPositionY(length / 2 + 0.5)) * 1000;
+            double radius;
+            if (!rail.getIsStraight1() && !rail.getIsStraight2()) {
+                radius = Math.min(rail.getR1(), rail.getR2());
+            } else if (!rail.getIsStraight1()) {
+                radius = rail.getR1();
+            } else if (!rail.getIsStraight2()) {
+                radius = rail.getR2();
+            } else {
+                radius = 0;
+            }
+            contents = new String[] {
+                String.format("L%.1fm", length),
+                String.format("R%.1fm P%.1f‰", radius, gradient)
+            };
         }
-
-        String[] contents = new String[] {
-            String.format("L%.1fm", pickedRail.getLength()),
-            String.format("R%.1fm P%.1f‰", radius, gradient)
-        };
 
         matrices.pushPose();
 

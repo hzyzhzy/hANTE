@@ -72,7 +72,7 @@ public class CameraInertia {
     private static float worldOffX, worldOffY, worldOffZ;
 
     private static float smoothOffX, smoothOffY, smoothOffZ;
-    private static float lastCX, lastCY, lastCZ;
+    private static double lastCX, lastCY, lastCZ;
     private static float lastVX, lastVY, lastVZ;
 
     private static float smoothVX, smoothVY, smoothVZ;
@@ -80,7 +80,7 @@ public class CameraInertia {
 
     private static float offPitchDeg, offRollDeg;
 
-    private static float smoothCX, smoothCY, smoothCZ;
+    private static double smoothCX, smoothCY, smoothCZ;
     private static boolean hasLast = false;
     private static long lastNanos = 0L;
 
@@ -124,7 +124,7 @@ public class CameraInertia {
         return offRollDeg;
     }
 
-    private static void rebase(float cx, float cy, float cz, int cause) {
+    private static void rebase(double cx, double cy, double cz, int cause) {
         if (cause == RB_DT) rbDt++;
         else if (cause == RB_TELEPORT) rbTeleport++;
         else rbFirst++;
@@ -135,16 +135,15 @@ public class CameraInertia {
         smoothAX = smoothAY = smoothAZ = 0.0f;
     }
 
-    public static void apply(Vector3f cameraPos) {
+    public static void apply() {
         if (!ClientConfig.enableCameraInertia || !Rolling.isRiding()) {
             reset();
             return;
         }
 
-        final Vector3f carPos = Rolling.getRidingCarPos();
-        final float cx = carPos.x();
-        final float cy = carPos.y();
-        final float cz = carPos.z();
+        final double cx = Rolling.getRidingCarPosX();
+        final double cy = Rolling.getRidingCarPosY();
+        final double cz = Rolling.getRidingCarPosZ();
 
         final long now = System.nanoTime();
         float dt = hasLast ? (now - lastNanos) / 1.0e9f : 0.0f;
@@ -179,9 +178,9 @@ public class CameraInertia {
         smoothCY += aPos * (cy - smoothCY);
         smoothCZ += aPos * (cz - smoothCZ);
 
-        final float rawVx = (smoothCX - lastCX) / dt;
-        final float rawVy = (smoothCY - lastCY) / dt;
-        final float rawVz = (smoothCZ - lastCZ) / dt;
+        final float rawVx = (float) ((smoothCX - lastCX) / dt);
+        final float rawVy = (float) ((smoothCY - lastCY) / dt);
+        final float rawVz = (float) ((smoothCZ - lastCZ) / dt);
         lastCX = smoothCX; lastCY = smoothCY; lastCZ = smoothCZ;
 
         if (DEBUG) {

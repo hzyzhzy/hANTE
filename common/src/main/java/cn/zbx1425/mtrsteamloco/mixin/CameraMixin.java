@@ -62,20 +62,20 @@ public abstract class CameraMixin {
         Rolling.diagSetupCamZ = (float) rawPos.z;
         Rolling.diagSetupNanos = System.nanoTime();
 
-        Vector3f pos = new Vector3f(rawPos);
-
-        pos = Rolling.applyRolling(pos, eyeHeight);
-
-        CameraInertia.apply(pos);
+        Vec3 pos = Rolling.applyRolling(rawPos, eyeHeight);
+        CameraInertia.apply();
 
         if (ClientConfig.enableCameraInertia) {
             final float ox = CameraInertia.getSmoothOffX() * WORLD_OFFSET_SCALE;
             final float oy = CameraInertia.getSmoothOffY() * WORLD_OFFSET_SCALE;
             final float oz = CameraInertia.getSmoothOffZ() * WORLD_OFFSET_SCALE;
             if (ox != 0.0f || oy != 0.0f || oz != 0.0f) {
-                pos = new Vector3f(pos.x() + ox, pos.y() + oy, pos.z() + oz);
+                pos = new Vec3(pos.x + ox, pos.y + oy, pos.z + oz);
             }
         }
-        setPosition(pos.toVec3());
+        // Keep vanilla's double-precision camera position when no offset is active.
+        if (pos.x != rawPos.x || pos.y != rawPos.y || pos.z != rawPos.z) {
+            setPosition(pos);
+        }
     }
 }

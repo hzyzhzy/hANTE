@@ -16,8 +16,12 @@ import cn.zbx1425.mtrsteamloco.data.RailCalculator;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
@@ -42,9 +46,29 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemRailModifier.class)
-public abstract class ItemRailModifierMixin {
+public abstract class ItemRailModifierMixin extends Item {
+    public ItemRailModifierMixin() {
+        super(null);
+    }
+
     @Shadow(remap = false) RailType railType;
     @Shadow(remap = false) boolean isOneWay;
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {
+        HitResult hitResult = player.pick(20.0, 0.0f, false);
+        ItemStack stack = player.getItemInHand(hand);
+        if (hitResult.getType() == HitResult.Type.BLOCK) return InteractionResultHolder.pass(stack);
+        CompoundTag compoundTag = stack.getOrCreateTag();
+        int pathMode = compoundTag.getInt("path_mode");
+        pathMode = (pathMode + 1) % 2;
+        compoundTag.putInt("path_mode", pathMode);
+        Component message = Text.translatable(pathMode == 1
+                ? "tooltip.mtrsteamloco.rail.path_mode.bezier"
+                : "tooltip.mtrsteamloco.rail.path_mode.original");
+        player.displayClientMessage(message, true);
+        return InteractionResultHolder.success(stack);
+    }
 
     protected void onConnect(Level world, ItemStack stack, TransportMode transportMode, BlockState stateStart, BlockState stateEnd, BlockPos posStart, BlockPos posEnd, RailAngle facingStart, RailAngle facingEnd, Player player, RailwayData railwayData) {
 		if (railType.hasSavedRail && (railwayData.hasSavedRail(posStart) || railwayData.hasSavedRail(posEnd))) {
@@ -87,6 +111,11 @@ public abstract class ItemRailModifierMixin {
             }
 
 			final boolean goodRadius = rail1.goodRadius() && rail2.goodRadius();
+			int pathMode = stack.getOrCreateTag().getInt("path_mode");
+			if (pathMode != 0) {
+				((RailExtraSupplier) (Object) rail1).changePathMode(pathMode);
+				((RailExtraSupplier) (Object) rail2).changePathMode(pathMode);
+			}
 			final boolean isValid = rail1.isValid() && rail2.isValid();
 
 			if (goodRadius && isValid && isValidContinuousMovement) {
