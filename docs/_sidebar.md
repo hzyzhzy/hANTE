@@ -27,3 +27,5 @@
   - [动态贴图](js-dynamic-texture.md)
     + [显示屏工具类](js-display-helper.md)
   - [高阶技巧](js-advanced.md)
+- 历史资料
+  - [上游 ANTE 旧更新日志（归档）](changelog-upstream.md)
