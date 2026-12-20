@@ -161,6 +161,9 @@ NTE 调用这几个函数时会使用三个参数，稍后介绍其各自的内�
 | `train.isCurrentlyManual(): boolean`          | 是否正在被人工控制。                                         |
 | `train.isReversed(): boolean`                 | 是否已折返，即现在 1 号车是车尾。                            |
 | `train.isOnRoute(): boolean`                  | 是否已出库。                                                 |
+| `train.getBogies(carIndex: int): List<ScriptPositionRotation>` | 取得该节车厢两个转向架相对车体的每帧姿态快照（`get(0)` 对应 `ante:bp1` 一侧、`get(1)` 对应 `ante:bp2` 一侧）；无效车厢返回空列表。用于绘制能随弯道偏转的独立转向架子模型，详见 [可转动转向架与资源包配置](bogie-rotation.md)。 |
+
+- `ScriptPositionRotation`：每个转向架姿态可用 `position()` / `yaw()` / `pitch()`（MTR34 风格）或 `getPosition()` / `getX()` / `getY()` / `getZ()` / `getYaw()` / `getPitch()`（JavaBean getter）读取。位置单位米、相对车体原点（已含约 1 m 轨面以上高度），`yaw`/`pitch` 为相对车体偏航/俯仰的差值；车体的世界位置与总朝向仍由 `ctx.drawCarModel` 的车体基底处理。转向架的位置由 `ante:bp1/bp2`（未配置时为实际 `spacing/2`）决定，弯道上按轨道切向实时计算。
 
 - `train.getRailProgress(car: int): double`
 
@@ -221,4 +224,3 @@ NTE 调用这几个函数时会使用三个参数，稍后介绍其各自的内�
 | `PlatformInfo.destinationName: String`         | 这个站台的终点名称（考虑自定义终点名称）                     |
 | `PlatformInfo.distance: double`                | 这个站台末端所在位置从车库开出的距离，可以拿来和 railProgress 比较。 |
 | `PlatformInfo.reverseAtPlatform: boolean`      | 列车是否会在这个站台上折返。                                 |
-

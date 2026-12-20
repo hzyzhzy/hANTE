@@ -13,6 +13,7 @@ import cn.zbx1425.sowcer.math.Matrix4f;
 import cn.zbx1425.sowcerext.model.integration.BufferSourceProxy;
 import cn.zbx1425.sowcerext.reuse.ModelManager;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import java.io.Closeable;
 import java.util.function.Function;
@@ -76,29 +77,45 @@ public class ModelCluster implements Closeable {
     }
 
     public void enqueueOpaqueGl(BatchManager batchManager, Matrix4f pose, int light, DrawContext drawContext) {
+        enqueueOpaqueGl(batchManager, pose, light, OverlayTexture.NO_OVERLAY, drawContext);
+    }
+
+    public void enqueueOpaqueGl(BatchManager batchManager, Matrix4f pose, int light, int overlay, DrawContext drawContext) {
         int shaderLightmapUV = AttrUtil.exchangeLightmapUVBits(light);
         batchManager.enqueue(uploadedOpaqueParts, new EnqueueProp(
                 new VertAttrState()
-                        .setColor(255, 255, 255, 255).setOverlayUVNoOverlay()
+                        .setColor(255, 255, 255, 255).setOverlayUV(AttrUtil.exchangeLightmapUVBits(overlay))
                         .setLightmapUV(shaderLightmapUV).setModelMatrix(pose)
         ), ShaderProp.DEFAULT);
     }
 
     public void enqueueOpaqueBlaze(BufferSourceProxy vertexConsumers, Matrix4f pose, int light, DrawContext drawContext) {
-        opaqueParts.writeBlazeBuffer(vertexConsumers, pose, light, drawContext);
+        enqueueOpaqueBlaze(vertexConsumers, pose, light, OverlayTexture.NO_OVERLAY, drawContext);
+    }
+
+    public void enqueueOpaqueBlaze(BufferSourceProxy vertexConsumers, Matrix4f pose, int light, int overlay, DrawContext drawContext) {
+        opaqueParts.writeBlazeBuffer(vertexConsumers, pose, light, overlay, drawContext);
     }
 
     public void enqueueTranslucentGl(BatchManager batchManager, Matrix4f matrix4f, int light, DrawContext drawContext) {
+        enqueueTranslucentGl(batchManager, matrix4f, light, OverlayTexture.NO_OVERLAY, drawContext);
+    }
+
+    public void enqueueTranslucentGl(BatchManager batchManager, Matrix4f matrix4f, int light, int overlay, DrawContext drawContext) {
         int shaderLightmapUV = AttrUtil.exchangeLightmapUVBits(light);
         batchManager.enqueue(uploadedTranslucentParts, new EnqueueProp(
                 new VertAttrState()
-                        .setColor(255, 255, 255, 255).setOverlayUVNoOverlay()
+                        .setColor(255, 255, 255, 255).setOverlayUV(AttrUtil.exchangeLightmapUVBits(overlay))
                         .setLightmapUV(shaderLightmapUV).setModelMatrix(matrix4f)
         ), ShaderProp.DEFAULT);
     }
 
     public void enqueueTranslucentBlaze(BufferSourceProxy vertexConsumers, Matrix4f pose, int light, DrawContext drawContext) {
-        translucentParts.writeBlazeBuffer(vertexConsumers, pose, light, drawContext);
+        enqueueTranslucentBlaze(vertexConsumers, pose, light, OverlayTexture.NO_OVERLAY, drawContext);
+    }
+
+    public void enqueueTranslucentBlaze(BufferSourceProxy vertexConsumers, Matrix4f pose, int light, int overlay, DrawContext drawContext) {
+        translucentParts.writeBlazeBuffer(vertexConsumers, pose, light, overlay, drawContext);
     }
 
     public void setMatixProcess(Function<Matrix4f, Matrix4f> matrixProcess) {

@@ -317,6 +317,26 @@ public class BlockEyeCandy extends BlockDirectionalMapper implements EntityBlock
             return matrix;
         }
 
+        /**
+         * Build the local transform with its origin subtracted in double precision first.
+         * This keeps the absolute world coordinate out of the float matrix pipeline.
+         */
+        public Matrix4f getBaseMatrix(Vec3 origin) {
+            final Direction facing = IBlock.getStatePropertySafe(getBlockState(), FACING);
+            final Matrix4f matrix = new Matrix4f();
+            BlockPos pos = getWorldPos();
+            matrix.translate(
+                    (float) (pos.getX() - origin.x + 0.5F + translateX),
+                    (float) (pos.getY() - origin.y + translateY),
+                    (float) (pos.getZ() - origin.z + 0.5F + translateZ)
+            );
+            matrix.rotateX(rotateX);
+            matrix.rotateY(rotateY + (float) Math.toRadians(180F - facing.toYRot()));
+            matrix.rotateZ(rotateZ);
+            matrix.scale(scaleX, scaleY, scaleZ);
+            return matrix;
+        }
+
         public AABB getRenderBoundingBox() {
             return new AABB(Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
         }

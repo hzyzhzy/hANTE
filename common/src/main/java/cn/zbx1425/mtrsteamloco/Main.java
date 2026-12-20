@@ -15,6 +15,11 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.NonNullList;
+import mtr.Registry;
+import mtr.mappings.Text;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import org.slf4j.Logger;
@@ -50,6 +55,7 @@ public class Main {
 	public static final RegistryObject<Block> BLOCK_DEPARTURE_BELL = new RegistryObject<>(BlockDepartureBell::new);
 
 	public static final RegistryObject<Block> BLOCK_EYE_CANDY = new RegistryObject<>(BlockEyeCandy::new);
+	public static final RegistryObject<Item> ITEM_EYE_CANDY = new RegistryObject<>(() -> new BlockItemEyeCandy(BLOCK_EYE_CANDY.get()));
 	public static final RegistryObject<BlockEntityType<BlockEyeCandy.BlockEntityEyeCandy>>
 			BLOCK_ENTITY_TYPE_EYE_CANDY = new RegistryObject<>(() ->
 			RegistryUtilities.getBlockEntityType(
@@ -70,6 +76,23 @@ public class Main {
 	public static final RegistryObject<ItemWithCreativeTabBase> COMPOUND_CREATOR = new RegistryObject<>(() -> new CompoundCreator());
 	public static final RegistryObject<ItemWithCreativeTabBase> DISPLACEMENT_TOOL = new RegistryObject<>(() -> new DisplacementTool());
 
+	#if MC_VERSION <= "12000"
+	public static CreativeModeTab EYE_CANDY_TAB = Registry.getCreativeModeTab(new ResourceLocation(MOD_ID, "eye_candy"), () -> new ItemStack(ITEM_EYE_CANDY.get())).get();
+	#else
+	/**
+	 * Dedicated decorative-objects page. One entry is generated for every installed
+	 * eye-candy model (built-in plus all resource packs), in addition to the base item.
+	 */
+	public static CreativeModeTab EYE_CANDY_TAB = CreativeModeTab.builder(null, -1)
+			.title(Text.translatable("itemGroup.mtrsteamloco.eye_candy"))
+			.icon(() -> new ItemStack(ITEM_EYE_CANDY.get()))
+			.displayItems((parameters, output) -> {
+				NonNullList<ItemStack> items = NonNullList.create();
+				BlockItemEyeCandy.Client.fillItemCategory(items);
+				output.acceptAll(items);
+			}).build();
+	#endif
+
 	public static final SoundEvent SOUND_EVENT_BELL = RegistryUtilities.createSoundEvent(new ResourceLocation("mtrsteamloco:bell"));
 
 	public static SimpleParticleType PARTICLE_STEAM_SMOKE;
@@ -79,7 +102,11 @@ public class Main {
 				+ DateTimeFormatter.ISO_DATE_TIME.withZone(ZoneId.systemDefault()).format(BuildConfig.BUILD_TIME));
 		if (enableRegistry) {
 			registries.registerBlockAndItem("departure_bell", BLOCK_DEPARTURE_BELL, CreativeModeTabs.RAILWAY_FACILITIES);
-			registries.registerBlockAndItem("eye_candy", BLOCK_EYE_CANDY, CreativeModeTabs.STATION_BUILDING_BLOCKS);
+			#if MC_VERSION >= "12000"
+			registries.registerCreativeModeTab("eye_candy", EYE_CANDY_TAB);
+			#endif
+			registries.registerItem("eye_candy", ITEM_EYE_CANDY, EYE_CANDY_TAB);
+			registries.registerBlock("eye_candy", BLOCK_EYE_CANDY);
 			registries.registerBlockEntityType("eye_candy", BLOCK_ENTITY_TYPE_EYE_CANDY);
 
 			registries.registerBlock("direct_node", BLOCK_DIRECT_NODE);

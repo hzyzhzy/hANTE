@@ -35,6 +35,10 @@ public final class ShadersModHandler {
         return !(internalHandler instanceof Optifine) || canUseCustomShader();
     }
 
+    public static boolean isShaderPackInUse() {
+        return internalHandler.isShaderPackInUse();
+    }
+
     public static boolean isRenderingShadowPass() {
         return internalHandler.isRenderingShadowPass();
     }

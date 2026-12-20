@@ -1,5 +1,6 @@
 package cn.zbx1425.mtrsteamloco.data;
 
+import cn.zbx1425.mtrsteamloco.util.CarPosition;
 import mtr.data.Rail;
 import mtr.data.Train;
 
@@ -21,6 +22,8 @@ public interface TrainExtraSupplier {
     float getRollAngleAt(double rv);
 
     TrainSway.State getSwayState();
+
+    CarPosition[] getCarPositions();
 
     static float getRenderRollAngleAt(Train train, int car) {
         return getRollAngleAt(train, car) + TrainSway.getSwayRadians(train, car);

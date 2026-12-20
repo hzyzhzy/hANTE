@@ -17,11 +17,17 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public interface RegistriesWrapper {
+    #if MC_VERSION >= "12000"
+    void registerCreativeModeTab(String id, CreativeModeTab creativeModeTab);
+    #endif
+
     void registerBlock(String id, RegistryObject<Block> block);
 
     void registerItem(String id, RegistryObject<ItemWithCreativeTabBase> item);
 
     void registerItem(String id, RegistryObject<Item> item, CreativeModeTabs.Wrapper creativeTab);
+
+    void registerItem(String id, RegistryObject<Item> item, CreativeModeTab creativeTab);
 
     void registerBlockAndItem(String id, RegistryObject<Block> block, CreativeModeTabs.Wrapper tab);
 

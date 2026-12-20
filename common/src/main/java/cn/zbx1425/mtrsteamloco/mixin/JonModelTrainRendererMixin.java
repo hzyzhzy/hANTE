@@ -37,6 +37,8 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
     private static final ThreadLocal<org.joml.Matrix4f> hante$noSwayPose = new ThreadLocal<>();
     @org.spongepowered.asm.mixin.Unique
     private static final ThreadLocal<org.joml.Matrix4f> hante$savedGripPose = new ThreadLocal<>();
+    @org.spongepowered.asm.mixin.Unique
+    private static final ThreadLocal<Boolean> hante$connectionInRidingSpace = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
     @Inject(method = "renderCar", at = @At(value = "INVOKE", target = "Lmtr/mappings/UtilitiesClient;rotateX(Lcom/mojang/blaze3d/vertex/PoseStack;F)V", ordinal = 0, shift = At.Shift.AFTER), remap = true)
     private void injectRenderCar(int carIndex, double x, double y, double z, float yaw, float pitch, boolean doorLeftOpen, boolean doorRightOpen, CallbackInfo ci) {
@@ -101,7 +103,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0),
             remap = true, require = 0)
     private void antePreciseCarTranslate(PoseStack poseStack, double x, double y, double z) {
-        if (!ClientConfig.precisionFix || !ClientConfig.mixinMtrPrecision) {
+        if (!ClientConfig.precisionFix) {
             poseStack.translate(x, y, z);
             return;
         }
@@ -110,29 +112,15 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
             poseStack.translate(x, y, z);
             return;
         }
-        try {
-            try {
-                if (cn.zbx1425.mtrsteamloco.render.ShadersModHandler.isRenderingShadowPass()) {
-                    poseStack.translate(x, y, z);
-                    return;
-                }
-            } catch (Throwable ignored) {
-                poseStack.translate(x, y, z);
-                return;
-            }
-            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            RailChunkBase.setCameraRelativeTranslation(new Matrix4f(poseStack.last().pose()),
-                    x - cam.x, y - cam.y, z - cam.z);
-        } catch (Throwable t) {
-            poseStack.translate(x, y, z);
-        }
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        poseStack.translate(x - cam.x, y - cam.y, z - cam.z);
     }
 
     @Redirect(method = "renderConnection",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0),
             remap = true, require = 0)
     private void antePreciseConnTranslate(PoseStack poseStack, double x, double y, double z) {
-        if (!ClientConfig.precisionFix || !ClientConfig.mixinMtrPrecision) {
+        if (!ClientConfig.precisionFix) {
             poseStack.translate(x, y, z);
             return;
         }
@@ -141,31 +129,58 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
             poseStack.translate(x, y, z);
             return;
         }
-        try {
-            try {
-                if (cn.zbx1425.mtrsteamloco.render.ShadersModHandler.isRenderingShadowPass()) {
-                    poseStack.translate(x, y, z);
-                    return;
-                }
-            } catch (Throwable ignored) {
-                poseStack.translate(x, y, z);
-                return;
-            }
-            Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            RailChunkBase.setCameraRelativeTranslation(new Matrix4f(poseStack.last().pose()),
-                    x - cam.x, y - cam.y, z - cam.z);
-        } catch (Throwable t) {
-            poseStack.translate(x, y, z);
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        poseStack.translate(x - cam.x, y - cam.y, z - cam.z);
+    }
+
+    @Redirect(method = "drawTexture",
+            at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V"),
+            remap = true, require = 0)
+    private static void hante$drawTextureRelative(
+            PoseStack matrices, com.mojang.blaze3d.vertex.VertexConsumer vertexConsumer,
+            float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, float x4, float y4, float z4,
+            float u1, float v1, float u2, float v2, net.minecraft.core.Direction facing, int color, int light,
+            PoseStack matrices2, com.mojang.blaze3d.vertex.VertexConsumer vertexConsumer2,
+            Vec3 pos1, Vec3 pos2, Vec3 pos3, Vec3 pos4, int light2) {
+        if (!ClientConfig.precisionFix) {
+            mtr.client.IDrawing.drawTexture(matrices, vertexConsumer, x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, u1, v1, u2, v2, facing, color, light);
+            return;
         }
+        // While riding inside a train, MTR has already converted these vertices to
+        // camera/view-local coordinates (renderPlayerAndGetOffset -> carX - offset).
+        // Subtracting the world camera position there would push the interior gangway
+        // (and barriers) away from the camera. Only exterior rendering needs the shift.
+        final boolean riding = Boolean.TRUE.equals(hante$connectionInRidingSpace.get());
+        final Vec3 p1, p2, p3, p4;
+        if (riding) {
+            p1 = pos1;
+            p2 = pos2;
+            p3 = pos3;
+            p4 = pos4;
+        } else {
+            final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            p1 = pos1.subtract(cameraPos);
+            p2 = pos2.subtract(cameraPos);
+            p3 = pos3.subtract(cameraPos);
+            p4 = pos4.subtract(cameraPos);
+        }
+        mtr.client.IDrawing.drawTexture(matrices, vertexConsumer,
+                (float) p1.x, (float) p1.y, (float) p1.z,
+                (float) p2.x, (float) p2.y, (float) p2.z,
+                (float) p3.x, (float) p3.y, (float) p3.z,
+                (float) p4.x, (float) p4.y, (float) p4.z,
+                u1, v1, u2, v2, facing, color, light);
     }
 
     @Inject(method = "renderConnection", at = @At("HEAD"), cancellable = true)
     public void renderConnection(Vec3 prevPos1, Vec3 prevPos2, Vec3 prevPos3, Vec3 prevPos4, Vec3 thisPos1, Vec3 thisPos2, Vec3 thisPos3, Vec3 thisPos4, double x, double y, double z, float yaw, float pitch, CallbackInfo ci) {
+        hante$connectionInRidingSpace.set(train != null && train.getViewOffset() != null);
         if (RenderUtil.shouldSkipRenderTrain(train)) ci.cancel();
     }
 
     @Inject(method = "renderBarrier", at = @At("HEAD"), cancellable = true)
     public void renderBarrier(Vec3 prevPos1, Vec3 prevPos2, Vec3 prevPos3, Vec3 prevPos4, Vec3 thisPos1, Vec3 thisPos2, Vec3 thisPos3, Vec3 thisPos4, double x, double y, double z, float yaw, float pitch, CallbackInfo ci) {
+        hante$connectionInRidingSpace.set(train != null && train.getViewOffset() != null);
         if (RenderUtil.shouldSkipRenderTrain(train)) ci.cancel();
     }
 }

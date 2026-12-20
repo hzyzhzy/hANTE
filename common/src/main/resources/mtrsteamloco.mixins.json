@@ -10,8 +10,6 @@
     "DynamicTrainModelMixin",
     "GameRendererMixin",
     "JonModelTrainRendererMixin",
-    "StoredMatrixTransformationsMixin",
-    "PoseStackMixin",
     "KeyboardHandlerMixin",
     "LevelRendererAccessor",
     "LevelRendererMixin",
@@ -32,7 +30,18 @@
     "VehicleRidingClientMixin",
     "CameraMixin",
     "CameraAccessor",
-    "YmtrAnteFallbackMixin"
+    "YmtrAnteFallbackMixin",
+    "TrainRendererBaseMixin",
+    "ItemRendererMixin",
+    "RenderPSDAPGDoorMixin",
+    "RenderSPBHorizontalElevatorDoorMixin",
+    "RenderRailwaySignMixin",
+    "RenderRouteBaseMixin",
+    "RenderStationNameBaseMixin",
+    "RenderYamanoteRailwaySignMixin",
+    "CatenaryMixin",
+    "RigidCatenaryMixin",
+    "TransCatenaryMixin"
   ],
   "injectors": {
     "defaultRequire": 1

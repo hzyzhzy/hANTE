@@ -115,16 +115,15 @@ public class BlockEntityEyeCandyRenderer extends BlockEntityRendererMapper<Block
             }
             if (prop == null) continue;
 
-            Matrix4f baseMatrix = blockEntity.getBaseMatrix();
             Matrix4f candyPose;
             if (ClientConfig.precisionFix) {
-                Vec3 basePos = baseMatrix.getTranslationPart().toVec3();
-                candyPose = RailChunkBase.cameraRelativeMatrix(rawPose,
-                        basePos.x - cameraPos.x, basePos.y - cameraPos.y, basePos.z - cameraPos.z);
-                candyPose.mul(RailChunkBase.withoutTranslation(baseMatrix));
+                // Build the camera-relative translation from the double world position;
+                // the old path first rounded the absolute position to float inside getBaseMatrix().
+                candyPose = rawPose.copy();
+                candyPose.mul(blockEntity.getBaseMatrix(cameraPos));
             } else {
                 candyPose = rawPose.copy();
-                candyPose.mul(baseMatrix);
+                candyPose.mul(blockEntity.getBaseMatrix());
             }
             ModelCluster candyModel = prop.getModel();
             if (candyModel != null) {

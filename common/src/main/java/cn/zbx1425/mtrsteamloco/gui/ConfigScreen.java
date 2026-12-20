@@ -290,16 +290,6 @@ public final class ConfigScreen {
                     }
                 }).setDefaultValue(true).build()
         );
-        experimental.addEntry(entryBuilder
-                .startBooleanToggle(
-                        Text.translatable("gui.mtrsteamloco.config.client.mixinmtrprecision"),
-                        ClientConfig.mixinMtrPrecision
-                ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.mixinmtrprecision.tooltip"))
-                .setSaveConsumer(checked -> {
-                    ClientConfig.mixinMtrPrecision = checked;
-                    ClientConfig.save();
-                }).setDefaultValue(false).build()
-        );
         common.addEntry(entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.hideridingtrain"),

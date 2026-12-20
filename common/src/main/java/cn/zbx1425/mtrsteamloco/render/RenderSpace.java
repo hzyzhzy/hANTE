@@ -10,29 +10,23 @@ import net.minecraft.world.phys.Vec3;
 public final class RenderSpace {
     private static boolean hostCameraBakedIn = true;
 
-    static {
-        try {
-            Class.forName("mtr.render.RenderTrains").getDeclaredField("renderCameraPos");
-            Main.LOGGER.info("ANTE render space: host RenderTrains has renderCameraPos -> YMTR with distance-fix");
-        } catch (Throwable t) {
-            Main.LOGGER.info("ANTE render space: host RenderTrains has NO renderCameraPos -> stock-style MTR");
-        }
-    }
-
     private RenderSpace() { }
 
     public static void update(Matrix4f viewMatrix, Vec3 cameraPos) {
-        if (cameraPos.lengthSqr() < 256.0 * 256.0) {
+        if (!ClientConfig.precisionFix) {
             setHostCameraBakedIn(true);
             return;
         }
-        setHostCameraBakedIn(RailChunkBase.isCameraBakedIn(viewMatrix, cameraPos));
+        // RenderTrainsMixin cancels the host's baked camera translation and the stock MTR
+        // renderers are patched to subtract the camera in double precision. ANTE renderers
+        // therefore always work against a world-origin pose stack in this mode.
+        setHostCameraBakedIn(false);
     }
 
     private static void setHostCameraBakedIn(boolean value) {
         if (hostCameraBakedIn != value) {
-            Main.LOGGER.info("ANTE render space: host pose stack {} camera translation",
-                    value ? "includes" : "does NOT include");
+            Main.LOGGER.info("ANTE render space: {}",
+                    value ? "legacy host-baked camera translation" : "MTR34 camera-relative pipeline active");
         }
         hostCameraBakedIn = value;
     }
@@ -45,7 +39,9 @@ public final class RenderSpace {
         if (!ClientConfig.precisionFix || hostCameraBakedIn) return viewPose;
         try {
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            return RailChunkBase.cameraRelativeMatrix(viewPose, -cam.x, -cam.y, -cam.z);
+            Matrix4f result = viewPose.copy();
+            RailChunkBase.addCameraRelativeTranslation(result, -cam.x, -cam.y, -cam.z);
+            return result;
         } catch (Throwable t) {
             Main.LOGGER.error("ANTE render space: normalizeView failed, falling back", t);
             return viewPose;

@@ -21,7 +21,11 @@ public class FaceList {
     }
 
     public void addFace(Vertex[] vertices, int color, int light) {
-        queuedFaces.add(new TransformedFace(vertices, color, light));
+        addFace(vertices, color, light, OverlayTexture.NO_OVERLAY);
+    }
+
+    public void addFace(Vertex[] vertices, int color, int light, int overlay) {
+        queuedFaces.add(new TransformedFace(vertices, color, light, overlay));
     }
 
     public void commit(MultiBufferSource bufferSource) {
@@ -37,7 +41,7 @@ public class FaceList {
                         .vertex(vertex.position.x(), vertex.position.y(), vertex.position.z())
                         .color((byte)(face.color >>> 24), (byte)(face.color >>> 16), (byte)(face.color >>> 8), (byte)(int)face.color)
                         .uv(vertex.u, vertex.v)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY)
+                        .overlayCoords(face.overlay)
                         .uv2(face.light)
                         .normal(vertex.normal.x(), vertex.normal.y(), vertex.normal.z())
                         .endVertex();
@@ -50,13 +54,15 @@ public class FaceList {
         private final Vector3f sortingVector;
         int color;
         int light;
+        int overlay;
 
-        public TransformedFace(Vertex[] vertices, int color, int light) {
+        public TransformedFace(Vertex[] vertices, int color, int light, int overlay) {
             this.vertices = vertices;
             this.sortingVector = new Vector3f(0, 0, 0);
             for (Vertex vertex : vertices) this.sortingVector.add(vertex.position);
             this.color = color;
             this.light = light;
+            this.overlay = overlay;
         }
     }
 }

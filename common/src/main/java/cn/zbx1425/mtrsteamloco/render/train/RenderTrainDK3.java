@@ -152,8 +152,17 @@ public class RenderTrainDK3 extends TrainRendererBase {
 
         matrices.pushPose();
 
+    if (ClientConfig.precisionFix) {
+        if (train.getViewOffset() != null) {
+            matrices.translate((float) x, (float) (y - 1), (float) z);
+        } else {
+            final Vec3 cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+            matrices.translate((float) (x - cameraPos.x), (float) ((y - 1) - cameraPos.y), (float) (z - cameraPos.z));
+        }
+    } else {
         final Vec3 renderShift = RenderSpace.worldShift();
         matrices.translate(x + renderShift.x, y - 1 + renderShift.y, z + renderShift.z);
+    }
         PoseStackUtil.rotY(matrices, (float) Math.PI + yaw);
         final boolean hasPitch = pitch < 0 ? train.transportMode.hasPitchAscending : train.transportMode.hasPitchDescending;
         PoseStackUtil.rotX(matrices, hasPitch ? pitch : 0);

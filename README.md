@@ -113,7 +113,27 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.1.14**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.0**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.2.0 主要变更
+
+> 1.1.14 之后的全部改动统一属于 **1.2.0** 正式版：以下精度/风挡/脚本屏幕修复与初始移植内容同为 1.2.0 发布内容。资源包转向架配置详见 [可转动转向架与资源包配置](docs/bogie-rotation.md)。
+
+- **修复乘坐列车时风挡/贯通口消失**：MTR34 的 `JonModelTrainRenderer.drawTexture` 相机相对改写无条件减去了世界相机坐标；但乘坐视角下 MTR 已把连接带顶点转换为相机/车厢局部坐标（`carX - offset`）且 `applyAverageTransform` 的外层相机平移被抵消，再减一次相机坐标会把风挡推到远处。现在 `renderConnection` / `renderBarrier` 会标记当前是否处于乘坐空间：车内保留 MTR 原本的局部顶点，车外才执行相机相对转换。挡板（barrier）同路径一并修复。
+- **修复脚本列车 JS 屏幕/脚本绘制部件的微小偏移**：`ScriptedTrainRenderer` 与 `RenderSpace.normalizeView` 改为在原始姿态矩阵上**叠加**相机相对平移（保留乘坐/视角滚转/惯性等已存在于 `rawPose` 中的平移项），不再直接替换平移列；车体与 `ctx.drawCarModel` / `WorldDrawCall` 等脚本绘制现在使用一致的相机相对基数。实测用户存档的 JS 列车 `mtr_custom_train_sh15_pth_no_pantograph`：精度开启时车体矩阵与脚本 `basePose` 平移一致到 `1e-6` 格。
+- **装饰物件独立页签显示真实 3D 模型预览**：移植 MTR34 的 `ItemRendererMixin` 与 `DrawScheduler.drawAlone`；模型按包围盒自动旋转 -30°、缩放并落到物品栏原点（MTR34 同款拟合公式），创造模式页签/物品栏/快捷栏/手中均实际绘制 EyeCandy 几何体而非统一 `eye_candy` 图标。支持 `itemModel` 指定的原始模型文件；未指定时自动使用物件自身模型（延迟加载模型在首次绘制图标时按需加载）。已对当前启用的 7 个装饰物件全部截图验证：茶壶、单轨缓冲挡（带/不带立柱）、缓冲头、柱与单轨桥柱等均显示为对应模型。
+- 共享渲染底层增强：`ModelCluster` / `RawModel` / `RawMesh` / `FaceList` / `DrawScheduler` 支持 GUI overlay（高亮/悬停）并保留原有默认 `NO_OVERLAY` 行为。
+- **转向架默认值兼容短车/内置小车**：脚本 `getCarPositions()` / `train.getBogies()` 在未写 `ante:bp` token 时，默认转向架位置改用列车**实际 `spacing/2`**（此前用车型名称解析值，遇到实际长度不同的内置小型/自定义短车时默认转向架可能落到车厢外，在终点被夹到车挡）。显式 token 的渲染算法不变；没有显式 token 的列车姿态仍完全走原版算法，不启用 MTR34 的“全车强制转向架姿态”。若看到 MTR 原版小型车转向架位于车挡：MTR34 上游对无 token 列车也强制套用该算法，且短车端点默认就在车挡处；hANTE 保持显式开启策略。若给很短的车写了超出 `±spacing/2` 的 bp 值，请改为落在车体半长内的值。
+
+- **完整移植 MTR34 的距离现象修复**：采用与 MTR34 相同的相机相对渲染契约——`RenderTrains.render` 取消宿主的相机平移，所有仍用世界坐标提交的 MTR 原生绘制在 double 中先减去相机坐标，再转 float 进入管线。覆盖 MTR 列车车体/连接带/乘员、标准轨道（彩色/普通/单向）、信号机、电梯、PSD/APGD 门、吊板线路图、站名、铁路导向牌，以及可选的接触网/山岳线导向牌/俄系电梯门兼容 Mixin；hANTE 自身的轨道、节点、装饰物件、脚本列车、D51/DK3 同步遵循同一坐标契约。旧的实验性 `mixinMtrPrecision` 开关已移除，`修复远坐标抖动`（`precisionFix`，默认开启）现在控制整套管线。
+- 修复装饰物件（EyeCandy）基矩阵先在 float 中舍入绝对坐标的问题：以相机为原点用 double 计算 `blockPos - camera + 偏移` 后再构建模型矩阵。
+- 修复 D51/DK3、脚本列车车体与连接带、轨道脚本矩阵、轨道节点/距离标签/选择指示线在相机相对管线下的平移；轨道选择指示线也改为 double 减相机后再转 float。
+- **移植 MTR34 转向架旋转（bogie rotation）**：在列车基础类型的 `_` 分隔后缀中支持 `ante:bp1=`、`ante:bp2=`，例如 `"base_train_type": "train_9_2_ante:bp1=-3_ante:bp2=3"`。两个转向架分别取轨面上前后切向采样点的位置/偏航/俯仰，车体位置与姿态由两转向架连线决定，`realSpacing` 计入两端悬伸；**没有显式 `ante:bp` 标记的既有列车保持原版姿态算法不变**。脚本可通过 `train.getBogies(carIndex)` 读取相对车体的两个转向架快照。资源包配置方法详见 [可转动转向架与资源包配置](docs/bogie-rotation.md)。
+- 修正 MTR34 上游算法的两处边界问题：不对称转向架（如 `bp1=-3, bp2=+5`）的车体中点偏移改为单位化弦长上的距离，不再被弦长错误放大；零弦长时俯仰回退为 0，并对非法/非有限 token 做告警回退。
+- **装饰物件独立创造模式页签**：新增 `装饰物件 / Decorative Objects` 页签，始终先放入基础装饰物件物品，再为当前已安装的全部 EyeCandy 各生成一个独立条目（含资源包与脚本物件；带 `prefabId` 与对应显示名称，可直接取用、搜索和放置）。物品 ID 仍为 `mtrsteamloco:eye_candy`，旧存档兼容。
+- EyeCandy 注册表改用稳定顺序并更容错：支持顶层仅含 `scriptFiles`/`scriptTexts` 的脚本物件；多物件文件中非对象字段或单个坏条目不致整文件丢失；缺失名称回退为 key。
+- 协议版本由 9 升至 **10**：1.2.0 与 1.1.14 及更早版本不可混用（显式转向架会影响服务端门位/乘员姿态）。1.1.14 已单独存档为 git 标签 `v1.1.14`（提交 `d6df535`）及 `out/hante-1.1.14-source-archive.zip`。
+- 已在 **YMTR 3.6.7.4** 的 1.20.1 测试实例和 **官方 MTR Forge 3.2.2-hotfix-2** 的隔离测试环境分别验证：两套宿主中列车/轨道（3D 与原生线）与站点导向牌正常渲染，4,000,000 格处平台与茶壶装饰物件位置正确；YMTR 下额外确认原生双线轨道与自定义轨道均可见、现有 4 列列车的转向架姿态可计算且不对称修正后的车体枢轴回退量正确。
 
 ### 1.1.14 主要变更
 
@@ -407,7 +427,27 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.1.14**, based on upstream `alpha` at `0506691f`.
+Current version: **1.2.0**, based on upstream `alpha` at `0506691f`.
+
+### 1.2.0 highlights
+
+> All changes after 1.1.14 belong to the **1.2.0** release: the precision/vestibule/script-screen fixes below and the initial port notes are both part of 1.2.0. See [Rotatable bogies and resource-pack setup](docs/bogie-rotation.md) (Chinese) for pack configuration.
+
+- **Fixed vestibules/gangways disappearing while riding inside a train**: MTR34's camera-relative `JonModelTrainRenderer.drawTexture` rewrite subtracted the world camera position unconditionally. In the riding view MTR has already converted connector vertices to camera/view-local space (`carX - offset`) and the camera translation in `applyAverageTransform` is cancelled, so subtracting it again pushed the interior gangway away. `renderConnection` / `renderBarrier` now flag the riding coordinate space: interior geometry keeps MTR's original local vertices, exterior geometry alone uses the camera shift. Barrier panels use the same path and are fixed too.
+- **Fixed tiny offsets of JS LCD screens and script-drawn parts on scripted trains**: `ScriptedTrainRenderer` and `RenderSpace.normalizeView` now compose the camera-relative translation additively on the existing pose instead of replacing the translation column, preserving translations already present in `rawPose` (riding offset, camera-roll pivot, inertia). Body and `ctx.drawCarModel` / `WorldDrawCall` script draws share the same camera-relative basis. In a snapshot of the user's world the JS train `mtr_custom_train_sh15_pth_no_pantograph` showed body and script `basePose` translations matching to `1e-6` blocks with the precision pipeline enabled.
+- **Real 3D model previews for decorative-object tab icons**: ported MTR34's `ItemRendererMixin` and `DrawScheduler.drawAlone`. Each model is rotated -30° around Y, scaled and placed on the item-slot origin using MTR34's bounding-box fitting formula; the creative tab, inventory, hotbar and held item now draw actual EyeCandy geometry instead of the shared `eye_candy` icon. An explicit raw `itemModel` file is supported; otherwise the eye-candy's own model is used, including on-demand loading for lazy eye-candy. All seven installed objects were screenshot-verified (teapot, monorail buffer stops with/without mast, buffer head, posts and bridge pillars).
+- Shared rendering groundwork: `ModelCluster` / `RawModel` / `RawMesh` / `FaceList` / `DrawScheduler` now accept a GUI overlay (hover highlight) while keeping the old `NO_OVERLAY` default.
+- **Short-train default bogie compatibility**: without explicit `ante:bp` tokens, `getCarPositions()` / `train.getBogies()` now derive default bogies from the train's actual `spacing/2` rather than the parsed train-type name, which could put the default bogies outside trains whose real spacing is smaller. Explicit-token pose maths is unchanged. Trains without explicit tokens still use MTR's original pose algorithm unchanged; hANTE does not force MTR34's all-train override. MTR34 upstream does apply bogies to every train, and for very short trains the endpoints naturally coincide with the buffer stop at a terminal. If a very short train has explicit bp values beyond `±spacing/2`, use values inside the car's half-length.
+
+- **Complete port of MTR34's distance-phenomenon fix**: adopts MTR34's camera-relative render contract. `RenderTrains.render` cancels the host camera translation, and every stock MTR draw that still submits world coordinates subtracts the camera in double precision before entering the float pipeline. This covers MTR train bodies/connections/riding players, native rails (coloured/plain/one-way), signals, lifts, PSD/APGD doors, route boards, station names and railway signs, plus optional compatibility mixins for catenary / Yamanote signs / RU metro elevator doors. hANTE's own rails, nodes, eye candy, scripted trains and D51/DK3 follow the same contract. The old experimental `mixinMtrPrecision` switch is removed; `Fix Far-Coordinate Jitter` (`precisionFix`, enabled by default) now controls the complete pipeline.
+- Fixed EyeCandy base matrices rounding the absolute world position to float first: `blockPos - camera + offset` is now computed in double before building the transform.
+- Fixed translations for D51/DK3, scripted train bodies/connections, rail script matrices, rail nodes/distance labels/selection indicator under the camera-relative contract; the rail selection line now subtracts the camera in double before casting to float.
+- **Ported MTR34 bogie rotation**: `ante:bp1=` and `ante:bp2=` suffixes are supported in the underscore-separated train base type, e.g. `"base_train_type": "train_9_2_ante:bp1=-3_ante:bp2=3"`. Each bogie samples the rail tangentially around its position; the car pose is derived from the line joining the two bogies and `realSpacing` includes both overhangs. **Existing trains without explicit `ante:bp` tokens keep the original MTR pose algorithm unchanged.** Scripts can read a per-frame car-relative snapshot of both bogies through `train.getBogies(carIndex)`. See [Rotatable bogies and resource-pack setup](docs/bogie-rotation.md) (Chinese).
+- Fixed two edge cases in the upstream MTR34 algorithm: the asymmetric-bogie car centre offset (`bp1=-3, bp2=+5`) now uses a distance along the normalised chord instead of scaling the unnormalised vector; zero-length chords fall back to zero pitch; invalid/non-finite tokens log a warning and fall back safely.
+- **Dedicated decorative-object creative tab**: a new `Decorative Objects / 装饰物件` tab always contains the base eye-candy item followed by one entry for every currently installed EyeCandy model (built-in, resource packs and script-only objects), each carrying its `prefabId` and display name so it can be taken, searched and placed directly. The item ID remains `mtrsteamloco:eye_candy`, preserving old saves.
+- EyeCandy registry now keeps stable ordering and is more tolerant: top-level script-only objects (`scriptFiles`/`scriptTexts`) are accepted; non-object fields or one bad entry in a multi-object file no longer discard the whole file; a missing name falls back to its key.
+- Protocol version raised from 9 to **10**: 1.2.0 cannot be mixed with 1.1.14 or earlier (explicit bogies affect server-side door/passenger poses). 1.1.14 is archived separately as git tag `v1.1.14` (commit `d6df535`) and `out/hante-1.1.14-source-archive.zip`.
+- Verified on real 1.20.1 test worlds with both **YMTR 3.6.7.4** and **official MTR Forge 3.2.2-hotfix-2** in isolated directories: trains/rails (3D and native lines) and station signage render correctly, and a platform plus teapot eye candy placed at 4,000,000 blocks appear at the correct location. YMTR was additionally checked with native double-line rails, custom rails, computed bogie poses for all four existing trains and the corrected asymmetric pivot (1.0 block offset for `bp=-3/+5`).
 
 ### 1.1.14 highlights
 

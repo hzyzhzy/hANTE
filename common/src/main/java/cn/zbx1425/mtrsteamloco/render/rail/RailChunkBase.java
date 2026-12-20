@@ -135,6 +135,22 @@ public abstract class RailChunkBase implements Closeable {
         liveMatrix.load(buf);
     }
 
+    /**
+     * Post-translates an existing pose by a world-space delta whose components are kept
+     * in double until the rotation has been applied. Unlike setCameraRelativeTranslation,
+     * any translation already present in the pose (for example a camera-roll pivot) is kept.
+     */
+    public static void addCameraRelativeTranslation(Matrix4f liveMatrix, double relX, double relY, double relZ) {
+        float[] vals = new float[16];
+        FloatBuffer buf = FloatBuffer.wrap(vals);
+        liveMatrix.store(buf);
+        vals[12] += (float)(vals[0] * relX + vals[4] * relY + vals[8]  * relZ);
+        vals[13] += (float)(vals[1] * relX + vals[5] * relY + vals[9]  * relZ);
+        vals[14] += (float)(vals[2] * relX + vals[6] * relY + vals[10] * relZ);
+        buf.position(0);
+        liveMatrix.load(buf);
+    }
+
     public static Matrix4f chunkViewMatrix(Matrix4f viewMatrix, Vec3 chunkOrigin, Vec3 cameraPos) {
         boolean shadow = false;
         try {

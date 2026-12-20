@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +26,13 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public class RegistriesWrapperImpl implements RegistriesWrapper {
+    #if MC_VERSION >= "12000"
+    @Override
+    public void registerCreativeModeTab(String id, CreativeModeTab creativeModeTab) {
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB, new ResourceLocation(Main.MOD_ID, id), creativeModeTab);
+    }
+    #endif
+
     @Override
     public void registerBlock(String id, RegistryObject<Block> block) {
         Registry.register(RegistryUtilities.registryGetBlock(), new ResourceLocation(Main.MOD_ID, id), block.get());
@@ -48,6 +56,12 @@ public class RegistriesWrapperImpl implements RegistriesWrapper {
     public void registerItem(String id, RegistryObject<Item> item, CreativeModeTabs.Wrapper creativeModeTab) {
         Registry.register(RegistryUtilities.registryGetItem(), new ResourceLocation(Main.MOD_ID, id), item.get());
         FabricRegistryUtilities.registerCreativeModeTab(creativeModeTab.get(), item.get());
+    }
+
+    @Override
+    public void registerItem(String id, RegistryObject<Item> item, CreativeModeTab creativeModeTab) {
+        Registry.register(RegistryUtilities.registryGetItem(), new ResourceLocation(Main.MOD_ID, id), item.get());
+        FabricRegistryUtilities.registerCreativeModeTab(creativeModeTab, item.get());
     }
 
     @Override

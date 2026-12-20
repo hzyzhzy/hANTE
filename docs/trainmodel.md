@@ -121,6 +121,20 @@ RTM 中列车各车厢通常是不同的模型，因此您要对其他车厢模�
 
 
 
+## 可转动转向架
+
+在 `mtr_custom_resources.json` 中，为 `base_train_type` 追加 `ante:bp1=`、`ante:bp2=` 即可让车体按前后两个转向架在轨道上的切向姿态行驶，例如：
+
+```json
+"base_train_type": "train_9_2_ante:bp1=-3_ante:bp2=3"
+```
+
+这里 `train_9_2` 必须是规范的 `train_<N>_<W>` 基础类型；若原资源包使用 `k_train_small` 等枚举别名，请先换成对应的规范写法（如 `k_train_small` → `train_19_2`）再追加标记，否则 MTR 会把车长算成默认的 2。没有写标记的列车保持原版姿态。使用 `base_type` 的纯 JS 列车则在 `base_type` 中写同样的标记，并可在脚本中用 `train.getBogies(carIndex)` 取得两个转向架相对车体的位置/偏航/俯仰来绘制独立转向架子模型。
+
+完整的参数规则、别名对照表、验证步骤、转向架子模型拆分与 JavaScript 绘制示例见 **[可转动转向架与资源包配置](bogie-rotation.md)**。
+
+
+
 ## 自定义显示屏
 
 不支持自定义显示屏。
@@ -130,4 +144,3 @@ RTM 中列车各车厢通常是不同的模型，因此您要对其他车厢模�
 ## BVE 移植
 
 对于 BVE 的 CSV/ANIMATED 模型的具体支持将稍后讨论添加。
-

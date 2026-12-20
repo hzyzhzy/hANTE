@@ -113,10 +113,16 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
 
         if (shouldRender) {
             Matrix4f basePose = rawPose.copy();
-            if (ClientConfig.precisionFix && train.getViewOffset() == null) {
-                Vec3 carCameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-                RailChunkBase.setCameraRelativeTranslation(basePose,
-                        x - carCameraPos.x, y - carCameraPos.y, z - carCameraPos.z);
+            if (ClientConfig.precisionFix) {
+                if (train.getViewOffset() == null) {
+                    Vec3 carCameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+                    // Keep any translation already present in rawPose (e.g. the camera-roll pivot)
+                    // and add the car offset, exactly like the base train renderer's translate().
+                    RailChunkBase.addCameraRelativeTranslation(basePose,
+                            x - carCameraPos.x, y - carCameraPos.y, z - carCameraPos.z);
+                } else {
+                    basePose.translate((float) x, (float) y, (float) z);
+                }
             } else {
                 final Vec3 carShift = RenderSpace.worldShift();
                 basePose.translate((float)(x + carShift.x), (float)(y + carShift.y), (float)(z + carShift.z));
@@ -155,7 +161,13 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         Matrix4f worldPose = RenderSpace.normalizeView(new Matrix4f(matrices.last().pose()).copy());
         matrices.pushPose();
 
-        final Vec3 connShift = RenderSpace.worldShift();
+        final Vec3 connShift;
+        if (ClientConfig.precisionFix) {
+            connShift = train.getViewOffset() != null ? Vec3.ZERO
+                    : Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().scale(-1.0);
+        } else {
+            connShift = RenderSpace.worldShift();
+        }
         matrices.translate(x + connShift.x, y + connShift.y, z + connShift.z);
         PoseStackUtil.rotY(matrices, (float) Math.PI + yaw);
         final boolean hasPitch = pitch < 0 ? train.transportMode.hasPitchAscending : train.transportMode.hasPitchDescending;

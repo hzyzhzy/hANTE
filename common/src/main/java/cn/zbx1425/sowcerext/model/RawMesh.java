@@ -12,6 +12,7 @@ import cn.zbx1425.sowcer.vertex.VertAttrType;
 import cn.zbx1425.sowcerext.model.integration.FaceList;
 import cn.zbx1425.sowcer.math.Matrix4f;
 import cn.zbx1425.sowcer.math.Vector3f;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.lwjgl.opengl.GL11;
 
 import java.io.DataInputStream;
@@ -355,6 +356,10 @@ public class RawMesh {
     }
 
     public void writeBlazeBuffer(FaceList vertexConsumer, Matrix4f matrix, int color, int light, DrawContext drawContext) {
+        writeBlazeBuffer(vertexConsumer, matrix, color, light, OverlayTexture.NO_OVERLAY, drawContext);
+    }
+
+    public void writeBlazeBuffer(FaceList vertexConsumer, Matrix4f matrix, int color, int light, int overlay, DrawContext drawContext) {
         drawContext.recordBlazeAction(faces.size());
         for (Face face : faces) {
             assert face.vertices.length == 3;
@@ -366,7 +371,7 @@ public class RawMesh {
                 transformedVertices[i].u = this.vertices.get(face.vertices[i]).u;
                 transformedVertices[i].v = this.vertices.get(face.vertices[i]).v;
             }
-            vertexConsumer.addFace(transformedVertices, color, light);
+            vertexConsumer.addFace(transformedVertices, color, light, overlay);
         }
     }
 

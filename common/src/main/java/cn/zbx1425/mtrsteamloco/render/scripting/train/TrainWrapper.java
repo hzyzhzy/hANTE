@@ -15,6 +15,9 @@ import mtr.data.Train;
 import cn.zbx1425.mtrsteamloco.data.TrainExtraSupplier;
 import cn.zbx1425.mtrsteamloco.network.PacketUpdateTrainCustomConfigs;
 import cn.zbx1425.mtrsteamloco.data.ConfigResponder;
+import cn.zbx1425.mtrsteamloco.util.CarPosition;
+import cn.zbx1425.mtrsteamloco.util.PositionRotation;
+import cn.zbx1425.mtrsteamloco.util.ScriptPositionRotation;
 
 import java.util.*;
 import java.lang.reflect.InvocationTargetException;
@@ -289,5 +292,22 @@ public class TrainWrapper {
     @SuppressWarnings("unused")
     public void putCustomConfig(String key, String value) {
         getCustomConfigs().put(key, value);
+    }
+
+    /**
+     * Returns a per-frame snapshot of both bogies for the given car, relative to the car
+     * body (same convention as MTR34's TrainWrapper.getBogies).
+     */
+    @SuppressWarnings("unused")
+    public List<ScriptPositionRotation> getBogies(int car) {
+        final List<ScriptPositionRotation> result = new ArrayList<>();
+        final CarPosition[] positions = supplier.getCarPositions();
+        if (positions == null || car < 0 || car >= positions.length || positions[car] == null) {
+            return result;
+        }
+        for (PositionRotation bogie : positions[car].bogiesRelative()) {
+            result.add(bogie.toScript());
+        }
+        return result;
     }
 }

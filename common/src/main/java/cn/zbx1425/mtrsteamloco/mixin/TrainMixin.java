@@ -24,6 +24,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.nbt.CompoundTag;
 import cn.zbx1425.mtrsteamloco.Main;
 import cn.zbx1425.mtrsteamloco.data.ConfigResponder;
+import cn.zbx1425.mtrsteamloco.util.CarPosition;
+import cn.zbx1425.mtrsteamloco.util.CustomTrainType;
+import cn.zbx1425.mtrsteamloco.util.PositionRotation;
 import mtr.data.*;
 
 import java.util.List;
@@ -37,6 +40,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -50,8 +54,16 @@ public abstract class TrainMixin implements TrainExtraSupplier{
     private Map<String, String> customConfigs = new HashMap<>();
 	private Map<String, ConfigResponder> configResponders = new HashMap<>();
 	private boolean isConfigsChanged = false;
-	private final cn.zbx1425.mtrsteamloco.data.TrainSway.State hante$swayState =
+    private final cn.zbx1425.mtrsteamloco.data.TrainSway.State hante$swayState =
 			new cn.zbx1425.mtrsteamloco.data.TrainSway.State();
+
+	private volatile CustomTrainType hante$customTrainType;
+	private CarPosition[] hante$carPositions;
+	private int hante$lastPoseIndex = -1;
+	private double hante$lastPoseProgress = Double.NaN;
+	private boolean hante$lastPoseReversed = false;
+	private Vec3[] hante$lastPosePositions = null;
+	private CarPosition hante$lastPose = null;
 
 	@Override
 	public cn.zbx1425.mtrsteamloco.data.TrainSway.State getSwayState() {
@@ -90,6 +102,15 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 
 	@Shadow(remap = false)
     public abstract int getIndex(double tempRailProgress, boolean roundDown);
+
+	@Shadow(remap = false) public TransportMode transportMode;
+	@Shadow(remap = false) protected double railProgress;
+	@Shadow(remap = false) public int spacing;
+	@Shadow(remap = false) protected boolean reversed;
+	@Shadow(remap = false) public int trainCars;
+	@Shadow(remap = false) public String baseTrainType;
+	@Shadow(remap = false) public static double getAverage(double a, double b) { throw new AssertionError(); }
+	@Shadow(remap = false) protected abstract double asin(double value);
 
 	@Override
 	public float getRollAngleAt(double value) {
@@ -262,5 +283,174 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 		ci.setReturnValue(RailType.values()[maxManualSpeed]);
 		ci.cancel();
 		return;
+	}
+
+	private CustomTrainType hante$getTrainType() {
+		CustomTrainType result = hante$customTrainType;
+		if (result == null) {
+			result = CustomTrainType.parse(this.baseTrainType);
+			this.hante$customTrainType = result;
+		}
+		return result;
+	}
+
+	private PositionRotation hante$getBogiePose(double carRailProgress, double halfLength,
+			double bogiePosition, double totalVehicleLength) {
+		final double bogieProgress = carRailProgress + (reversed ? 1 : -1) * (halfLength + bogiePosition);
+		final double lowerBound = railProgress - totalVehicleLength;
+		final double clampedValue = Math.min(Math.max(bogieProgress, lowerBound), railProgress);
+		final double clamp = Math.min(Math.max(
+				Math.min(Math.abs(clampedValue - lowerBound), Math.abs(clampedValue - railProgress)), 0.1), 1.0);
+		final double value1 = Math.min(Math.max(clampedValue + (reversed ? -clamp : clamp), lowerBound), railProgress - 0.001);
+		final double value2 = Math.min(Math.max(clampedValue - (reversed ? -clamp : clamp), lowerBound), railProgress - 0.001);
+
+		final Vec3 p1 = hante$getRailPoint(value1);
+		final Vec3 p2 = hante$getRailPoint(value2);
+		if (p1 == null || p2 == null) return null;
+		final double yOffset = transportMode.railOffset;
+		final Vec3 a = p1.add(0.0, yOffset, 0.0);
+		final Vec3 b = p2.add(0.0, yOffset, 0.0);
+		final Vec3 delta = b.subtract(a);
+		final double length = delta.length();
+		final float yaw = (float) Mth.atan2(delta.x, delta.z);
+		final float pitch = length > 1.0E-9 ? (float) asin(delta.y / length) : 0.0f;
+		return new PositionRotation(a.add(b).scale(0.5).add(0.0, 1.0, 0.0), yaw, pitch);
+	}
+
+	private Vec3 hante$getRailPoint(double progress) {
+		if (path == null || path.isEmpty() || distances == null) return null;
+		final int index = this.getIndex(progress, false);
+		if (index < 0 || index >= path.size()) return null;
+		final double local = progress - (index == 0 ? 0.0 : distances.get(index - 1));
+		return path.get(index).rail.getPosition(local);
+	}
+
+	private CarPosition hante$computeCarPose(int car) {
+		if (car < 0 || car >= trainCars || path == null || path.isEmpty() || distances == null) return null;
+		final CustomTrainType type = hante$getTrainType();
+		final double totalVehicleLength = trainCars * (double) spacing;
+		final double carRailProgress = (railProgress - (reversed ? totalVehicleLength : 0))
+				+ ((reversed ? 1 : -1) * car * spacing);
+		final double halfLength = spacing / 2.0;
+		// Without explicit ante:bp tokens, MTR34's default bogies sit at the two ends of the
+		// car, i.e. +/- spacing/2 using the train's ACTUAL car spacing. TrainType.getSpacing()
+		// parses the base-type name and can disagree with custom/short trains, which would put
+		// the script-visible default bogies outside the car (or at the buffer stop at a terminal).
+		final double bogiePosition1 = type.hasExplicitBogieConfig() ? type.getBogiePosition1() : -halfLength;
+		final double bogiePosition2 = type.hasExplicitBogieConfig() ? type.getBogiePosition2() : halfLength;
+		final PositionRotation bogie1 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition1, totalVehicleLength);
+		final PositionRotation bogie2 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition2, totalVehicleLength);
+		if (bogie1 == null || bogie2 == null) return null;
+		final Vec3 chord = bogie2.position().subtract(bogie1.position());
+		final double chordLength = chord.length();
+		final double pivotOffset = (bogiePosition1 + bogiePosition2) / 2.0;
+		Vec3 center = bogie1.position().add(bogie2.position()).scale(0.5);
+		if (chordLength > 1.0E-9) {
+			// Follow the chord back toward the car's origin. The factor is a distance along
+			// the chord, not a raw multiplier on the unnormalised vector.
+			center = center.subtract(chord.scale(pivotOffset / chordLength));
+		}
+		final float yaw = (float) Mth.atan2(chord.x, chord.z);
+		final float pitch = chordLength > 1.0E-9 ? (float) asin(chord.y / chordLength) : 0.0f;
+		return new CarPosition(new PositionRotation(center, yaw, pitch), java.util.Arrays.asList(bogie1, bogie2));
+	}
+
+	@Override
+	public CarPosition[] getCarPositions() {
+		final CarPosition[] result = new CarPosition[Math.max(0, trainCars)];
+		synchronized (this) {
+			for (int i = 0; i < result.length; i++) {
+				CarPosition position;
+				try {
+					position = hante$computeCarPose(i);
+				} catch (Throwable t) {
+					position = null;
+				}
+				result[i] = position;
+				CarPosition[] cache = hante$carPositions;
+				if (cache == null || cache.length != result.length) {
+					cache = new CarPosition[result.length];
+					hante$carPositions = cache;
+				}
+				cache[i] = position;
+			}
+		}
+		return result;
+	}
+
+	private CarPosition hante$poseForModifier(int index, Vec3[] positions) {
+		if (!hante$getTrainType().hasExplicitBogieConfig()) return null;
+		if (hante$lastPose != null && hante$lastPoseIndex == index && hante$lastPosePositions == positions
+				&& hante$lastPoseProgress == railProgress && hante$lastPoseReversed == reversed) {
+			return hante$lastPose;
+		}
+		final CarPosition pose;
+		try {
+			pose = hante$computeCarPose(index);
+		} catch (Throwable t) {
+			return null;
+		}
+		hante$lastPoseIndex = index;
+		hante$lastPoseProgress = railProgress;
+		hante$lastPoseReversed = reversed;
+		hante$lastPosePositions = positions;
+		hante$lastPose = pose;
+		if (pose != null) {
+			CarPosition[] cache = hante$carPositions;
+			if (cache == null || cache.length != trainCars) {
+				cache = new CarPosition[trainCars];
+				hante$carPositions = cache;
+			}
+			cache[index] = pose;
+		}
+		return pose;
+	}
+
+	@ModifyVariable(method = "calculateCar", remap = false, name = "x", ordinal = 0,
+			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
+	private double hante$modifyCarX(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
+		final CarPosition pose = hante$poseForModifier(index, positions);
+		return pose == null ? value : pose.car().position().x;
+	}
+
+	@ModifyVariable(method = "calculateCar", remap = false, name = "y", ordinal = 1,
+			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
+	private double hante$modifyCarY(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
+		final CarPosition pose = hante$poseForModifier(index, positions);
+		return pose == null ? value : pose.car().position().y;
+	}
+
+	@ModifyVariable(method = "calculateCar", remap = false, name = "z", ordinal = 2,
+			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
+	private double hante$modifyCarZ(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
+		final CarPosition pose = hante$poseForModifier(index, positions);
+		return pose == null ? value : pose.car().position().z;
+	}
+
+	@ModifyVariable(method = "calculateCar", remap = false, name = "realSpacing", ordinal = 3,
+			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
+	private double hante$modifyCarRealSpacing(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
+		final CarPosition pose = hante$poseForModifier(index, positions);
+		if (pose == null) return value;
+		final CustomTrainType type = hante$getTrainType();
+		final Vec3 b1 = pose.bogies().get(0).position();
+		final Vec3 b2 = pose.bogies().get(1).position();
+		return b1.distanceTo(b2)
+				+ (spacing / 2.0 - Math.abs(type.getBogiePosition1()))
+				+ (spacing / 2.0 - Math.abs(type.getBogiePosition2()));
+	}
+
+	@ModifyVariable(method = "calculateCar", remap = false, name = "yaw", ordinal = 0,
+			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
+	private float hante$modifyCarYaw(float value, Level world, Vec3[] positions, int index, int dwellTicks) {
+		final CarPosition pose = hante$poseForModifier(index, positions);
+		return pose == null ? value : pose.car().yaw();
+	}
+
+	@ModifyVariable(method = "calculateCar", remap = false, name = "pitch", ordinal = 1,
+			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
+	private float hante$modifyCarPitch(float value, Level world, Vec3[] positions, int index, int dwellTicks) {
+		final CarPosition pose = hante$poseForModifier(index, positions);
+		return pose == null ? value : pose.car().pitch();
 	}
 }

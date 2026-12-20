@@ -11,6 +11,7 @@ import cn.zbx1425.sowcer.vertex.VertAttrState;
 import cn.zbx1425.sowcer.vertex.VertAttrType;
 import cn.zbx1425.sowcerext.model.integration.BufferSourceProxy;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 import java.io.DataInputStream;
@@ -184,6 +185,10 @@ public class RawModel {
     }
 
     public void writeBlazeBuffer(BufferSourceProxy vertexConsumers, Matrix4f matrix, int light, DrawContext drawContext) {
+        writeBlazeBuffer(vertexConsumers, matrix, light, OverlayTexture.NO_OVERLAY, drawContext);
+    }
+
+    public void writeBlazeBuffer(BufferSourceProxy vertexConsumers, Matrix4f matrix, int light, int overlay, DrawContext drawContext) {
         if (meshList.isEmpty()) return;
         for (Map.Entry<MaterialProp, RawMesh> entry : meshList.entrySet()) {
             RenderType renderType = entry.getKey().getBlazeRenderType();
@@ -193,7 +198,7 @@ public class RawModel {
             Matrix4f resultMatrix = matrix;
 
             entry.getValue().writeBlazeBuffer(vertexConsumers.getBuffer(renderType, entry.getKey().translucent),
-                    resultMatrix, resultColor, resultLight, drawContext);
+                    resultMatrix, resultColor, resultLight, overlay, drawContext);
         }
     }
 

@@ -106,7 +106,12 @@ public class RailPicker {
         matrices.popPose();
 
         IDrawing.drawLine(matrices, vertexConsumers,
-                pickedPosStart.getX() + 0.5f, pickedPosStart.getY() + 0.2f, pickedPosStart.getZ() + 0.5f,
-                pickedPosEnd.getX() + 0.5f, pickedPosEnd.getY() + 0.2f, pickedPosEnd.getZ() + 0.5f, 255, 255, 180);
+                (float) (pickedPosStart.getX() + 0.5 + pickShift.x),
+                (float) (pickedPosStart.getY() + 0.2 + pickShift.y),
+                (float) (pickedPosStart.getZ() + 0.5 + pickShift.z),
+                (float) (pickedPosEnd.getX() + 0.5 + pickShift.x),
+                (float) (pickedPosEnd.getY() + 0.2 + pickShift.y),
+                (float) (pickedPosEnd.getZ() + 0.5 + pickShift.z),
+                255, 255, 180);
     }
 }

@@ -2,6 +2,7 @@ package cn.zbx1425.mtrsteamloco.data;
 
 import cn.zbx1425.mtrsteamloco.Main;
 import cn.zbx1425.mtrsteamloco.render.scripting.ScriptHolder;
+import cn.zbx1425.sowcer.math.Matrix4f;
 import cn.zbx1425.sowcerext.model.ModelCluster;
 import net.minecraft.network.chat.Component;
 import mtr.mappings.Text;
@@ -16,6 +17,10 @@ public class EyeCandyProperties implements Closeable {
     public Component name;
 
     public ModelCluster model;
+    /** Model shown for the creative-tab / inventory item icon (usually the same cluster as {@link #model}). */
+    public volatile ModelCluster itemModel;
+    /** Auto-fitted rotation/scale/translation for {@link #itemModel}; null until the model is ready. */
+    public volatile Matrix4f itemTransform;
 
     private Supplier<ModelCluster> modelSupplier;
     public ScriptHolder script;
@@ -71,13 +76,40 @@ public class EyeCandyProperties implements Closeable {
         return model;
     }
 
+    /**
+     * Model to draw as the item icon. For lazy eye-candy this resolves the main model on first use;
+     * the registry's model supplier fills itemModel/itemTransform once the raw geometry is available.
+     */
+    public synchronized ModelCluster getItemModel() {
+        if (itemModel == null && modelSupplier != null) {
+            getModel();
+            if (itemModel == null && model != null && itemTransform == null) {
+                itemModel = model;
+                itemTransform = EyeCandyRegistry.createItemTransform(model);
+            }
+        }
+        return itemModel;
+    }
+
+    public void setItemPreview(ModelCluster cluster, Matrix4f transform) {
+        this.itemModel = cluster;
+        this.itemTransform = transform;
+    }
+
     public synchronized boolean unloadModel() {
         if (model == null || modelSupplier == null) return false;
         ModelCluster old = model;
+        ModelCluster oldItem = itemModel;
         model = null;
+        itemModel = null;
+        itemTransform = null;
         try {
             cn.zbx1425.mtrsteamloco.MainClient.modelManager.unloadCluster(old);
             old.close();
+            if (oldItem != null && oldItem != old) {
+                cn.zbx1425.mtrsteamloco.MainClient.modelManager.unloadCluster(oldItem);
+                oldItem.close();
+            }
         } catch (Exception ex) {
             Main.LOGGER.warn("Failed unloading eye-candy model: " + name.getString(), ex);
             return false;

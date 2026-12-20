@@ -30,7 +30,6 @@ public class ClientConfig {
 
     public static boolean precisionFix = true;
 
-    public static boolean mixinMtrPrecision = false;
     public static boolean enableBbModelPreload = false;
     public static boolean experimentalLazyTrainModels = false;
     public static boolean experimentalLazyEyeCandyModels = false;
@@ -105,7 +104,6 @@ public class ClientConfig {
             JsonObject configObject = Main.JSON_PARSER.parse(Files.readString(path)).getAsJsonObject();
             enableOptimization = !getOrDefault(configObject, "shaderCompatMode", JsonElement::getAsBoolean, false);
             precisionFix = getOrDefault(configObject, "precisionFix", JsonElement::getAsBoolean, true);
-            mixinMtrPrecision = getOrDefault(configObject, "mixinMtrPrecision", JsonElement::getAsBoolean, false);
             enableBbModelPreload = getOrDefault(configObject, "enableBbModelPreload", JsonElement::getAsBoolean, false);
             experimentalLazyTrainModels = getOrDefault(configObject, "experimentalLazyTrainModels", JsonElement::getAsBoolean, false);
             experimentalLazyEyeCandyModels = getOrDefault(configObject, "experimentalLazyEyeCandyModels", JsonElement::getAsBoolean, false);
@@ -203,7 +201,6 @@ public class ClientConfig {
             JsonObject configObject = new JsonObject();
             configObject.addProperty("shaderCompatMode", !enableOptimization);
             configObject.addProperty("precisionFix", precisionFix);
-            configObject.addProperty("mixinMtrPrecision", mixinMtrPrecision);
             configObject.addProperty("enableBbModelPreload", enableBbModelPreload);
             configObject.addProperty("experimentalLazyTrainModels", experimentalLazyTrainModels);
             configObject.addProperty("experimentalLazyEyeCandyModels", experimentalLazyEyeCandyModels);

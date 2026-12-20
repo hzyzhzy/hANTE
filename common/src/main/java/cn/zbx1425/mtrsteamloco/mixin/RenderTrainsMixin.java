@@ -31,6 +31,12 @@ import cn.zbx1425.mtrsteamloco.render.RenderSpace;
 import cn.zbx1425.mtrsteamloco.data.CameraInertia;
 import cn.zbx1425.mtrsteamloco.data.Rolling;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
+import cn.zbx1425.mtrsteamloco.util.CatenaryWorkaround;
+import mtr.client.IDrawing;
+import mtr.data.LiftClient;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,17 +47,34 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(RenderTrains.class)
 public class RenderTrainsMixin implements IGui{
     @Inject(at = @At("HEAD"),
             method = "render(Lmtr/entity/EntitySeat;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V")
     private static void renderHead(EntitySeat entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, CallbackInfo ci) {
+        if (ClientConfig.precisionFix) {
+            // Reset the pose to the parent (camera rotation only). The camera translation
+            // below is then cancelled and every renderer works in double-precision camera space.
+            matrices.popPose();
+            matrices.pushPose();
+        }
         TrainVirtualDrive.keepAlive();
         Minecraft.getInstance().level.getProfiler().popPush("MTRRailwayData");
         RenderUtil.commonVertexConsumers = vertexConsumers;
         RenderUtil.commonPoseStack = matrices;
         RenderUtil.updateElapsedTicks();
+    }
+
+    @Redirect(
+            method = "render(Lmtr/entity/EntitySeat;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V",
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0)
+    )
+    private static void hante$cancelWorldCameraTranslation(PoseStack instance, double x, double y, double z) {
+        if (!ClientConfig.precisionFix) {
+            instance.translate(x, y, z);
+        }
     }
 
     @Redirect(
@@ -132,6 +155,251 @@ public class RenderTrainsMixin implements IGui{
         if (ClientConfig.getRailRenderLevel() >= 2) {
             boolean railAccepted = MainClient.railRenderDispatcher.registerRail(rail);
             if (railAccepted) ci.cancel();
+        }
+    }
+
+    // Camera relative patches
+    @Redirect(method = "lambda$render$5", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0))
+    private static void renderLiftTranslate(PoseStack instance, double x, double y, double z, LiftClient lift) {
+        if (!ClientConfig.precisionFix) {
+            instance.translate(x, y, z);
+            return;
+        }
+        if (lift.getViewOffset() != null) {
+            instance.translate(x, y, z);
+            return;
+        }
+
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        instance.translate(x - cameraPos.x(), y - cameraPos.y(), z - cameraPos.z());
+    }
+
+    @Redirect(method = "lambda$renderRailStandard$16", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 0))
+    private static void renderRailStandardDrawTextureLambda16A(
+            PoseStack matrices, VertexConsumer vertexConsumer,
+            float x1o, float y1o, float z1o, float x2o, float y2o, float z2o, float x3o, float y3o, float z3o, float x4o, float y4o, float z4o, float u1, float v1, float u2, float v2, Direction facing, int color, int light,
+            double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
+    ) {
+        if (!ClientConfig.precisionFix) {
+            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            return;
+        }
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+        IDrawing.drawTexture(
+                matrices,
+                vertexConsumer,
+                (float) (x1 - cameraPos.x()),
+                (float) (y1 + yOffset - cameraPos.y()),
+                (float) (z1 - cameraPos.z()),
+                (float) (x2 - cameraPos.x()),
+                (float) (y1 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z2 - cameraPos.z()),
+                (float) (x3 - cameraPos.x()),
+                (float) (y2 + yOffset - cameraPos.y()),
+                (float) (z3 - cameraPos.z()),
+                (float) (x4 - cameraPos.x()),
+                (float) (y2 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z4 - cameraPos.z()),
+                u1,
+                v1,
+                u2,
+                v2,
+                facing,
+                color,
+                light
+        );
+    }
+
+    @Redirect(method = "lambda$renderRailStandard$16", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 1))
+    private static void renderRailStandardDrawTextureLambda16B(
+            PoseStack matrices, VertexConsumer vertexConsumer,
+            float x1o, float y1o, float z1o, float x2o, float y2o, float z2o, float x3o, float y3o, float z3o, float x4o, float y4o, float z4o, float u1, float v1, float u2, float v2, Direction facing, int color, int light,
+            double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
+    ) {
+        if (!ClientConfig.precisionFix) {
+            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            return;
+        }
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+        IDrawing.drawTexture(
+                matrices,
+                vertexConsumer,
+                (float) (x2 - cameraPos.x()),
+                (float) (y1 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z2 - cameraPos.z()),
+                (float) (x1 - cameraPos.x()),
+                (float) (y1 + yOffset - cameraPos.y()),
+                (float) (z1 - cameraPos.z()),
+                (float) (x4 - cameraPos.x()),
+                (float) (y2 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z4 - cameraPos.z()),
+                (float) (x3 - cameraPos.x()),
+                (float) (y2 + yOffset - cameraPos.y()),
+                (float) (z3 - cameraPos.z()),
+                u1,
+                v1,
+                u2,
+                v2,
+                facing,
+                color,
+                light
+        );
+    }
+
+    @Redirect(method = "lambda$renderRailStandard$15", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 0))
+    private static void renderRailStandardDrawTextureLambda15A(
+            PoseStack matrices, VertexConsumer vertexConsumer,
+            float x1o, float y1o, float z1o, float x2o, float y2o, float z2o, float x3o, float y3o, float z3o, float x4o, float y4o, float z4o, float u1, float v1, float u2, float v2, Direction facing, int color, int light,
+            double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
+    ) {
+        if (!ClientConfig.precisionFix) {
+            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            return;
+        }
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+        IDrawing.drawTexture(
+                matrices,
+                vertexConsumer,
+                (float) (x1 - cameraPos.x()),
+                (float) (y1 + yOffset - cameraPos.y()),
+                (float) (z1 - cameraPos.z()),
+                (float) (x2 - cameraPos.x()),
+                (float) (y1 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z2 - cameraPos.z()),
+                (float) (x3 - cameraPos.x()),
+                (float) (y2 + yOffset - cameraPos.y()),
+                (float) (z3 - cameraPos.z()),
+                (float) (x4 - cameraPos.x()),
+                (float) (y2 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z4 - cameraPos.z()),
+                u1,
+                v1,
+                u2,
+                v2,
+                facing,
+                color,
+                light
+        );
+    }
+
+    @Redirect(method = "lambda$renderRailStandard$15", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 1))
+    private static void renderRailStandardDrawTextureLambda15B(
+            PoseStack matrices, VertexConsumer vertexConsumer,
+            float x1o, float y1o, float z1o, float x2o, float y2o, float z2o, float x3o, float y3o, float z3o, float x4o, float y4o, float z4o, float u1, float v1, float u2, float v2, Direction facing, int color, int light,
+            double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
+    ) {
+        if (!ClientConfig.precisionFix) {
+            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            return;
+        }
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+        IDrawing.drawTexture(
+                matrices,
+                vertexConsumer,
+                (float) (x2 - cameraPos.x()),
+                (float) (y1 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z2 - cameraPos.z()),
+                (float) (x1 - cameraPos.x()),
+                (float) (y1 + yOffset - cameraPos.y()),
+                (float) (z1 - cameraPos.z()),
+                (float) (x4 - cameraPos.x()),
+                (float) (y2 + yOffset + 0.003125F - cameraPos.y()),
+                (float) (z4 - cameraPos.z()),
+                (float) (x3 - cameraPos.x()),
+                (float) (y2 + yOffset - cameraPos.y()),
+                (float) (z3 - cameraPos.z()),
+                u1,
+                v1,
+                u2,
+                v2,
+                facing,
+                color,
+                light
+        );
+    }
+
+    @Redirect(method = "lambda$renderSignalsStandard$18", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 0))
+    private static void renderSignalsStandard0(
+            PoseStack matrices, VertexConsumer vertexConsumer, float x1o, float y1o, float z1o, float x2o, float y2o, float z2o, float x3o, float y3o, float z3o, float x4o, float y4o, float z4o, float u1, float v1, float u2, float v2, Direction facing, int color, int light,
+            int maxRailDistance, boolean shouldGlow, Level world, PoseStack matrices2, VertexConsumer vertexConsumer2, float u1b, float u2b, int color2,
+            double x1, double z1, double x2, double z2, double x3, double z3, double x4, double z4, double y1, double y2
+    ) {
+        if (!ClientConfig.precisionFix) {
+            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            return;
+        }
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+        IDrawing.drawTexture(
+                matrices,
+                vertexConsumer,
+                (float) (x1 - cameraPos.x()),
+                (float) (y1 - cameraPos.y()),
+                (float) (z1 - cameraPos.z()),
+                (float) (x2 - cameraPos.x()),
+                (float) (y1 + 0.003125F - cameraPos.y()),
+                (float) (z2 - cameraPos.z()),
+                (float) (x3 - cameraPos.x()),
+                (float) (y2 - cameraPos.y()),
+                (float) (z3 - cameraPos.z()),
+                (float) (x4 - cameraPos.x()),
+                (float) (y2 + 0.003125F - cameraPos.y()),
+                (float) (z4 - cameraPos.z()),
+                u1,
+                v1,
+                u2,
+                v2,
+                facing,
+                color,
+                light
+        );
+    }
+
+    @Redirect(method = "lambda$renderSignalsStandard$18", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 1))
+    private static void renderSignalsStandard1(
+            PoseStack matrices, VertexConsumer vertexConsumer, float x1o, float y1o, float z1o, float x2o, float y2o, float z2o, float x3o, float y3o, float z3o, float x4o, float y4o, float z4o, float u1, float v1, float u2, float v2, Direction facing, int color, int light,
+            int maxRailDistance, boolean shouldGlow, Level world, PoseStack matrices2, VertexConsumer vertexConsumer2, float u1b, float u2b, int color2,
+            double x1, double z1, double x2, double z2, double x3, double z3, double x4, double z4, double y1, double y2
+    ) {
+        if (!ClientConfig.precisionFix) {
+            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            return;
+        }
+        var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+
+        IDrawing.drawTexture(
+                matrices,
+                vertexConsumer,
+                (float) (x4 - cameraPos.x()),
+                (float) (y2 + 0.003125F - cameraPos.y()),
+                (float) (z4 - cameraPos.z()),
+                (float) (x3 - cameraPos.x()),
+                (float) (y2 - cameraPos.y()),
+                (float) (z3 - cameraPos.z()),
+                (float) (x2 - cameraPos.x()),
+                (float) (y1 + 0.003125F - cameraPos.y()),
+                (float) (z2 - cameraPos.z()),
+                (float) (x1 - cameraPos.x()),
+                (float) (y1 - cameraPos.y()),
+                (float) (z1 - cameraPos.z()),
+                u1,
+                v1,
+                u2,
+                v2,
+                facing,
+                color,
+                light
+        );
+    }
+
+    @Inject(method = "shouldNotRender(Lnet/minecraft/core/BlockPos;ILnet/minecraft/core/Direction;)Z", at = @At("HEAD"), cancellable = true)
+    private static void shouldNotRender(BlockPos pos, int maxDistance, Direction facing, CallbackInfoReturnable<Boolean> cir) {
+        if (CatenaryWorkaround.isRender()) {
+            cir.setReturnValue(false);
         }
     }
 }
