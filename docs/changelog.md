@@ -15,6 +15,7 @@
     4. 修复乘坐列车内部看风挡/贯通口与挡板消失的问题：车内局部顶点不再重复减世界相机坐标，车外仍使用相机相对转换。
     5. 修复脚本列车 JS 屏幕/脚本绘制部件在精度模式下的轻微偏移：`basePose`、`worldPose` 与 `normalizeView` 改为保留并叠加原有平移分量。
     6. 配置项“修复远坐标抖动”（`precisionFix`）默认开启并控制完整管线；移除失效的实验性 `mixinMtrPrecision` 开关。
+    7. 兼容方速（Fangsu）MTR Addon 1.4.0：提升 `RenderTrainsMixin` 的 Mixin 优先级，避免双方对 MTR 标准轨道 `IDrawing.drawTexture` 的 `@Redirect` 冲突导致启动时 MTR 加载失败；原生轨道绘制时把相机相对顶点转交 Fangsu 的 `RailTiltRenderHelper`，保留方速的轨道倾斜渲染。
 2. 转向架旋转（移植自 MTR34）：
     1. `base_train_type` / `base_type` 支持 `ante:bp1=`、`ante:bp2=` 标记；车体位置、偏航、俯仰与有效车厢间距由两个转向架的轨道切向采样点决定。
     2. 修正不对称转向架的车体中点回退量（按单位化弦长计算）；零弦长俯仰回退为 0，非法 token 安全回退。没有显式标记的既有列车保持原版姿态算法。

@@ -1,6 +1,7 @@
 package cn.zbx1425.mtrsteamloco.mixin;
 
 import cn.zbx1425.mtrsteamloco.ClientConfig;
+import cn.zbx1425.mtrsteamloco.compat.FangsuRailTiltCompat;
 import cn.zbx1425.mtrsteamloco.MainClient;
 import cn.zbx1425.mtrsteamloco.render.RailPicker;
 import cn.zbx1425.mtrsteamloco.render.RenderUtil;
@@ -49,7 +50,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(RenderTrains.class)
+// Higher than Fangsu's default-priority RenderTrains redirects; conflicting Fangsu handlers have require=0.
+@Mixin(value = RenderTrains.class, priority = 1500)
 public class RenderTrainsMixin implements IGui{
     @Inject(at = @At("HEAD"),
             method = "render(Lmtr/entity/EntitySeat;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V")
@@ -174,6 +176,15 @@ public class RenderTrainsMixin implements IGui{
         instance.translate(x - cameraPos.x(), y - cameraPos.y(), z - cameraPos.z());
     }
 
+    private static void hante$drawRailQuad(PoseStack matrices, VertexConsumer vertexConsumer, boolean arrow,
+                                           float[] v, Direction facing, int color, int light) {
+        if (FangsuRailTiltCompat.drawTiltedQuad(matrices, vertexConsumer, arrow, v, facing, color, light)) return;
+        IDrawing.drawTexture(matrices, vertexConsumer,
+                v[0], v[1], v[2], v[3], v[4], v[5],
+                v[6], v[7], v[8], v[9], v[10], v[11],
+                v[12], v[13], v[14], v[15], facing, color, light);
+    }
+
     @Redirect(method = "lambda$renderRailStandard$16", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 0))
     private static void renderRailStandardDrawTextureLambda16A(
             PoseStack matrices, VertexConsumer vertexConsumer,
@@ -181,14 +192,12 @@ public class RenderTrainsMixin implements IGui{
             double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
     ) {
         if (!ClientConfig.precisionFix) {
-            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            hante$drawRailQuad(matrices, vertexConsumer, false,
+                    new float[] { x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2 }, facing, color, light);
             return;
         }
         var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-
-        IDrawing.drawTexture(
-                matrices,
-                vertexConsumer,
+        hante$drawRailQuad(matrices, vertexConsumer, false, new float[] {
                 (float) (x1 - cameraPos.x()),
                 (float) (y1 + yOffset - cameraPos.y()),
                 (float) (z1 - cameraPos.z()),
@@ -201,14 +210,8 @@ public class RenderTrainsMixin implements IGui{
                 (float) (x4 - cameraPos.x()),
                 (float) (y2 + yOffset + 0.003125F - cameraPos.y()),
                 (float) (z4 - cameraPos.z()),
-                u1,
-                v1,
-                u2,
-                v2,
-                facing,
-                color,
-                light
-        );
+                u1, v1, u2, v2
+        }, facing, color, light);
     }
 
     @Redirect(method = "lambda$renderRailStandard$16", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 1))
@@ -218,14 +221,12 @@ public class RenderTrainsMixin implements IGui{
             double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
     ) {
         if (!ClientConfig.precisionFix) {
-            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            hante$drawRailQuad(matrices, vertexConsumer, false,
+                    new float[] { x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2 }, facing, color, light);
             return;
         }
         var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-
-        IDrawing.drawTexture(
-                matrices,
-                vertexConsumer,
+        hante$drawRailQuad(matrices, vertexConsumer, false, new float[] {
                 (float) (x2 - cameraPos.x()),
                 (float) (y1 + yOffset + 0.003125F - cameraPos.y()),
                 (float) (z2 - cameraPos.z()),
@@ -238,14 +239,8 @@ public class RenderTrainsMixin implements IGui{
                 (float) (x3 - cameraPos.x()),
                 (float) (y2 + yOffset - cameraPos.y()),
                 (float) (z3 - cameraPos.z()),
-                u1,
-                v1,
-                u2,
-                v2,
-                facing,
-                color,
-                light
-        );
+                u1, v1, u2, v2
+        }, facing, color, light);
     }
 
     @Redirect(method = "lambda$renderRailStandard$15", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 0))
@@ -255,14 +250,12 @@ public class RenderTrainsMixin implements IGui{
             double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
     ) {
         if (!ClientConfig.precisionFix) {
-            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            hante$drawRailQuad(matrices, vertexConsumer, true,
+                    new float[] { x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2 }, facing, color, light);
             return;
         }
         var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-
-        IDrawing.drawTexture(
-                matrices,
-                vertexConsumer,
+        hante$drawRailQuad(matrices, vertexConsumer, true, new float[] {
                 (float) (x1 - cameraPos.x()),
                 (float) (y1 + yOffset - cameraPos.y()),
                 (float) (z1 - cameraPos.z()),
@@ -275,14 +268,8 @@ public class RenderTrainsMixin implements IGui{
                 (float) (x4 - cameraPos.x()),
                 (float) (y2 + yOffset + 0.003125F - cameraPos.y()),
                 (float) (z4 - cameraPos.z()),
-                u1,
-                v1,
-                u2,
-                v2,
-                facing,
-                color,
-                light
-        );
+                u1, v1, u2, v2
+        }, facing, color, light);
     }
 
     @Redirect(method = "lambda$renderRailStandard$15", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 1))
@@ -292,14 +279,12 @@ public class RenderTrainsMixin implements IGui{
             double x1, double y1, float yOffset, double z1, double x2, double z2, double x3, double y2, double z3, double x4, double z4
     ) {
         if (!ClientConfig.precisionFix) {
-            IDrawing.drawTexture(matrices, vertexConsumer, x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2, facing, color, light);
+            hante$drawRailQuad(matrices, vertexConsumer, true,
+                    new float[] { x1o, y1o, z1o, x2o, y2o, z2o, x3o, y3o, z3o, x4o, y4o, z4o, u1, v1, u2, v2 }, facing, color, light);
             return;
         }
         var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-
-        IDrawing.drawTexture(
-                matrices,
-                vertexConsumer,
+        hante$drawRailQuad(matrices, vertexConsumer, true, new float[] {
                 (float) (x2 - cameraPos.x()),
                 (float) (y1 + yOffset + 0.003125F - cameraPos.y()),
                 (float) (z2 - cameraPos.z()),
@@ -312,14 +297,8 @@ public class RenderTrainsMixin implements IGui{
                 (float) (x3 - cameraPos.x()),
                 (float) (y2 + yOffset - cameraPos.y()),
                 (float) (z3 - cameraPos.z()),
-                u1,
-                v1,
-                u2,
-                v2,
-                facing,
-                color,
-                light
-        );
+                u1, v1, u2, v2
+        }, facing, color, light);
     }
 
     @Redirect(method = "lambda$renderSignalsStandard$18", at = @At(value = "INVOKE", target = "Lmtr/client/IDrawing;drawTexture(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;FFFFFFFFFFFFFFFFLnet/minecraft/core/Direction;II)V", ordinal = 0))

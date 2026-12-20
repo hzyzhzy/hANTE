@@ -8,6 +8,7 @@ hANTE 1.2.0 完整移植 MTR34 的远坐标精度方案：`RenderTrains.render` 
 - 乘坐列车车内观看风挡/贯通口、挡板消失的问题已修复；车外视角继续使用相机相对转换。
 - 脚本列车的 JS 屏幕（`drawCarModel` / `WorldDrawCall`）与车体使用一致的相机相对平移基底，不再出现轻微屏幕偏移。
 - 兼容 YMTR 3.6.7.4 与官方 MTR Forge 3.2.2；多人游戏需客户端与服务端均为 hANTE 1.2.0（协议 10）。
+- 兼容方速（Fangsu）MTR Addon：与 Fangsu 1.4.0 同时安装时不再因标准轨道 `drawTexture` 的 Redirect 冲突而使 MTR 加载崩溃；hANTE 将相机相对顶点转交 Fangsu 的 rolled/tilted rail 渲染，保留其轨道倾斜效果。
 
 ## 可转动转向架（1.2.0）
 
