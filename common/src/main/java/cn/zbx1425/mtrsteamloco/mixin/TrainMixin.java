@@ -406,28 +406,28 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 		return pose;
 	}
 
-	@ModifyVariable(method = "calculateCar", remap = false, name = "x", ordinal = 0,
+	@ModifyVariable(method = "calculateCar", remap = true, name = "x", ordinal = 0,
 			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
 	private double hante$modifyCarX(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
 		return pose == null ? value : pose.car().position().x;
 	}
 
-	@ModifyVariable(method = "calculateCar", remap = false, name = "y", ordinal = 1,
+	@ModifyVariable(method = "calculateCar", remap = true, name = "y", ordinal = 1,
 			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
 	private double hante$modifyCarY(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
 		return pose == null ? value : pose.car().position().y;
 	}
 
-	@ModifyVariable(method = "calculateCar", remap = false, name = "z", ordinal = 2,
+	@ModifyVariable(method = "calculateCar", remap = true, name = "z", ordinal = 2,
 			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
 	private double hante$modifyCarZ(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
 		return pose == null ? value : pose.car().position().z;
 	}
 
-	@ModifyVariable(method = "calculateCar", remap = false, name = "realSpacing", ordinal = 3,
+	@ModifyVariable(method = "calculateCar", remap = true, name = "realSpacing", ordinal = 3,
 			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
 	private double hante$modifyCarRealSpacing(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
@@ -440,14 +440,14 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 				+ (spacing / 2.0 - Math.abs(type.getBogiePosition2()));
 	}
 
-	@ModifyVariable(method = "calculateCar", remap = false, name = "yaw", ordinal = 0,
+	@ModifyVariable(method = "calculateCar", remap = true, name = "yaw", ordinal = 0,
 			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
 	private float hante$modifyCarYaw(float value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
 		return pose == null ? value : pose.car().yaw();
 	}
 
-	@ModifyVariable(method = "calculateCar", remap = false, name = "pitch", ordinal = 1,
+	@ModifyVariable(method = "calculateCar", remap = true, name = "pitch", ordinal = 1,
 			at = @At(value = "INVOKE", target = "Lmtr/data/Train;scanDoors(Lnet/minecraft/world/level/Level;DDDFFDI)Z", ordinal = 0, shift = At.Shift.BEFORE))
 	private float hante$modifyCarPitch(float value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
