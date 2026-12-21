@@ -27,6 +27,7 @@ import cn.zbx1425.mtrsteamloco.data.ConfigResponder;
 import cn.zbx1425.mtrsteamloco.util.CarPosition;
 import cn.zbx1425.mtrsteamloco.util.CustomTrainType;
 import cn.zbx1425.mtrsteamloco.util.PositionRotation;
+import cn.zbx1425.mtrsteamloco.util.NativeBogiePoseProvider;
 import mtr.data.*;
 
 import java.util.List;
@@ -47,7 +48,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.Shadow;
 
 @Mixin(Train.class)
-public abstract class TrainMixin implements TrainExtraSupplier{
+public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseProvider {
 	protected List<Double> distances;
 	protected List<PathData> path;
 
@@ -387,6 +388,26 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 			}
 		}
 		return result;
+	}
+
+	/**
+	 * Pose for a native YMTR generic bogie (JonModelTrainRenderer's MODEL_BOGIE).
+	 * Unlike hante$computeCarPose this is available even for built-in trains without ante:bp
+	 * tokens: it only feeds the visual steering of the separate bogie mesh and never changes
+	 * the stock train's car body or door pose. The native renderer's signed local Z offset maps
+	 * to the MTR34 bogie-position convention with a negated sign.
+	 */
+	@Override
+	public PositionRotation hante$getNativeBogiePose(int carIndex, double bogiePosition) {
+		if (carIndex < 0 || carIndex >= trainCars || path == null || path.isEmpty() || distances == null) return null;
+		final double totalVehicleLength = trainCars * (double) spacing;
+		final double carRailProgress = (railProgress - (reversed ? totalVehicleLength : 0))
+				+ ((reversed ? 1 : -1) * carIndex * spacing);
+		try {
+			return hante$getBogiePose(carRailProgress, spacing / 2.0, bogiePosition);
+		} catch (Throwable t) {
+			return null;
+		}
 	}
 
 	private CarPosition hante$poseForModifier(int index, Vec3[] positions) {
