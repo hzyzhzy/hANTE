@@ -9,7 +9,7 @@ hANTE 1.2.0 移植了 MTR34 的**转向架旋转**：列车车体的位置、偏
 
 > 注意：`ante:bp` 只决定“车体与转向架连线”的姿态，不会自动识别 BBModel/OBJ 里名为 `bogie` 的骨骼并让它旋转。可见转向架子模型的动画见[后半部分](#让模型里可见的转向架转动)。
 
-> **MTR/YMTR 自带列车（如 SP1900）的独立转向架已额外改进**：YMTR/MTR34 原版的 `JonModelTrainRenderer.renderCar` 会用固定局部偏移把通用 `MODEL_BOGIE` 网格和车体一起刚体绘制，所以首尾独立转向架不会相对车体偏转。hANTE 1.2.0 重定向了原生 `MODEL_BOGIE.render` 的调用，直接读取该实际转向架偏移处的轨面切向，只把转向架网格绕自己的中心按相对 `yaw/pitch` 旋转；普通非 Jacobs 车型每节车的两个独立转向架都会转向，Jacobs 车型在 `renderCar` 中的最外端转向架会转向。此增强不需要资源包改脚本，也不需要该车型写 `ante:bp`，并且不改变车体、车门及原版姿态。若自带/自定义模型把转向架烘焙在车体网格里，仍需按下文拆分后用 `getBogies` 绘制。
+> **MTR/YMTR 自带列车（如 SP1900）的独立转向架已额外改进**：YMTR/MTR34 原版只是用固定局部偏移把通用 `MODEL_BOGIE` 网格画在原始车体姿态下，所以过急弯/掉头时车体转了、外端转向架仍朝一个方向平移。hANTE 1.2.0 现在自动用原生 `TrainProperties.bogiePosition/isJacobsBogie` 的中心参与车体弦姿态（普通车每车 ±b；Jacobs 首车 [-b,+spacing/2]、中间车 ±spacing/2、尾车 [-spacing/2,+b]），再把 `renderCar` 中普通车每车两个/Jacobs 最外端转向架、以及 `renderConnection` 中 Jacobs 所有内部共享转向架，绕各自原生连接枢轴按该处轨面切向旋转相对 `yaw/pitch`。因此转向架沿钢轨平滑转向且不会脱离车体；无需写 `ante:bp`，显式 `ante:bp` 仍优先，车体网格、车门仍按弦姿态正常渲染。仅驱动原生独立 `MODEL_BOGIE`，烘焙或自定义 JS/OBJ 的转向架仍需按下文拆分后用 `getBogies`。
 
 ## 1. 在列车型号中开启转向架姿态（无脚本）
 

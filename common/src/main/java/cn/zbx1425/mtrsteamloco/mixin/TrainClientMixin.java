@@ -31,6 +31,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import cn.zbx1425.mtrsteamloco.data.VehicleRidingClientExtraSupplier;
+import cn.zbx1425.mtrsteamloco.util.NativeBogieRenderContext;
 import mtr.render.RenderDrivingOverlay;
 
 import java.util.List;
@@ -65,6 +66,18 @@ public abstract class TrainClientMixin extends Train implements IGui{
                                TrainClient.AnnouncementCallback announcementCallback,
                                TrainClient.AnnouncementCallback lightRailAnnouncementCallback, CallbackInfo ci) {
         cn.zbx1425.mtrsteamloco.data.TrainSway.tick((Train) (Object) this, ticksElapsed);
+    }
+
+    @Inject(method = "simulateCar", at = @At("HEAD"), remap = false)
+    private void hante$recordCurrentCarForNativeBogie(Level world, int ridingCar, float ticksElapsed,
+                                                      double carX, double carY, double carZ, float carYaw, float carPitch,
+                                                      double prevCarX, double prevCarY, double prevCarZ,
+                                                      float prevCarYaw, float prevCarPitch,
+                                                      boolean doorLeftOpen, boolean doorRightOpen, double realSpacing,
+                                                      CallbackInfo ci) {
+        // renderConnection is called synchronously from here, but its signature has no car
+        // index. Record it so shared Jacobs bogies can sample the right coupling.
+        NativeBogieRenderContext.setCurrentCar(ridingCar);
     }
 
     @Inject(method = "<init>", at = @At("TAIL"), remap = false)

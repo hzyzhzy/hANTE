@@ -18,7 +18,7 @@
     7. 兼容方速（Fangsu）MTR Addon 1.4.0：提升 `RenderTrainsMixin` 的 Mixin 优先级，避免双方对 MTR 标准轨道 `IDrawing.drawTexture` 的 `@Redirect` 冲突导致启动时 MTR 加载失败；原生轨道绘制时把相机相对顶点转交 Fangsu 的 `RailTiltRenderHelper`，保留方速的轨道倾斜渲染。
     8. 修复 Fabric 端转向架 Mixin 映射：`TrainMixin` 的 6 个 `calculateCar` `@ModifyVariable` 改为 `remap=true`，让 Fabric refmap 将 `scanDoors` 调用目标与参数类型映射到 intermediary（`class_1937`/`class_243`），不再出现 `hante$modifyCarX failed injection check (0/1), Scanned 0 target(s)` 导致 `mtr.data.Train` 加载失败；Forge 端重新构建并回归通过。
     9. 修复最前/最后转向架被固定在列车端部：转向架切向采样范围由“整列车占据区间”改为“整条可用轨道路径”，以转向架自身进度为中心对称采样并直接取该处轨面作为位置；首尾车的最外端转向架（包括 `ante:bp` 略超出车体半长的过伸布置）不再被夹到列车端点，可随自身轨道位置在弯道/道岔上正常偏转。
-    10. 改进 MTR/YMTR 自带列车的可见转向架：新增 `NativeBogiePoseProvider`，在 `JonModelTrainRenderer.renderCar` 中重定向原生 `MODEL_BOGIE.render` 的 4 处调用，按每个独立转向架真实的轨面进度计算相对车体的偏航/俯仰，并绕转向架自身中心旋转该网格。内置 SP1900 等使用通用 `MODEL_BOGIE` 的车型，其最外端独立转向架不再固定在车体上；车体姿态、门和未配置车型的原版行为不变。
+    10. 让 MTR/YMTR 自带列车的可见转向架随轨道平滑转向：通过 `NativeBogieProperties` 读取原生 `TrainProperties.bogiePosition/isJacobsBogie`，内置列车默认车体姿态改用与通用 `MODEL_BOGIE` 相同的转向架中心（普通车型每车 ±b；Jacobs 首车 [-b,+spacing/2]、中间车 ±spacing/2、尾车 [-spacing/2,+b]），弦中点/偏航/俯仰/有效间距均据此计算，使枢轴始终连在车体上并沿轨面运动；`JonModelTrainRendererMixin` 重定向 `renderCar` 四处与 `renderConnection` 共享 Jacobs 转向架绘制，绕原生连接枢轴按该处轨面切向施加相对旋转（不把转向架移出车体）。`TrainClientMixin.simulateCar` 记录当前车厢索引供连接处采样。无需车型写 `ante:bp`，显式参数优先；仅作用于原生独立 `MODEL_BOGIE`。
 2. 转向架旋转（移植自 MTR34）：
     1. `base_train_type` / `base_type` 支持 `ante:bp1=`、`ante:bp2=` 标记；车体位置、偏航、俯仰与有效车厢间距由两个转向架的轨道切向采样点决定。
     2. 修正不对称转向架的车体中点回退量（按单位化弦长计算）；零弦长俯仰回退为 0，非法 token 安全回退。没有显式标记的既有列车保持原版姿态算法。

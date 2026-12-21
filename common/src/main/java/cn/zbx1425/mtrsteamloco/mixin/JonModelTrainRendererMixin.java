@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.vertex.PoseStack;
 import cn.zbx1425.mtrsteamloco.data.TrainExtraSupplier;
 import cn.zbx1425.mtrsteamloco.util.NativeBogiePoseProvider;
+import cn.zbx1425.mtrsteamloco.util.NativeBogieRenderContext;
 import cn.zbx1425.mtrsteamloco.util.PositionRotation;
 import mtr.data.TrainClient;
 import mtr.model.ModelBogie;
@@ -37,6 +38,12 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
     @org.spongepowered.asm.mixin.Unique private boolean hante$nativeHasPitch;
     @org.spongepowered.asm.mixin.Unique private double hante$nativeX, hante$nativeY, hante$nativeZ;
     @org.spongepowered.asm.mixin.Unique private static final java.util.concurrent.atomic.AtomicInteger hante$debugNativeBogieCount = new java.util.concurrent.atomic.AtomicInteger();
+    @org.spongepowered.asm.mixin.Unique private float hante$connYaw;
+    @org.spongepowered.asm.mixin.Unique private float hante$connAppliedPitch;
+    @org.spongepowered.asm.mixin.Unique private double hante$connX, hante$connY, hante$connZ;
+    @org.spongepowered.asm.mixin.Unique private static final java.util.concurrent.atomic.AtomicInteger hante$debugSharedBogieCount = new java.util.concurrent.atomic.AtomicInteger();
+    @org.spongepowered.asm.mixin.Unique private static float hante$debugNativeMax;
+    @org.spongepowered.asm.mixin.Unique private static float hante$debugSharedMax;
 
     @Inject(method = "renderCar", at = @At("HEAD"), remap = false, cancellable = true)
     public void renderCar(int carIndex, double x, double y, double z, float yaw, float pitch, boolean doorLeftOpen, boolean doorRightOpen, CallbackInfo ci) {
@@ -193,6 +200,13 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
     @Inject(method = "renderConnection", at = @At("HEAD"), cancellable = true)
     public void renderConnection(Vec3 prevPos1, Vec3 prevPos2, Vec3 prevPos3, Vec3 prevPos4, Vec3 thisPos1, Vec3 thisPos2, Vec3 thisPos3, Vec3 thisPos4, double x, double y, double z, float yaw, float pitch, CallbackInfo ci) {
         hante$connectionInRidingSpace.set(train != null && train.getViewOffset() != null);
+        hante$connYaw = yaw;
+        hante$connX = x;
+        hante$connY = y;
+        hante$connZ = z;
+        final boolean hasPitch = train != null && (pitch < 0.0f
+                ? train.transportMode.hasPitchAscending : train.transportMode.hasPitchDescending);
+        hante$connAppliedPitch = hasPitch ? pitch : 0.0f;
         if (RenderUtil.shouldSkipRenderTrain(train)) ci.cancel();
     }
 
@@ -237,20 +251,22 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
     private void hante$renderSteeredNativeBogie(ModelBogie model, PoseStack poseStack, MultiBufferSource vertexConsumers, int light, int zOffset) {
         if (train instanceof NativeBogiePoseProvider) {
             final NativeBogiePoseProvider provider = (NativeBogiePoseProvider) train;
-            // Native MODEL_BOGIE z offset is in model pixels along local +Z. Its sign maps to
-            // MTR34's bogiePosition convention with the opposite sign (positive offset = front).
-            final double bogiePosition = -zOffset / 16.0;
+            // Native MODEL_BOGIE z offset is in model pixels along local +Z. After the native
+            // RY(pi+yaw)*RX(pi+pitch) frame this maps directly (same sign) to MTR34's car-local
+            // bogiePosition convention used by hante$getNativeBogiePose.
+            final double bogiePosition = zOffset / 16.0;
             final PositionRotation bogie = provider.hante$getNativeBogiePose(hante$nativeCarIndex, bogiePosition);
             if (bogie != null) {
                 final float appliedPitch = hante$nativeHasPitch ? hante$nativePitch : 0.0f;
                 final float rawYaw = bogie.yaw() - hante$nativeYaw;
                 final float deltaYaw = (float) Math.atan2(Math.sin(rawYaw), Math.cos(rawYaw));
                 final float deltaPitch = bogie.pitch() - appliedPitch;
-                if (Boolean.getBoolean("hante.debugNativeBogie")
-                        && (Math.abs(deltaYaw) > 0.005f || Math.abs(deltaPitch) > 0.005f)
-                        && hante$debugNativeBogieCount.getAndIncrement() < 24) {
+                final float debugMagnitude = Math.max(Math.abs(deltaYaw), Math.abs(deltaPitch));
+                if (Boolean.getBoolean("hante.debugNativeBogie") && debugMagnitude > hante$debugNativeMax + 0.02f) {
+                    hante$debugNativeMax = debugMagnitude;
                     cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
-                            "[hANTE][nativeBogie] car=%d zPx=%d bp=%.3f carYaw=%.3f carPitch=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f dYaw=%.4f dPitch=%.4f bogieOffset=(%.3f,%.3f,%.3f)",
+                            "[hANTE][nativeBogie] maxDelta=%.4f car=%d zPx=%d bp=%.3f carYaw=%.3f carPitch=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f dYaw=%.4f dPitch=%.4f bogieOffset=(%.3f,%.3f,%.3f)",
+                            debugMagnitude,
                             hante$nativeCarIndex, zOffset, bogiePosition, hante$nativeYaw, hante$nativePitch, appliedPitch,
                             bogie.yaw(), bogie.pitch(), deltaYaw, deltaPitch,
                             bogie.position().x - hante$nativeX, bogie.position().y - hante$nativeY, bogie.position().z - hante$nativeZ));
@@ -265,10 +281,53 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
                     delta.mul(new org.joml.Quaternionf().rotationX(phi + deltaPitch));
                     // MODEL_BOGIE pivots at (0, 0, zOffset pixels) = (0, 0, zOffset / 16 blocks).
                     final float pivotZ = zOffset / 16.0f;
+                    // Keep the native car-attached pivot (0, 0, pivotZ). The car pose for built-in
+                    // trains is now the chord through these same native bogie centres, so the
+                    // pivot is already on the rail; rotating here steers it without detaching it.
                     poseStack.pushPose();
                     poseStack.translate(0.0, 0.0, pivotZ);
                     poseStack.mulPose(delta);
                     poseStack.translate(0.0, 0.0, -pivotZ);
+                    model.render(poseStack, vertexConsumers, light, zOffset);
+                    poseStack.popPose();
+                    return;
+                }
+            }
+        }
+        model.render(poseStack, vertexConsumers, light, zOffset);
+    }
+
+    /**
+     * Shared Jacobs bogies are rendered by renderConnection under a separate connection frame
+     * (offset 0). The current car index is recorded by TrainClientMixin.simulateCar; the joint
+     * lies at the current car's front extreme. Rotate this generic mesh to the rail tangent at
+     * that joint, around the connection frame origin where MODEL_BOGIE is drawn.
+     */
+    @Redirect(method = "renderConnection", at = @At(value = "INVOKE", target = "Lmtr/model/ModelBogie;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"), remap = true)
+    private void hante$steerSharedJacobsBogie(ModelBogie model, PoseStack poseStack, MultiBufferSource vertexConsumers, int light, int zOffset) {
+        if (train instanceof NativeBogiePoseProvider) {
+            final NativeBogiePoseProvider provider = (NativeBogiePoseProvider) train;
+            final int currentCar = NativeBogieRenderContext.getCurrentCar();
+            final PositionRotation bogie = provider.hante$getNativeSharedBogiePose(currentCar);
+            if (bogie != null) {
+                final float rawYaw = bogie.yaw() - hante$connYaw;
+                final float deltaYaw = (float) Math.atan2(Math.sin(rawYaw), Math.cos(rawYaw));
+                final float deltaPitch = bogie.pitch() - hante$connAppliedPitch;
+                final float debugMagnitude = Math.max(Math.abs(deltaYaw), Math.abs(deltaPitch));
+                if (Boolean.getBoolean("hante.debugNativeBogie") && debugMagnitude > hante$debugSharedMax + 0.02f) {
+                    hante$debugSharedMax = debugMagnitude;
+                    cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
+                            "[hANTE][nativeSharedBogie] maxDelta=%.4f boundaryCar=%d connYaw=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f dYaw=%.4f dPitch=%.4f",
+                            debugMagnitude,
+                            currentCar, hante$connYaw, hante$connAppliedPitch, bogie.yaw(), bogie.pitch(), deltaYaw, deltaPitch));
+                }
+                if (Math.abs(deltaYaw) > 1.0E-4f || Math.abs(deltaPitch) > 1.0E-4f) {
+                    final float phi = (float) Math.PI + hante$connAppliedPitch;
+                    final org.joml.Quaternionf delta = new org.joml.Quaternionf().rotationX(-phi);
+                    delta.mul(new org.joml.Quaternionf().rotationY(deltaYaw));
+                    delta.mul(new org.joml.Quaternionf().rotationX(phi + deltaPitch));
+                    poseStack.pushPose();
+                    poseStack.mulPose(delta);
                     model.render(poseStack, vertexConsumers, light, zOffset);
                     poseStack.popPose();
                     return;

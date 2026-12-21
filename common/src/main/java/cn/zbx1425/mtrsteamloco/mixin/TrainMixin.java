@@ -295,6 +295,44 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 		return result;
 	}
 
+	/**
+	 * Built-in YMTR/MTR trains rendered by JonModelTrainRenderer draw generic MODEL_BOGIE meshes
+	 * at TrainProperties.bogiePosition (pixels = blocks * 16). Treat those native bogie centres
+	 * as the car's two virtual bogies so the body pose is the chord through the same points the
+	 * visible meshes occupy. Ordinary trains have bogies at +/-b on every car. Jacobs trains
+	 * share bogies at the joints: car 0 has its outer bogie and the first joint, middle cars have
+	 * the two joints, and the last car has the last joint and its outer bogie. Positions are in
+	 * MTR34's car-local convention (negative = front/higher progress, positive = rear).
+	 */
+	private boolean hante$hasNativeAutoBogies() {
+		if (!((Object) this instanceof TrainClient)) return false;
+		final float nativePosition = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.getBogiePosition(this);
+		if (nativePosition == 0.0f) return false;
+		return !cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.isJacobsBogie(this, nativePosition) || trainCars >= 2;
+	}
+
+	private double[] hante$getCarBogiePositions(int car) {
+		final CustomTrainType type = hante$getTrainType();
+		if (type.hasExplicitBogieConfig()) {
+			return new double[] { type.getBogiePosition1(), type.getBogiePosition2() };
+		}
+		final double halfLength = spacing / 2.0;
+		if (((Object) this instanceof TrainClient)) {
+			final float nativePosition = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.getBogiePosition(this);
+			final int nativePixels = (int) (nativePosition * 16.0f);
+			final boolean jacobs = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.isJacobsBogie(this, nativePosition);
+			if (nativePixels != 0 && (!jacobs || trainCars >= 2)) {
+				// Native renderer truncates the block position to whole model pixels.
+				final double b = Math.abs(nativePixels) / 16.0;
+				if (!jacobs) return new double[] { -b, b };
+				if (car == 0) return new double[] { -b, halfLength };
+				if (car == trainCars - 1) return new double[] { -halfLength, b };
+				return new double[] { -halfLength, halfLength };
+			}
+		}
+		return new double[] { -halfLength, halfLength };
+	}
+
 	private PositionRotation hante$getBogiePose(double carRailProgress, double halfLength,
 			double bogiePosition) {
 		final double bogieProgress = carRailProgress + (reversed ? 1 : -1) * (halfLength + bogiePosition);
@@ -344,12 +382,11 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 		final double carRailProgress = (railProgress - (reversed ? totalVehicleLength : 0))
 				+ ((reversed ? 1 : -1) * car * spacing);
 		final double halfLength = spacing / 2.0;
-		// Without explicit ante:bp tokens, MTR34's default bogies sit at the two ends of the
-		// car, i.e. +/- spacing/2 using the train's ACTUAL car spacing. TrainType.getSpacing()
-		// parses the base-type name and can disagree with custom/short trains, which would put
-		// the script-visible default bogies outside the car (or at the buffer stop at a terminal).
-		final double bogiePosition1 = type.hasExplicitBogieConfig() ? type.getBogiePosition1() : -halfLength;
-		final double bogiePosition2 = type.hasExplicitBogieConfig() ? type.getBogiePosition2() : halfLength;
+		// Explicit ante:bp wins; otherwise native trains use the same centres as their visible
+		// generic MODEL_BOGIE meshes, and plain/script trains keep the historical defaults.
+		final double[] positions = hante$getCarBogiePositions(car);
+		final double bogiePosition1 = positions[0];
+		final double bogiePosition2 = positions[1];
 		final PositionRotation bogie1 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition1);
 		final PositionRotation bogie2 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition2);
 		if (bogie1 == null || bogie2 == null) return null;
@@ -364,6 +401,13 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 		}
 		final float yaw = (float) Mth.atan2(chord.x, chord.z);
 		final float pitch = chordLength > 1.0E-9 ? (float) asin(chord.y / chordLength) : 0.0f;
+		if (Boolean.getBoolean("hante.debugNativeBogie") && hante$debugComputedPoseCount.getAndIncrement() < 12) {
+			cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
+					"[hANTE][nativeComputed] car=%d bp=[%.3f,%.3f] center=(%.3f,%.3f,%.3f) yaw=%.4f pitch=%.4f b1=(%.3f,%.3f,%.3f)yaw%.3f b2=(%.3f,%.3f,%.3f)yaw%.3f",
+					car, bogiePosition1, bogiePosition2, center.x, center.y, center.z, yaw, pitch,
+					bogie1.position().x, bogie1.position().y, bogie1.position().z, bogie1.yaw(),
+					bogie2.position().x, bogie2.position().y, bogie2.position().z, bogie2.yaw()));
+		}
 		return new CarPosition(new PositionRotation(center, yaw, pitch), java.util.Arrays.asList(bogie1, bogie2));
 	}
 
@@ -400,6 +444,15 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 	@Override
 	public PositionRotation hante$getNativeBogiePose(int carIndex, double bogiePosition) {
 		if (carIndex < 0 || carIndex >= trainCars || path == null || path.isEmpty() || distances == null) return null;
+		if (Boolean.getBoolean("hante.debugNativeBogie") && hante$debugNativePoseCount.getAndIncrement() < 4) {
+			final float rawPos = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.getBogiePosition(this);
+			final double[] eff = hante$getCarBogiePositions(carIndex);
+			cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
+					"[hANTE][nativeAuto] class=%s auto=%s rawPos=%.4f jacobs=%s spacing=%d cars=%d car=%d eff=[%.3f,%.3f] requestedBp=%.3f reversed=%s railProgress=%.3f",
+					this.getClass().getName(), hante$hasNativeAutoBogies(), rawPos,
+					cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.isJacobsBogie(this, rawPos),
+					spacing, trainCars, carIndex, eff[0], eff[1], bogiePosition, reversed, railProgress));
+		}
 		final double totalVehicleLength = trainCars * (double) spacing;
 		final double carRailProgress = (railProgress - (reversed ? totalVehicleLength : 0))
 				+ ((reversed ? 1 : -1) * carIndex * spacing);
@@ -410,8 +463,20 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 		}
 	}
 
+	@org.spongepowered.asm.mixin.Unique private static final java.util.concurrent.atomic.AtomicInteger hante$debugNativePoseCount = new java.util.concurrent.atomic.AtomicInteger();
+	@org.spongepowered.asm.mixin.Unique private static final java.util.concurrent.atomic.AtomicInteger hante$debugComputedPoseCount = new java.util.concurrent.atomic.AtomicInteger();
+
+	@Override
+	public PositionRotation hante$getNativeSharedBogiePose(int currentCar) {
+		// The coupling between car currentCar-1 and currentCar is the current car's front(-)
+		// extreme. Both adjacent cars meet there; sampling from the current car keeps the same
+		// convention for normal and reversed consists.
+		if (currentCar <= 0 || currentCar >= trainCars) return null;
+		return hante$getNativeBogiePose(currentCar, -spacing / 2.0);
+	}
+
 	private CarPosition hante$poseForModifier(int index, Vec3[] positions) {
-		if (!hante$getTrainType().hasExplicitBogieConfig()) return null;
+		if (!hante$getTrainType().hasExplicitBogieConfig() && !hante$hasNativeAutoBogies()) return null;
 		if (hante$lastPose != null && hante$lastPoseIndex == index && hante$lastPosePositions == positions
 				&& hante$lastPoseProgress == railProgress && hante$lastPoseReversed == reversed) {
 			return hante$lastPose;
@@ -464,12 +529,12 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 	private double hante$modifyCarRealSpacing(double value, Level world, Vec3[] positions, int index, int dwellTicks) {
 		final CarPosition pose = hante$poseForModifier(index, positions);
 		if (pose == null) return value;
-		final CustomTrainType type = hante$getTrainType();
+		final double[] bogiePositions = hante$getCarBogiePositions(index);
 		final Vec3 b1 = pose.bogies().get(0).position();
 		final Vec3 b2 = pose.bogies().get(1).position();
 		return b1.distanceTo(b2)
-				+ (spacing / 2.0 - Math.abs(type.getBogiePosition1()))
-				+ (spacing / 2.0 - Math.abs(type.getBogiePosition2()));
+				+ (spacing / 2.0 - Math.abs(bogiePositions[0]))
+				+ (spacing / 2.0 - Math.abs(bogiePositions[1]));
 	}
 
 	@ModifyVariable(method = "calculateCar", remap = true, name = "yaw", ordinal = 0,
