@@ -165,11 +165,10 @@ function render(ctx, state, train) {
     if (bogies == null || bogies.size() < 2) continue;
     for (let i = 0; i < bogies.size(); i++) {
       const b = bogies.get(i);
-      const p = b.position();          // 相对车体原点的偏移（米）
       mat.pushPose();
-      mat.translate(p.x(), p.y(), p.z());
-      mat.rotateY(b.yaw());             // 相对车体的偏航差
-      mat.rotateX(b.pitch());           // 相对车体的俯仰差
+      mat.translate(b.getX(), b.getY(), b.getZ()); // 相对车体原点的偏移（米）
+      mat.rotateY(-b.getYaw());         // Rhino 绘制原始 OBJ 时注意方向取负
+      mat.rotateX(b.getPitch());        // 相对车体的俯仰差
       ctx.drawCarModel(i == 0 ? bogieModels.bogie1 : bogieModels.bogie2, car, mat);
       mat.popPose();
     }

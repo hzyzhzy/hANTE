@@ -1,6 +1,7 @@
 package cn.zbx1425.mtrsteamloco.mixin;
 
 import cn.zbx1425.mtrsteamloco.Main;
+import cn.zbx1425.mtrsteamloco.ClientConfig;
 import mtr.block.BlockPSDAPGBase;
 import mtr.block.BlockPlatform;
 import net.minecraft.core.BlockPos;
@@ -305,6 +306,7 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 	 * MTR34's car-local convention (negative = front/higher progress, positive = rear).
 	 */
 	private boolean hante$hasNativeAutoBogies() {
+		if (!ClientConfig.enableBogieRotation) return false;
 		if (!((Object) this instanceof TrainClient)) return false;
 		final float nativePosition = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.getBogiePosition(this);
 		if (nativePosition == 0.0f) return false;
@@ -443,6 +445,7 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 	 */
 	@Override
 	public PositionRotation hante$getNativeBogiePose(int carIndex, double bogiePosition) {
+		if (!ClientConfig.enableBogieRotation) return null;
 		if (carIndex < 0 || carIndex >= trainCars || path == null || path.isEmpty() || distances == null) return null;
 		if (Boolean.getBoolean("hante.debugNativeBogie") && hante$debugNativePoseCount.getAndIncrement() < 4) {
 			final float rawPos = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.getBogiePosition(this);
@@ -476,6 +479,7 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 	}
 
 	private CarPosition hante$poseForModifier(int index, Vec3[] positions) {
+		if (!ClientConfig.enableBogieRotation) return null;
 		if (!hante$getTrainType().hasExplicitBogieConfig() && !hante$hasNativeAutoBogies()) return null;
 		if (hante$lastPose != null && hante$lastPoseIndex == index && hante$lastPosePositions == positions
 				&& hante$lastPoseProgress == railProgress && hante$lastPoseReversed == reversed) {

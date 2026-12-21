@@ -7,6 +7,8 @@
   - [OBJ 模型格式](objschem.md)
   - [将 OBJ 模型用于列车](trainmodel.md)
   - [可转动转向架与资源包配置](bogie-rotation.md)
+  - [追加包转向架适配指南（详细版）](bogie-pack-guide-detailed.md)
+  - [追加包转向架适配指南（通俗版）](bogie-pack-guide-simple.md)
   - [装饰物件](eyecandy.md)
   - [直线节点](direct-node.md)
   - [自定义轨道模型](railmodel.md)

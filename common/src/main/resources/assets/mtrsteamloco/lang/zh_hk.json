@@ -161,6 +161,9 @@
     "gui.mtrsteamloco.config.client.boarding_sway_amplitude": "上下車搖晃幅度",
     "gui.mtrsteamloco.config.client.boarding_sway_amplitude.tooltip": "上下車一次性輕搖的獨立幅度（預設 30%，最高 200%）；不受基礎搖晃幅度影響，但該類型搖晃關閉時不會觸發。",
     "gui.mtrsteamloco.config.client.category.view": "視角",
+    "gui.mtrsteamloco.config.client.bogie_section": "轉向架",
+    "gui.mtrsteamloco.config.client.bogie_rotation": "轉向架旋轉支援",
+    "gui.mtrsteamloco.config.client.bogie_rotation.tooltip": "讓內建列車的獨立轉向架隨軌道轉向，並為指令碼提供 getBogies() 相對姿態。關閉後恢復原版姿態與轉向架繪製；預設開啟。",
     "gui.mtrsteamloco.config.client.category.experimental.memory": "記憶體優化",
     "gui.mtrsteamloco.config.client.category.experimental.distance": "距離現象修復"
 }

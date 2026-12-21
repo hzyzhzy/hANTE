@@ -12,12 +12,13 @@ hANTE 1.2.0 完整移植 MTR34 的远坐标精度方案：`RenderTrains.render` 
 - Fabric 兼容：转向架 `TrainMixin` 的 `@ModifyVariable` 已正确重映射到 Fabric/Intermediary 运行时，Fabric 1.20.1 + MTR Fabric + Fangsu Fabric 环境可正常进入世界并启用相机相对管线。
 - 首尾转向架端点修复：每个转向架以自身轨面进度为中心在可用轨道路径上取样，最前/最后转向架不再被列车端部边界夹死；支持略超出车体半长的 `ante:bp` 过伸转向架（仍以实际轨道路径首尾为限）。
 - 自带列车可见转向架增强：内置列车的车体姿态默认以原生通用 `MODEL_BOGIE` 的实际转向架中心为弦端点（普通车 ±b，Jacobs 区分首/中/尾车共享关节），并把 `renderCar` 的外端转向架与 `renderConnection` 的 Jacobs 共享转向架绕原生连接枢轴按轨面切向旋转；因此急弯、掉头、道岔上转向架沿轨道平滑转动且始终连接车体，不会脱离。无需 `ante:bp`，只作用于原生独立 `MODEL_BOGIE`；烘焙或自定义 JS/OBJ 转向架仍需拆分并用 `getBogies`。
+- 实验性开关：**配置 → 实验性 → 转向架 → 转向架旋转支持**（`enableBogieRotation`，默认开启）。关闭后原生列车与显式 `ante:bp` 恢复原版姿态，脚本 `getBogies()` 返回空；适配脚本可画固定刚性转向架作为回退。
 
 ## 可转动转向架（1.2.0）
 
 移植 MTR34 的转向架旋转：资源包只需在车型的 `base_train_type`（纯 JS 车为 `base_type`）后追加 `ante:bp1=`、`ante:bp2=`，车体就会按前后两个虚拟转向架在轨道上的位置和切线方向行驶，弯道自动内收，有效车厢间距与车门/乘客位置同步更新。没有显式标记的既有列车保持原版姿态不变。脚本可通过 `train.getBogies(carIndex)` 取得两个转向架的相对位置/偏航/俯仰，用来绘制真正会转动的独立转向架子模型。
 
-配置格式、规范基础类型对照、短车注意事项、验证步骤与 JavaScript 绘制示例见 **[可转动转向架与资源包配置](bogie-rotation.md)**。
+配置格式、规范基础类型对照、短车注意事项、验证步骤与 JavaScript 绘制示例见 **[可转动转向架与资源包配置](bogie-rotation.md)**；面向追加包作者的完整步骤见 **[追加包转向架适配指南（详细版）](bogie-pack-guide-detailed.md)**，非编程读者可看 **[通俗版](bogie-pack-guide-simple.md)**。
 
 ## 装饰物件独立页签与三维图标（1.2.0）
 

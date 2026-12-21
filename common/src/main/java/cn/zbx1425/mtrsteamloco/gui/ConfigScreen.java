@@ -49,6 +49,19 @@ public final class ConfigScreen {
         );
 
         experimental.addEntry(entryBuilder.startTextDescription(
+                Text.translatable("gui.mtrsteamloco.config.client.bogie_section")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+        ).build());
+        experimental.addEntry(entryBuilder
+                .startBooleanToggle(
+                        Text.translatable("gui.mtrsteamloco.config.client.bogie_rotation"),
+                        ClientConfig.enableBogieRotation
+                ).setTooltip(
+                        Text.translatable("gui.mtrsteamloco.config.client.bogie_rotation.tooltip")
+                ).setSaveConsumer(checked -> ClientConfig.enableBogieRotation = checked)
+                .setDefaultValue(true).build()
+        );
+        experimental.addEntry(entryBuilder.startTextDescription(
                 Text.translatable("gui.mtrsteamloco.config.client.category.experimental.memory")
                         .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
         ).build());

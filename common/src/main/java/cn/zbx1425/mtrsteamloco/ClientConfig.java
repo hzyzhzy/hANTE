@@ -34,6 +34,7 @@ public class ClientConfig {
     public static boolean experimentalLazyTrainModels = false;
     public static boolean experimentalLazyEyeCandyModels = false;
     public static boolean experimentalLazyRailModels = false;
+    public static boolean enableBogieRotation = true;
     public static boolean translucentSort = true;
 
     public static boolean enableScriptDebugOverlay = false;
@@ -108,6 +109,7 @@ public class ClientConfig {
             experimentalLazyTrainModels = getOrDefault(configObject, "experimentalLazyTrainModels", JsonElement::getAsBoolean, false);
             experimentalLazyEyeCandyModels = getOrDefault(configObject, "experimentalLazyEyeCandyModels", JsonElement::getAsBoolean, false);
             experimentalLazyRailModels = getOrDefault(configObject, "experimentalLazyRailModels", JsonElement::getAsBoolean, false);
+            enableBogieRotation = getOrDefault(configObject, "enableBogieRotation", JsonElement::getAsBoolean, true);
             translucentSort = getOrDefault(configObject, "translucentSort", JsonElement::getAsBoolean, false);
             enableScriptDebugOverlay = getOrDefault(configObject, "enableScriptDebugOverlay", JsonElement::getAsBoolean, false);
             enableRailDeform = getOrDefault(configObject, "enableRailDeform", JsonElement::getAsBoolean, true);
@@ -205,6 +207,7 @@ public class ClientConfig {
             configObject.addProperty("experimentalLazyTrainModels", experimentalLazyTrainModels);
             configObject.addProperty("experimentalLazyEyeCandyModels", experimentalLazyEyeCandyModels);
             configObject.addProperty("experimentalLazyRailModels", experimentalLazyRailModels);
+            configObject.addProperty("enableBogieRotation", enableBogieRotation);
             configObject.addProperty("translucentSort", translucentSort);
             configObject.addProperty("enableScriptDebugOverlay", enableScriptDebugOverlay);
             configObject.addProperty("enableRailDeform", enableRailDeform);

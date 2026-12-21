@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 import cn.zbx1425.mtrsteamloco.Main;
+import cn.zbx1425.mtrsteamloco.ClientConfig;
 import mtr.data.Train;
 import cn.zbx1425.mtrsteamloco.data.TrainExtraSupplier;
 import cn.zbx1425.mtrsteamloco.network.PacketUpdateTrainCustomConfigs;
@@ -301,6 +302,7 @@ public class TrainWrapper {
     @SuppressWarnings("unused")
     public List<ScriptPositionRotation> getBogies(int car) {
         final List<ScriptPositionRotation> result = new ArrayList<>();
+        if (!ClientConfig.enableBogieRotation) return result;
         final CarPosition[] positions = supplier.getCarPositions();
         if (positions == null || car < 0 || car >= positions.length || positions[car] == null) {
             return result;
