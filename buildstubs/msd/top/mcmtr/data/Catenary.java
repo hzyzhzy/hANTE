@@ -1,0 +1,1 @@
+package top.mcmtr.data; public class Catenary { public interface RenderCatenary { void renderCatenary(double x1,double y1,double z1,double x2,double y2,double z2,double count,double i,double base,double sinX,double sinZ,double increment); } private void renderSegment(RenderCatenary callback) {} }

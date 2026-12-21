@@ -1,0 +1,1 @@
+package top.mcmtr.data; public class RigidCatenary { public interface RenderRigidCatenary { void renderRigidCatenary(double a,double b,double c,double d,double e,double f,double g,double h,double i,double j,double k,double l,double m,double n,double o,double p,double q,double r); } private void renderSegment(java.util.List<Object> vecLocations, RenderRigidCatenary callback) {} }

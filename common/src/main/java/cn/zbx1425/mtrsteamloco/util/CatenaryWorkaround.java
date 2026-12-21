@@ -16,4 +16,5 @@ public class CatenaryWorkaround {
     public static void endRender() {
         IS_RENDER = false;
     }
+
 }

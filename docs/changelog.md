@@ -20,6 +20,7 @@
     9. 修复最前/最后转向架被固定在列车端部：转向架切向采样范围由“整列车占据区间”改为“整条可用轨道路径”，以转向架自身进度为中心对称采样并直接取该处轨面作为位置；首尾车的最外端转向架（包括 `ante:bp` 略超出车体半长的过伸布置）不再被夹到列车端点，可随自身轨道位置在弯道/道岔上正常偏转。
     10. 让 MTR/YMTR 自带列车的可见转向架随轨道平滑转向：通过 `NativeBogieProperties` 读取原生 `TrainProperties.bogiePosition/isJacobsBogie`，内置列车默认车体姿态改用与通用 `MODEL_BOGIE` 相同的转向架中心（普通车型每车 ±b；Jacobs 首车 [-b,+spacing/2]、中间车 ±spacing/2、尾车 [-spacing/2,+b]），弦中点/偏航/俯仰/有效间距均据此计算，使枢轴始终连在车体上并沿轨面运动；`JonModelTrainRendererMixin` 重定向 `renderCar` 四处与 `renderConnection` 共享 Jacobs 转向架绘制，绕原生连接枢轴按该处轨面切向施加相对旋转（不把转向架移出车体）。`TrainClientMixin.simulateCar` 记录当前车厢索引供连接处采样。无需车型写 `ante:bp`，显式参数优先；仅作用于原生独立 `MODEL_BOGIE`。
     11. 实验性页面新增金色粗体分组“转向架”与“转向架旋转支持”开关（`enableBogieRotation`，默认开启）。关闭后禁用原生自动转向、显式 `ante:bp` 姿态改写及脚本 `getBogies()`，恢复宿主原版姿态/绘制；可转向前脚本应提供固定刚性回退。新增两份追加包转向架适配指南。
+    12. 修复与 MSD（MTR Station Decoration Addon）1.3.7 同装时接触线不显示：启用并更新三个 1.20.1 可选 `@Pseudo` 接触网 Mixin，在 MSD 的 Catenary/RigidCatenary/TransCatenary 回调前用 double 减去相机位置，配合 `CatenaryWorkaround` 放行相机相对坐标下的 `shouldNotRender`；不安装 MSD 时不激活、不新增硬依赖。已在 NanbinYMTR 完整模组集与含接触网的存档快照中验证软接触线恢复。
 2. 转向架旋转（移植自 MTR34）：
     1. `base_train_type` / `base_type` 支持 `ante:bp1=`、`ante:bp2=` 标记；车体位置、偏航、俯仰与有效车厢间距由两个转向架的轨道切向采样点决定。
     2. 修正不对称转向架的车体中点回退量（按单位化弦长计算）；零弦长俯仰回退为 0，非法 token 安全回退。没有显式标记的既有列车保持原版姿态算法。

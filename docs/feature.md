@@ -9,6 +9,7 @@ hANTE 1.2.0 完整移植 MTR34 的远坐标精度方案：`RenderTrains.render` 
 - 脚本列车的 JS 屏幕（`drawCarModel` / `WorldDrawCall`）与车体使用一致的相机相对平移基底，不再出现轻微屏幕偏移。
 - 兼容 YMTR 3.6.7.4 与官方 MTR Forge 3.2.2；多人游戏需客户端与服务端均为 hANTE 1.2.0（协议 10）。
 - 兼容方速（Fangsu）MTR Addon：与 Fangsu 1.4.0 同时安装时不再因标准轨道 `drawTexture` 的 Redirect 冲突而使 MTR 加载崩溃；hANTE 将相机相对顶点转交 Fangsu 的 rolled/tilted rail 渲染，保留其轨道倾斜效果。
+- 兼容 MSD（MTR Station Decoration Addon）1.3.7 Forge：MSD 在 MTR 排队回调中使用世界绝对坐标绘制接触线，hANTE 的相机相对管线会使它偏出视野。现于软/刚性/转换接触线生成回调时同步减相机位置，并放行对应的距离判断，支柱间接触线恢复显示；通过可选 `@Pseudo` Mixin 实现，无 MSD 时无影响。
 - Fabric 兼容：转向架 `TrainMixin` 的 `@ModifyVariable` 已正确重映射到 Fabric/Intermediary 运行时，Fabric 1.20.1 + MTR Fabric + Fangsu Fabric 环境可正常进入世界并启用相机相对管线。
 - 首尾转向架端点修复：每个转向架以自身轨面进度为中心在可用轨道路径上取样，最前/最后转向架不再被列车端部边界夹死；支持略超出车体半长的 `ante:bp` 过伸转向架（仍以实际轨道路径首尾为限）。
 - 自带列车可见转向架增强：内置列车的车体姿态默认以原生通用 `MODEL_BOGIE` 的实际转向架中心为弦端点（普通车 ±b，Jacobs 区分首/中/尾车共享关节），并把 `renderCar` 的外端转向架与 `renderConnection` 的 Jacobs 共享转向架绕原生连接枢轴按轨面切向旋转；因此急弯、掉头、道岔上转向架沿轨道平滑转动且始终连接车体，不会脱离。无需 `ante:bp`，只作用于原生独立 `MODEL_BOGIE`；烘焙或自定义 JS/OBJ 转向架仍需拆分并用 `getBogies`。
