@@ -10,6 +10,7 @@ hANTE 1.2.0 完整移植 MTR34 的远坐标精度方案：`RenderTrains.render` 
 - 兼容 YMTR 3.6.7.4 与官方 MTR Forge 3.2.2；多人游戏需客户端与服务端均为 hANTE 1.2.0（协议 10）。
 - 兼容方速（Fangsu）MTR Addon：与 Fangsu 1.4.0 同时安装时不再因标准轨道 `drawTexture` 的 Redirect 冲突而使 MTR 加载崩溃；hANTE 将相机相对顶点转交 Fangsu 的 rolled/tilted rail 渲染，保留其轨道倾斜效果。
 - Fabric 兼容：转向架 `TrainMixin` 的 `@ModifyVariable` 已正确重映射到 Fabric/Intermediary 运行时，Fabric 1.20.1 + MTR Fabric + Fangsu Fabric 环境可正常进入世界并启用相机相对管线。
+- 首尾转向架端点修复：每个转向架以自身轨面进度为中心在可用轨道路径上取样，最前/最后转向架不再被列车端部边界夹死；支持略超出车体半长的 `ante:bp` 过伸转向架（仍以实际轨道路径首尾为限）。
 
 ## 可转动转向架（1.2.0）
 

@@ -295,18 +295,28 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 	}
 
 	private PositionRotation hante$getBogiePose(double carRailProgress, double halfLength,
-			double bogiePosition, double totalVehicleLength) {
+			double bogiePosition) {
 		final double bogieProgress = carRailProgress + (reversed ? 1 : -1) * (halfLength + bogiePosition);
-		final double lowerBound = railProgress - totalVehicleLength;
-		final double clampedValue = Math.min(Math.max(bogieProgress, lowerBound), railProgress);
+		if (path == null || path.isEmpty() || distances == null || distances.isEmpty()) return null;
+
+		// MTR34 clamps bogie samples to the occupied train interval [railProgress - length, railProgress].
+		// The outermost bogies of the first/last cars sit exactly on those bounds (or beyond them for an
+		// overhanging ante:bp). That pins them to the train end and lets them sample only the inward side,
+		// so they visibly stay aligned with the end of the train instead of steering with the rail.
+		// A bogie follows the rail below its own axle: use the available rail path as the sampling range
+		// and keep the sample centred on the bogie, including ahead of the train head / behind its tail.
+		final double pathLength = distances.get(distances.size() - 1);
+		final double upperBound = Math.max(0.0, pathLength - 0.001);
+		final double clampedValue = Math.min(Math.max(bogieProgress, 0.0), upperBound);
 		final double clamp = Math.min(Math.max(
-				Math.min(Math.abs(clampedValue - lowerBound), Math.abs(clampedValue - railProgress)), 0.1), 1.0);
-		final double value1 = Math.min(Math.max(clampedValue + (reversed ? -clamp : clamp), lowerBound), railProgress - 0.001);
-		final double value2 = Math.min(Math.max(clampedValue - (reversed ? -clamp : clamp), lowerBound), railProgress - 0.001);
+				Math.min(clampedValue, upperBound - clampedValue), 0.1), 1.0);
+		final double value1 = Math.min(Math.max(clampedValue + (reversed ? -clamp : clamp), 0.0), upperBound);
+		final double value2 = Math.min(Math.max(clampedValue - (reversed ? -clamp : clamp), 0.0), upperBound);
 
 		final Vec3 p1 = hante$getRailPoint(value1);
 		final Vec3 p2 = hante$getRailPoint(value2);
-		if (p1 == null || p2 == null) return null;
+		final Vec3 center = hante$getRailPoint(clampedValue);
+		if (p1 == null || p2 == null || center == null) return null;
 		final double yOffset = transportMode.railOffset;
 		final Vec3 a = p1.add(0.0, yOffset, 0.0);
 		final Vec3 b = p2.add(0.0, yOffset, 0.0);
@@ -314,7 +324,8 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 		final double length = delta.length();
 		final float yaw = (float) Mth.atan2(delta.x, delta.z);
 		final float pitch = length > 1.0E-9 ? (float) asin(delta.y / length) : 0.0f;
-		return new PositionRotation(a.add(b).scale(0.5).add(0.0, 1.0, 0.0), yaw, pitch);
+		// The bogie centre is its own position on the rail, not the midpoint of the two tangent samples.
+		return new PositionRotation(center.add(0.0, yOffset + 1.0, 0.0), yaw, pitch);
 	}
 
 	private Vec3 hante$getRailPoint(double progress) {
@@ -338,8 +349,8 @@ public abstract class TrainMixin implements TrainExtraSupplier{
 		// the script-visible default bogies outside the car (or at the buffer stop at a terminal).
 		final double bogiePosition1 = type.hasExplicitBogieConfig() ? type.getBogiePosition1() : -halfLength;
 		final double bogiePosition2 = type.hasExplicitBogieConfig() ? type.getBogiePosition2() : halfLength;
-		final PositionRotation bogie1 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition1, totalVehicleLength);
-		final PositionRotation bogie2 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition2, totalVehicleLength);
+		final PositionRotation bogie1 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition1);
+		final PositionRotation bogie2 = hante$getBogiePose(carRailProgress, halfLength, bogiePosition2);
 		if (bogie1 == null || bogie2 == null) return null;
 		final Vec3 chord = bogie2.position().subtract(bogie1.position());
 		final double chordLength = chord.length();
