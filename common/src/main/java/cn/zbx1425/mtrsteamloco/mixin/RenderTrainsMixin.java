@@ -33,6 +33,7 @@ import cn.zbx1425.mtrsteamloco.data.CameraInertia;
 import cn.zbx1425.mtrsteamloco.data.Rolling;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
 import cn.zbx1425.mtrsteamloco.util.CatenaryWorkaround;
+import cn.zbx1425.mtrsteamloco.util.LiftRenderPrecisionCompat;
 import cn.zbx1425.mtrsteamloco.util.QueuedRenderPrecisionCompat;
 import mtr.client.IDrawing;
 import mtr.data.LiftClient;
@@ -189,6 +190,7 @@ public class RenderTrainsMixin implements IGui{
 
         var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         instance.translate(x - cameraPos.x(), y - cameraPos.y(), z - cameraPos.z());
+        LiftRenderPrecisionCompat.markHandled();
     }
 
     private static void hante$drawRailQuad(PoseStack matrices, VertexConsumer vertexConsumer, boolean arrow,

@@ -18,6 +18,7 @@
     "ModelSimpleTrainBaseAccessor",
     "NativeImageAccessor",
     "RailAccessor",
+    "LiftClientMixin",
     "PoseStackMixin",
     "RenderTrainsMixin",
     "ResourcePackCreatorPropertiesMixin",

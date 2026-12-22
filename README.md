@@ -113,7 +113,11 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.2.1**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.2**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.2.2 主要变更
+
+- **修复开启距离现象修复时电梯轿厢不渲染**：MTR 电梯在车外观察时，方速 Fangsu 1.4.0 会于 `lambda$render$6` 入口取消原版绘制，改用自身回调继续直接 `matrices.translate(x,y,z)`。hANTE 1.2.1 的电梯重定向只覆盖被取消的原版绘制，因此相机平移取消后轿厢落到视野之外，乘坐、开关门等功能仍正常。1.2.2 在 `LiftClient.tickClient` 的 `RenderLift` 回调入口统一建立兼容作用域：车外路径的第一次世界坐标平移按 double 减相机，轿厢内带 `viewOffset` 的相机局部路径保持原样，原版 MTR 路径不重复转换。另将 `TrainRendererBase` 的相机局部位移改写纳入 `precisionFix` 开关，关闭后完全恢复原版。协议版本仍为 10。
 
 ### 1.2.1 主要变更
 
@@ -437,7 +441,11 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.2.1**, based on upstream `alpha` at `0506691f`.
+Current version: **1.2.2**, based on upstream `alpha` at `0506691f`.
+
+### 1.2.2 highlights
+
+- **Fix MTR elevator cabins not rendering with the distance-phenomenon fix enabled**: looking at a lift from outside, Fangsu 1.4.0 cancels the original MTR `lambda$render$6` callback and draws the cabin, doors and displays in its own callback, still calling `matrices.translate(x, y, z)` with world coordinates. hANTE 1.2.1 redirected only the original callback that Fangsu replaces, so removing the root camera translation moved the cabin out of view while riding and door functions still worked. Version 1.2.2 wraps the `RenderLift` callback at `LiftClient.tickClient`: the exterior path rebases its first world-space translation by the camera in double precision, the interior path with a `viewOffset` keeps MTR's camera-local transform, and the native MTR redirect is marked handled to avoid a second conversion. The `TrainRendererBase` camera-local rewrites now also honor `precisionFix` and restore stock behavior when it is disabled. Protocol version remains 10.
 
 ### 1.2.1 highlights
 

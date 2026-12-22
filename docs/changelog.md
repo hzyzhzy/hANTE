@@ -2,6 +2,15 @@
 
 > 本页仅记录 **hANTE 分支自身**的版本变更（自 1.1.4 起）。分叉前上游 ANTE 的旧日志已明确分离到 [changelog-upstream.md](changelog-upstream.md)，仅作历史归档，不属于 hANTE 版本线。
 
+## 1.2.2
+> 2026-12-23
+
+修复开启距离现象修复（`precisionFix`）时，MTR 电梯轿厢不渲染但乘坐、开关门与楼层显示功能正常的问题，重点兼容会接管电梯渲染的 Fangsu。协议版本仍为 10。
+
+1. **方速接管电梯渲染时仍使用原始世界坐标**：Fangsu 1.4.0 在 MTR `RenderTrains` 的电梯回调入口取消原版绘制，改用自身回调重新绘制轿厢、门和楼层显示器，但保留直接 `matrices.translate(x, y, z)` 的写法。hANTE 1.2.1 的电梯重定向只作用于被取消的原版回调，没有覆盖 Fangsu 的新绘制路径；开启精度后根姿态不再含 `-camera`，于是轿厢被世界坐标推离视野。
+2. **在 `LiftClient.tickClient` 参数入口统一包装**：开启 `precisionFix` 时，对传入的 `RenderLift` 回调按电梯建立作用域。没有乘客视角偏移（车外观察）时，第三方接管绘制期间的第一次世界坐标 `PoseStack.translate(DDD)` 由通用精度基类在 double 中减主相机，后续局部变换、门、模型和楼层显示器不受影响；有 `viewOffset`（轿厢内观看）时保留 MTR 的相机局部坐标系，不重复减相机。原版 MTR 电梯重定向继续工作并标记已处理，二者不会重复转换；关闭配置项时原版逻辑直接放行。
+3. **同时校正关闭精度时的旧路径**：`TrainRendererBase` 的 `applyAverageTransform` 与 `renderRidingPlayer` 改写现在也受 `precisionFix` 控制，关闭后恢复原版 +camera/原坐标行为，避免与仍含 `-camera` 的根姿态重复处理。原有列车、轨道、MSD 与第三方排队渲染兼容保持不变。
+
 ## 1.2.1
 > 2026-12-22
 
