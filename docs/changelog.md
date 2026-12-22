@@ -2,6 +2,14 @@
 
 > 本页仅记录 **hANTE 分支自身**的版本变更（自 1.1.4 起）。分叉前上游 ANTE 的旧日志已明确分离到 [changelog-upstream.md](changelog-upstream.md)，仅作历史归档，不属于 hANTE 版本线。
 
+## 1.2.1
+> 2026-12-22
+
+修复开启距离现象修复（`precisionFix`）时，依赖 MTR 排队渲染的第三方装饰内容消失。协议版本仍为 10。
+
+1. 通用第三方排队渲染兼容：第三方附属模组在自己的方块实体渲染器里调用 `RenderTrains.scheduleRender` 时，MTR 原版会给回调传入已经平移 `-camera` 的根 PoseStack，因此回调通常先做一次世界绝对坐标平移。hANTE 的相机相对管线取消了根平移，导致这些模型、文字和贴图整体落到视野之外。现在 hANTE 在排队入口识别非 MTR 原生回调，执行期间拦截它的第一次 `PoseStack.translate(DDD)` 世界平移，在 double 中减去主相机位置后再写入相机相对矩阵；回调内部的局部平移、旋转、模型动画与渲染层保持原样。
+2. 不依赖特定附属类名逐个打补丁：SWC（Shanghai Metro / MTR-SWC 2.0.0）的闸机与导向标识、天津地铁（Tianjin Metro 1.1.3）的多种标识牌及其余用同一 MTR API 排队的第三方内容共用这一兼容路径。原有 MTR 原生渲染器的相机相对改写和 MSD 接触线专用兼容保持不变；关闭 `precisionFix` 时不启用。
+
 ## 1.2.0
 > 2026-12-21
 

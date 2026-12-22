@@ -33,6 +33,7 @@ import cn.zbx1425.mtrsteamloco.data.CameraInertia;
 import cn.zbx1425.mtrsteamloco.data.Rolling;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
 import cn.zbx1425.mtrsteamloco.util.CatenaryWorkaround;
+import cn.zbx1425.mtrsteamloco.util.QueuedRenderPrecisionCompat;
 import mtr.client.IDrawing;
 import mtr.data.LiftClient;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -49,10 +50,24 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+import java.util.function.BiConsumer;
 
 // Higher than Fangsu's default-priority RenderTrains redirects; conflicting Fangsu handlers have require=0.
 @Mixin(value = RenderTrains.class, priority = 1500)
 public class RenderTrainsMixin implements IGui{
+    @ModifyVariable(
+            method = "scheduleRender(Lnet/minecraft/resources/ResourceLocation;ZLmtr/render/RenderTrains$QueuedRenderLayer;Ljava/util/function/BiConsumer;)V",
+            at = @At("HEAD"), argsOnly = true, ordinal = 0
+    )
+    private static BiConsumer<PoseStack, VertexConsumer> hante$rebaseExternalQueuedRender(
+            BiConsumer<PoseStack, VertexConsumer> callback) {
+        String renderer = callback.getClass().getName();
+        if (renderer.startsWith("mtr.") || renderer.startsWith("cn.zbx1425.mtrsteamloco.")) return callback;
+        return QueuedRenderPrecisionCompat.wrap(callback);
+    }
+
     @Inject(at = @At("HEAD"),
             method = "render(Lmtr/entity/EntitySeat;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V")
     private static void renderHead(EntitySeat entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, CallbackInfo ci) {

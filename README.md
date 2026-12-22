@@ -113,7 +113,11 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.2.0**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.1**，基线为上游 `alpha` 的 `0506691f`。
+
+### 1.2.1 主要变更
+
+- **修复第三方排队渲染内容在距离现象修复下消失**：SWC 2.0.0 的闸机与导向标识、天津地铁 1.1.3 的标识牌等附属模组在自己的方块实体渲染器里调用 `RenderTrains.scheduleRender`，回调内的第一次世界坐标平移此前没有跟随 hANTE 的相机相对管线转换，导致模型、文字与贴图落到视野外。现在在排队入口统一识别非 MTR 原生回调，执行时将首次 `PoseStack.translate(DDD)` 的世界位置在 double 中减去相机坐标；原有局部变换、动画、MTR 原生渲染器及 MSD 专用兼容不变。关闭 `precisionFix` 时不启用，协议版本仍为 10。
 
 ### 1.2.0 主要变更
 
@@ -433,7 +437,11 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.2.0**, based on upstream `alpha` at `0506691f`.
+Current version: **1.2.1**, based on upstream `alpha` at `0506691f`.
+
+### 1.2.1 highlights
+
+- **Fix missing third-party queued render content with the distance-phenomenon fix enabled**: addons such as SWC 2.0.0 ticket gates and signage and Tianjin Metro 1.1.3 signs call `RenderTrains.scheduleRender` from their own block-entity renderers. Their first world-space pose translation was not converted for hANTE's camera-relative pipeline, moving models, text and textures out of view. Non-native queued callbacks are now recognized centrally and their first `PoseStack.translate(DDD)` is rebased by subtracting the camera position in double precision. Local transforms, animation, MTR native renderers and the MSD-specific compatibility are unchanged. This is inactive with `precisionFix` off; protocol version remains 10.
 
 ### 1.2.0 highlights
 
