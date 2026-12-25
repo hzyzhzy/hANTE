@@ -1,21 +1,38 @@
 name: Pack Documentation
 
-on: [push]
+on:
+  push:
+    branches:
+      - hante
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pack_docs.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pack_docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   pack:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
+
       - name: Set current date
-        run: echo "CUR_DATE=$(date +'%Y-%m-%d')" >> $GITHUB_ENV
+        run: echo "CUR_DATE=$(date -u +'%Y-%m-%d')" >> "$GITHUB_ENV"
+
       - name: Set sanitized name
-        run: |
-          SAN_NAME=$(echo "${{ github.repository }}" | tr '/' '-')
-          echo "SAN_NAME=$SAN_NAME" >> $GITHUB_ENV
-      - name: Upload
+        run: echo "SAN_NAME=$(echo '${{ github.repository }}' | tr '/' '-')" >> "$GITHUB_ENV"
+
+      - name: Upload documentation artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.SAN_NAME }}-docs+${{ env.CUR_DATE }}
-          path: ./docs/*
+          name: ${{ env.SAN_NAME }}-docs-${{ github.run_number }}-${{ env.CUR_DATE }}
+          path: ./docs/**
+          if-no-files-found: error

@@ -107,11 +107,11 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.2.3 本地验证候选**（尚未发布），基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.3 正式版**（2026-12-26 发布），基线为上游 `alpha` 的 `0506691f`。
 
 ### 1.2.3 主要变更
 
-- **视角滚转重写为上游 ANTE 1.1.1 原套实现**：恢复每帧列车姿态刷新、`Rolling` 的相机眼位旋转与滚转四元数、`CameraMixin` 相机旋转合成、`VehicleRidingClientMixin` 的乘员位置/第一人称偏移/角色绘制。正反向列车和较大滚转都使用上游同一套 `reversed`、pitch、yaw、roll 变换，修复当前版本在大角度或倒行时车内视角严重偏移。移除自制的平滑滚转、参考轴补偿及 `CameraInertia` 惯性；配置界面不再显示相机惯性选项，旧配置残留键会被忽略，仍保留 `enableRolling`。远坐标精度和 1.2.2 及此前的全部兼容修复保留。**本版由用户先行实机验证，确认前不发布。**
+- **视角滚转重写为上游 ANTE 1.1.1 原套实现**：恢复每帧列车姿态刷新、`Rolling` 的相机眼位旋转与滚转四元数、`CameraMixin` 相机旋转合成、`VehicleRidingClientMixin` 的乘员位置/第一人称偏移/角色绘制。正反向列车和较大滚转都使用上游同一套 `reversed`、pitch、yaw、roll 变换，修复当前版本在大角度或倒行时车内视角严重偏移。移除自制的平滑滚转、参考轴补偿及 `CameraInertia` 惯性；配置界面不再显示相机惯性选项，旧配置残留键会被忽略，仍保留 `enableRolling`。远坐标精度和 1.2.2 及此前的全部兼容修复保留。本版已由用户实机验证并正式发布。
 - **转向架支持 180° 翻转轨道**：原生独立转向架现在按自身轨面位置的 yaw、pitch、roll 对齐，先完整抵消车体的轨面滚转与摇摆；Jacobs 共用转向架也在无局部滚转的连接帧上补上目标 roll。修复倒置行驶时仅首尾外置转向架翻转、其他转向架未跟随的问题。
 - **车体滚转由实际转向架驱动（仅转向架旋转开启时）**：车体及骑乘镜头读取该车两套真实转向架位置的轨面 roll 并取平均，支持自定义 `ante:bp`、原生 bogiePosition 与 Jacobs 布局；关闭转向架旋转后沿用原算法。
 - **可调轨道高度**：新增与滚转设置同样式的轨道高度编辑器。在 Brush 轨道编辑中开启“应用高度”或在复合轨道创建器中调整；用 `+` 添加节点并横向拖动位置，输入高度（M），支持删除、清空、复制及“调整设置”自定义滑块范围（默认 ±8M）。节点之间余弦平滑过渡，首尾外保持端值；轨道模型与列车路径/转向架同步跟随，支持负高度与上下坡。高度随刷子保存，Rail 网络/存档使用可选扩展字段，旧数据默认无高度偏移。
@@ -435,11 +435,11 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.2.3 local verification candidate** (not yet released), based on upstream `alpha` at `0506691f`.
+Current version: **1.2.3 stable release** (released 2026-12-26), based on upstream `alpha` at `0506691f`.
 
 ### 1.2.3 highlights
 
-- **View rolling rewritten to the upstream ANTE 1.1.1 implementation**: restores per-frame train pose refresh, `Rolling`'s camera eye-arm rotation and roll quaternion, the `CameraMixin` camera-rotation composition, and `VehicleRidingClientMixin`'s rider offset, first-person eye offset and ridden-player rendering. Reversed trains and larger roll angles now use the same upstream pitch/yaw/roll and `reversed` transforms, fixing the severe interior view shift of the previous custom implementation. Custom roll smoothing, pivot compensation and `CameraInertia` have been removed, including the camera-inertia config options; obsolete config keys are ignored and `enableRolling` remains. Far-coordinate precision and every compatibility fix through 1.2.2 are retained. **This build is for user verification first and is not released until confirmed.**
+- **View rolling rewritten to the upstream ANTE 1.1.1 implementation**: restores per-frame train pose refresh, `Rolling`'s camera eye-arm rotation and roll quaternion, the `CameraMixin` camera-rotation composition, and `VehicleRidingClientMixin`'s rider offset, first-person eye offset and ridden-player rendering. Reversed trains and larger roll angles now use the same upstream pitch/yaw/roll and `reversed` transforms, fixing the severe interior view shift of the previous custom implementation. Custom roll smoothing, pivot compensation and `CameraInertia` have been removed, including the camera-inertia config options; obsolete config keys are ignored and `enableRolling` remains. Far-coordinate precision and every compatibility fix through 1.2.2 are retained. This release has been verified in the user's game and is now published.
 
 ### 1.2.2 highlights
 

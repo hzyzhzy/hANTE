@@ -1,10 +1,27 @@
 name: Build Universal
 
-on: [ push, pull_request, workflow_dispatch ]
+on:
+  push:
+    branches:
+      - hante
+    tags:
+      - '[0-9]*'
+      - 'v[0-9]*'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
+    name: Build Forge + Fabric universal jar
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,34 +37,80 @@ jobs:
         with:
           gradle-version: 8.11
 
-      - name: Check Architectury Maven
-        run: |
-          curl -sSI --max-time 20 \
-            https://maven.architectury.dev/architectury-plugin/architectury-plugin.gradle.plugin/3.4.160/architectury-plugin.gradle.plugin-3.4.160.pom \
-            | head -n 5 || true
-
-      - name: Clear stale Gradle module cache
-        run: rm -rf ~/.gradle/caches/modules-2
-
       - name: Build 1.20.1 universal jar
-        run: gradle setupLibrary build mergeJars -PbuildVersion=1.20.1 --no-daemon
-
-      - name: Prepare universal artifact
+        shell: bash
         run: |
-          MOD_VERSION=$(grep "mod_version=" gradle.properties | cut -d'=' -f2)
-          SRC=$(find build -maxdepth 2 -type f -name 'MTR-ANTE-*.jar' | head -n 1)
-          if [ -z "$SRC" ]; then
-            echo "No merged jar found under build/"
-            find build -maxdepth 2 -type f -name '*.jar' -print
+          set -euo pipefail
+          gradle --no-daemon --stacktrace -PbuildVersion=1.20.1 \
+            setupLibrary :forge:remapJar :fabric:remapJar mergeJars
+
+      - name: Verify and stage versioned artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          MOD_VERSION=$(grep '^mod_version=' gradle.properties | cut -d'=' -f2 | tr -d '\r')
+          SRC="build/MTR-ANTE-${MOD_VERSION}+1.20.1.jar"
+          if [ ! -s "$SRC" ]; then
+            echo "::error::Merged jar not found: $SRC"
+            find build -maxdepth 2 -type f -name '*.jar' -print || true
             exit 1
           fi
-          DST="build/MTR-hANTE-universal.jar"
-          mv "$SRC" "$DST"
-          ls -lh "$DST"
+          NAME="MTR-hANTE-${MOD_VERSION}-universal.jar"
+          cp "$SRC" "build/$NAME"
+          (cd build && sha256sum "$NAME" > "$NAME.sha256")
+          cat "build/$NAME.sha256"
+          ls -lh "build/$NAME"
 
       - name: Upload universal artifact
         uses: actions/upload-artifact@v4
         with:
           name: MTR-hANTE-universal
-          path: build/MTR-hANTE-universal.jar
+          path: |
+            build/MTR-hANTE-*-universal.jar
+            build/MTR-hANTE-*-universal.jar.sha256
           compression-level: 9
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download universal artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: MTR-hANTE-universal
+          path: dist
+
+      - name: Publish release and attachments
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME#v}"
+          JAR="dist/MTR-hANTE-${TAG}-universal.jar"
+          SUM="${JAR}.sha256"
+          test -s "$JAR"
+          test -s "$SUM"
+          NOTES=".github/release-notes/${TAG}.md"
+          if [ ! -f "$NOTES" ]; then
+            printf '## hANTE %s\n\nBuilt automatically by GitHub Actions.\n' "$TAG" > "$NOTES"
+          fi
+          echo "Publishing hANTE ${TAG}"
+          cat "$SUM"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$JAR" "$SUM" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$JAR" "$SUM" \
+              --title "hANTE ${TAG}" \
+              --notes-file "$NOTES" \
+              --verify-tag
+          fi

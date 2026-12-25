@@ -42,7 +42,8 @@ configure(subprojects.findAll {it.name != 'rhino'}) {
 		implementation files("../checkouts/mtr-common.jar")
 		// Compile-time only API stubs for the optional MSD catenary addon (Forge).
 		// The stubs are never packaged; @Pseudo mixins simply do nothing when MSD is absent.
-		compileOnly files("../checkouts/msd-stub.jar")
+		// Keep the stub in tools/ (tracked) so a clean CI checkout can compile.
+		compileOnly files("../tools/msd-stub.jar")
 		implementation "org.msgpack:msgpack-core:${rootProject.messagepack_version}"
 
 		implementation project(":rhino")
