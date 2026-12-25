@@ -162,7 +162,12 @@ tasks.register('patchFangsuCompat') {
 	}
 }
 
-tasks.matching { it.name == 'mergeJars' }.configureEach { finalizedBy 'patchFangsuCompat' }
+tasks.matching { it.name == 'mergeJars' }.configureEach {
+	// Forgix must read both remapped loader jars. Do not rely on command-line
+	// ordering or stale outputs from a previous local build.
+	dependsOn ':forge:remapJar', ':fabric:remapJar'
+	finalizedBy 'patchFangsuCompat'
+}
 
 tasks.withType(JavaCompile) {
 		options.encoding = "UTF-8"
