@@ -83,8 +83,10 @@ task setupLibrary() {
 	}
 }
 
-build {
-	doFirst {
+tasks.register('generateMappings') {
+	dependsOn 'setupLibrary'
+	outputs.upToDateWhen { false }
+	doLast {
 		copy {
 			from(zipTree("checkouts/files.zip")) { eachFile { file -> file.relativePath = new RelativePath(true, file.relativePath.segments.drop(1) as String[]) } }
 			into "common/src/main/java/cn/zbx1425/mtrsteamloco/mappings"
@@ -185,6 +187,9 @@ tasks.withType(JavaCompile) {
 			if (task != rootProject.tasks.setupFiles) {
 				task.dependsOn rootProject.tasks.setupFiles
 			}
+		}
+		it.tasks.withType(JavaCompile).configureEach {
+			dependsOn rootProject.tasks.generateMappings
 		}
 		if (System.env.GITHUB_ACTIONS) {
 			rootProject.tasks.build.dependsOn rootProject.tasks.setupLibrary
