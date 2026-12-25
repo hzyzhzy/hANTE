@@ -21,6 +21,12 @@ public interface TrainExtraSupplier {
 
     float getRollAngleAt(double rv);
 
+    /**
+     * Car body roll sampled at its actual two bogie positions. Only used while
+     * bogie rotation is enabled; legacy trains keep the nominal car-end sampling.
+     */
+    float getBogieGuidedRollAngleAt(int car);
+
     TrainSway.State getSwayState();
 
     CarPosition[] getCarPositions();
@@ -30,6 +36,10 @@ public interface TrainExtraSupplier {
     }
 
     static float getRollAngleAt(Train train, int car) {
+        TrainExtraSupplier supplier = (TrainExtraSupplier) train;
+        if (cn.zbx1425.mtrsteamloco.ClientConfig.enableBogieRotation) {
+            return supplier.getBogieGuidedRollAngleAt(car);
+        }
         boolean b = train.isReversed();
         int c1 = (b ? train.trainCars - car : car);
         car += 1;
@@ -37,7 +47,6 @@ public interface TrainExtraSupplier {
         double p = train.getRailProgress();
         double p1 = p - c1 * train.spacing;
         double p2 = p - c2 * train.spacing;
-        TrainExtraSupplier supplier = (TrainExtraSupplier) train;
         return (supplier.getRollAngleAt(p1) + supplier.getRollAngleAt(p2)) / 2;
     }
 }

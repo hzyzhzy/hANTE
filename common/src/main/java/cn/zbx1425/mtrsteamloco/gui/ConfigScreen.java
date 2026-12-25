@@ -119,35 +119,6 @@ public final class ConfigScreen {
                 ).setSaveConsumer(checked -> ClientConfig.enableRolling = checked).setDefaultValue(true).build()
         );
 
-        view.addEntry(entryBuilder.startTextDescription(
-                Text.translatable("gui.mtrsteamloco.config.client.camera_inertia_section")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
-        ).build());
-        view.addEntry(entryBuilder
-                .startBooleanToggle(
-                        Text.translatable("gui.mtrsteamloco.config.client.camera_inertia"),
-                        ClientConfig.enableCameraInertia
-                ).setSaveConsumer(checked -> ClientConfig.enableCameraInertia = checked).setDefaultValue(true).build()
-        );
-        view.addEntry(entryBuilder
-                .startIntSlider(
-                        Text.translatable("gui.mtrsteamloco.config.client.camera_inertia_strength"),
-                        Math.round(ClientConfig.cameraInertiaStrength * 10.0f), 0, 50
-                ).setSaveConsumer(value -> ClientConfig.cameraInertiaStrength = value / 10.0f).setDefaultValue(2).build()
-        );
-        view.addEntry(entryBuilder
-                .startIntSlider(
-                        Text.translatable("gui.mtrsteamloco.config.client.camera_inertia_stiffness"),
-                        Math.round(ClientConfig.cameraInertiaStiffness), 5, 100
-                ).setSaveConsumer(value -> ClientConfig.cameraInertiaStiffness = value).setDefaultValue(70).build()
-        );
-        view.addEntry(entryBuilder
-                .startIntSlider(
-                        Text.translatable("gui.mtrsteamloco.config.client.camera_inertia_damping"),
-                        Math.round(ClientConfig.cameraInertiaDamping * 100.0f), 5, 95
-                ).setSaveConsumer(value -> ClientConfig.cameraInertiaDamping = value / 100.0f).setDefaultValue(20).build()
-        );
-
         BooleanListEntry swayMasterToggle = entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.sway_master"),

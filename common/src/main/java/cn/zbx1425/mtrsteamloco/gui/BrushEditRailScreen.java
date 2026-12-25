@@ -168,6 +168,16 @@ public class BrushEditRailScreen {
                 }
             }
 
+            if (pickedRail != null && pickedPosStart != null && pickedPosEnd != null) {
+                common.addEntry(
+                    ButtonListEntry.createCenteredInstance(
+                        Text.translatable("gui.mtrsteamloco.brush_edit_rail.advanced_move_tool"),
+                        btn -> minecraft.setScreen(new RailMoveToolScreen(pickedRail, pickedPosStart, pickedPosEnd,
+                                () -> createScreen(pickedRail, pickedPosStart, pickedPosEnd, parent)))
+                    )
+                );
+            }
+
             common.addEntry(
                 entryBuilder.startTextDescription(
                     Text.translatable("gui.mtrsteamloco.brush_edit_rail.brush_hint")
@@ -298,6 +308,25 @@ public class BrushEditRailScreen {
             float d2 = p2.distance(start);
             boolean flag = d1 < d2;
             if (enableRollAngle) common.addEntry(new RollAnglesListEntry(pickedRail, flag, this::updateRailAngle, f -> PacketUpdateRail.sendUpdateC2S(pickedRail, pickedPosStart, pickedPosEnd), () -> BrushEditRailScreen.createScreen(pickedRail, pickedPosStart, pickedPosEnd, parent)));
+            boolean enableHeightOffset = brushTag != null && brushTag.contains("HeightOffsetMap");
+            common.addEntry(
+                entryBuilder.startBooleanToggle(
+                    Text.translatable("gui.mtrsteamloco.brush_edit_rail.enable_height_offset"),
+                    enableHeightOffset
+                ).setTooltipSupplier(checked -> {
+                    if (checked != enableHeightOffset) {
+                        if (!checked) {
+                            updateBrushTag(compoundTag -> compoundTag.remove("HeightOffsetMap"));
+                        } else {
+                            updateBrushTag(compoundTag -> compoundTag.putString("HeightOffsetMap",
+                                    DoubleFloatMapSerializer.serializeToString(new HashMap<>())));
+                        }
+                        Minecraft.getInstance().setScreen(BrushEditRailScreen.createScreen(pickedRail, pickedPosStart, pickedPosEnd, parent));
+                    }
+                    return Optional.empty();
+                }).build()
+            );
+            if (enableHeightOffset) common.addEntry(new RailHeightsListEntry(pickedRail, flag, this::updateRailHeight, () -> BrushEditRailScreen.createScreen(pickedRail, pickedPosStart, pickedPosEnd, parent)));
 
             Function<Integer, Optional<Component[]>> f = v -> Optional.of(new Component[]{Text.translatable("gui.mtrsteamloco.brush_edit_rail.opening_direction_tooltip")});
 
@@ -335,6 +364,17 @@ public class BrushEditRailScreen {
                 res1.put(entry.getKey() / length, entry.getValue());
             }
             compoundTag.putString("RollAngleMap", DoubleFloatMapSerializer.serializeToString(res1));
+        });
+    }
+    public void updateRailHeight(Map<Double, Float> res) {
+        PacketUpdateRail.sendUpdateC2S(pickedRail, pickedPosStart, pickedPosEnd);
+        updateBrushTag(compoundTag -> {
+            Map<Double, Float> normalized = new HashMap<>();
+            double length = pickedRail.getLength();
+            for (Map.Entry<Double, Float> entry : res.entrySet()) {
+                normalized.put(entry.getKey() / length, entry.getValue());
+            }
+            compoundTag.putString("HeightOffsetMap", DoubleFloatMapSerializer.serializeToString(normalized));
         });
     }
 
@@ -416,6 +456,16 @@ public class BrushEditRailScreen {
                 rollAngleMap.put(entry.getKey() * length, entry.getValue());
             }
             pickedExtra.setRollAngleMap(rollAngleMap);
+            propertyUpdated = true;
+        }
+        if (railBrushProp.contains("HeightOffsetMap")) {
+            Map<Double, Float> raw = DoubleFloatMapSerializer.deserialize(railBrushProp.getString("HeightOffsetMap"));
+            Map<Double, Float> heightMap = new HashMap<>();
+            double length = pickedRail.getLength();
+            for (Map.Entry<Double, Float> entry : raw.entrySet()) {
+                heightMap.put(entry.getKey() * length, entry.getValue());
+            }
+            pickedExtra.setHeightOffsetMap(heightMap);
             propertyUpdated = true;
         }
         if (railBrushProp.contains("RailType")) {

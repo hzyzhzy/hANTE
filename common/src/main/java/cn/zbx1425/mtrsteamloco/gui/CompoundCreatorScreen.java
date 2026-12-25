@@ -647,6 +647,7 @@ public class CompoundCreatorScreen extends Screen {
         );
 
         common.addEntry(new RollAnglesListEntry(rail, false, res -> this.update(), f -> update(), () -> newRailModifierScreen(task)));
+        common.addEntry(new RailHeightsListEntry(rail, false, res -> this.update(), () -> newRailModifierScreen(task)));
 
         common.addEntry(
             entryBuilder.startIntSlider(

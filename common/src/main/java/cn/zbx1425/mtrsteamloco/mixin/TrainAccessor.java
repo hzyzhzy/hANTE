@@ -20,4 +20,5 @@ public interface TrainAccessor {
     @Mutable
     @Accessor(value = "maxManualSpeed", remap = false)
     void setMaxManualSpeed(int value);
+
 }

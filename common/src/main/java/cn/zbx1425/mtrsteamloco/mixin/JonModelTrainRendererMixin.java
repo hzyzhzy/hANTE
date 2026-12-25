@@ -33,6 +33,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
     @Shadow @Final private TrainClient train;
 
     @org.spongepowered.asm.mixin.Unique private int hante$nativeCarIndex;
+    @org.spongepowered.asm.mixin.Unique private float hante$nativeAppliedRoll;
     @org.spongepowered.asm.mixin.Unique private float hante$nativeYaw;
     @org.spongepowered.asm.mixin.Unique private float hante$nativePitch;
     @org.spongepowered.asm.mixin.Unique private boolean hante$nativeHasPitch;
@@ -70,8 +71,10 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
         float railRoll = TrainExtraSupplier.getRollAngleAt(train, carIndex);
         boolean isReversed = train.isReversed();
         matrices.translate(0D, 1D, 0D);
-        PoseStackUtil.rotZ(matrices, isReversed ? railRoll : -railRoll);
+        final float signedRailRoll = isReversed ? railRoll : -railRoll;
+        PoseStackUtil.rotZ(matrices, signedRailRoll);
         matrices.translate(0D, -1D, 0D);
+        float appliedRoll = signedRailRoll;
 
         float sway = cn.zbx1425.mtrsteamloco.data.TrainSway.getSwayRadians(train, carIndex);
         boolean cableCar = train.transportMode == mtr.data.TransportMode.CABLE_CAR;
@@ -81,6 +84,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
         if (sway != 0F) {
             // Must match ScriptedTrainRenderer's roll sign or JS LCDs sway opposite to the body.
             float swayAngle = isReversed ? sway : -sway;
+            appliedRoll += swayAngle;
             if (cableCar) {
                 float pivot = train.transportMode.railOffset + 0.5F;
                 matrices.translate(0D, pivot, 0D);
@@ -92,6 +96,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
                 matrices.translate(0D, -1D, 0D);
             }
         }
+        hante$nativeAppliedRoll = appliedRoll;
     }
 
     @Inject(method = "renderCar",
@@ -261,24 +266,32 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
                 final float rawYaw = bogie.yaw() - hante$nativeYaw;
                 final float deltaYaw = (float) Math.atan2(Math.sin(rawYaw), Math.cos(rawYaw));
                 final float deltaPitch = bogie.pitch() - appliedPitch;
-                final float debugMagnitude = Math.max(Math.abs(deltaYaw), Math.abs(deltaPitch));
+                final float targetRoll = train.isReversed() ? bogie.roll() : -bogie.roll();
+                final float deltaRoll = hante$wrapAngle(targetRoll - hante$nativeAppliedRoll);
+                final float debugMagnitude = Math.max(Math.abs(deltaYaw),
+                        Math.max(Math.abs(deltaPitch), Math.abs(deltaRoll)));
                 if (Boolean.getBoolean("hante.debugNativeBogie") && debugMagnitude > hante$debugNativeMax + 0.02f) {
                     hante$debugNativeMax = debugMagnitude;
                     cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
-                            "[hANTE][nativeBogie] maxDelta=%.4f car=%d zPx=%d bp=%.3f carYaw=%.3f carPitch=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f dYaw=%.4f dPitch=%.4f bogieOffset=(%.3f,%.3f,%.3f)",
+                            "[hANTE][nativeBogie] maxDelta=%.4f car=%d zPx=%d bp=%.3f carYaw=%.3f carPitch=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f appliedRoll=%.4f bogieRoll=%.4f dYaw=%.4f dPitch=%.4f dRoll=%.4f bogieOffset=(%.3f,%.3f,%.3f)",
                             debugMagnitude,
                             hante$nativeCarIndex, zOffset, bogiePosition, hante$nativeYaw, hante$nativePitch, appliedPitch,
-                            bogie.yaw(), bogie.pitch(), deltaYaw, deltaPitch,
+                            bogie.yaw(), bogie.pitch(), hante$nativeAppliedRoll, targetRoll, deltaYaw, deltaPitch, deltaRoll,
                             bogie.position().x - hante$nativeX, bogie.position().y - hante$nativeY, bogie.position().z - hante$nativeZ));
                 }
-                if (Math.abs(deltaYaw) > 1.0E-4f || Math.abs(deltaPitch) > 1.0E-4f) {
-                    // Current native orientation is RY(pi + yaw) * RX(pi + appliedPitch).
-                    // Desired bogie orientation is RY(pi + bogieYaw) * RX(pi + bogiePitch).
-                    // Right-multiplied local delta Q = RX(-phi) * RY(deltaYaw) * RX(phi + deltaPitch).
+                if (Math.abs(deltaYaw) > 1.0E-4f || Math.abs(deltaPitch) > 1.0E-4f || Math.abs(deltaRoll) > 1.0E-4f) {
+                    // Current native orientation includes the body's rail roll and suspension sway:
+                    //   RY(pi + yaw) * RX(pi + appliedPitch) * RZ(appliedRoll)
+                    // Desired rail-following bogie orientation:
+                    //   RY(pi + bogieYaw) * RX(pi + bogiePitch) * RZ(targetRoll)
+                    // Cancel the complete body frame before applying the bogie delta. A yaw/pitch-only
+                    // delta cannot distinguish upright rails from an upside-down cross-section.
                     final float phi = (float) Math.PI + appliedPitch;
-                    final org.joml.Quaternionf delta = new org.joml.Quaternionf().rotationX(-phi);
+                    final org.joml.Quaternionf delta = new org.joml.Quaternionf().rotationZ(-hante$nativeAppliedRoll);
+                    delta.mul(new org.joml.Quaternionf().rotationX(-phi));
                     delta.mul(new org.joml.Quaternionf().rotationY(deltaYaw));
                     delta.mul(new org.joml.Quaternionf().rotationX(phi + deltaPitch));
+                    delta.mul(new org.joml.Quaternionf().rotationZ(targetRoll));
                     // MODEL_BOGIE pivots at (0, 0, zOffset pixels) = (0, 0, zOffset / 16 blocks).
                     final float pivotZ = zOffset / 16.0f;
                     // Keep the native car-attached pivot (0, 0, pivotZ). The car pose for built-in
@@ -313,19 +326,24 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
                 final float rawYaw = bogie.yaw() - hante$connYaw;
                 final float deltaYaw = (float) Math.atan2(Math.sin(rawYaw), Math.cos(rawYaw));
                 final float deltaPitch = bogie.pitch() - hante$connAppliedPitch;
-                final float debugMagnitude = Math.max(Math.abs(deltaYaw), Math.abs(deltaPitch));
+                // renderConnection's native frame is RY * RX with no local rail roll.
+                final float targetRoll = train.isReversed() ? bogie.roll() : -bogie.roll();
+                final float deltaRoll = hante$wrapAngle(targetRoll);
+                final float debugMagnitude = Math.max(Math.abs(deltaYaw),
+                        Math.max(Math.abs(deltaPitch), Math.abs(deltaRoll)));
                 if (Boolean.getBoolean("hante.debugNativeBogie") && debugMagnitude > hante$debugSharedMax + 0.02f) {
                     hante$debugSharedMax = debugMagnitude;
                     cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
-                            "[hANTE][nativeSharedBogie] maxDelta=%.4f boundaryCar=%d connYaw=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f dYaw=%.4f dPitch=%.4f",
+                            "[hANTE][nativeSharedBogie] maxDelta=%.4f boundaryCar=%d connYaw=%.3f appliedPitch=%.3f bogieYaw=%.3f bogiePitch=%.3f bogieRoll=%.4f dYaw=%.4f dPitch=%.4f dRoll=%.4f",
                             debugMagnitude,
-                            currentCar, hante$connYaw, hante$connAppliedPitch, bogie.yaw(), bogie.pitch(), deltaYaw, deltaPitch));
+                            currentCar, hante$connYaw, hante$connAppliedPitch, bogie.yaw(), bogie.pitch(), targetRoll, deltaYaw, deltaPitch, deltaRoll));
                 }
-                if (Math.abs(deltaYaw) > 1.0E-4f || Math.abs(deltaPitch) > 1.0E-4f) {
+                if (Math.abs(deltaYaw) > 1.0E-4f || Math.abs(deltaPitch) > 1.0E-4f || Math.abs(deltaRoll) > 1.0E-4f) {
                     final float phi = (float) Math.PI + hante$connAppliedPitch;
                     final org.joml.Quaternionf delta = new org.joml.Quaternionf().rotationX(-phi);
                     delta.mul(new org.joml.Quaternionf().rotationY(deltaYaw));
                     delta.mul(new org.joml.Quaternionf().rotationX(phi + deltaPitch));
+                    delta.mul(new org.joml.Quaternionf().rotationZ(targetRoll));
                     poseStack.pushPose();
                     poseStack.mulPose(delta);
                     model.render(poseStack, vertexConsumers, light, zOffset);
@@ -335,5 +353,10 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
             }
         }
         model.render(poseStack, vertexConsumers, light, zOffset);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static float hante$wrapAngle(float angle) {
+        return (float) Math.atan2(Math.sin(angle), Math.cos(angle));
     }
 }

@@ -6,11 +6,17 @@ public final class PositionRotation {
     private final Vec3 position;
     private final float yaw;
     private final float pitch;
+    private final float roll;
 
     public PositionRotation(Vec3 position, float yaw, float pitch) {
+        this(position, yaw, pitch, 0.0f);
+    }
+
+    public PositionRotation(Vec3 position, float yaw, float pitch, float roll) {
         this.position = position;
         this.yaw = yaw;
         this.pitch = pitch;
+        this.roll = roll;
     }
 
     public Vec3 position() {
@@ -23,6 +29,11 @@ public final class PositionRotation {
 
     public float pitch() {
         return pitch;
+    }
+
+    /** Rail-frame roll around the forward axis, in radians. Zero for legacy callers. */
+    public float roll() {
+        return roll;
     }
 
     public ScriptPositionRotation toScript() {

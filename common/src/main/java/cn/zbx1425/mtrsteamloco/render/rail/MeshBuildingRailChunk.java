@@ -106,6 +106,41 @@ public class MeshBuildingRailChunk extends RailChunkBase {
             boolean reverse = supplier.getRenderReversed();
             float interval = prop.repeatInterval;
             float yOffset = prop.yOffset;
+            final RailArcPath movedPath = bakedRail.movedPath;
+            if (movedPath != null && movedPath.getLength() > 1.0E-7) {
+                // Physical-distance tiling for a moved rail. Old code walked
+                // the original raw parameter and scaled each piece by its new
+                // gap, which stretched the sleepers when the path got longer.
+                final double totalLength = movedPath.getLength();
+                final int pieceCount = Math.max(1, (int) Math.round(totalLength / interval));
+                final double ins = totalLength / pieceCount;
+                if (ins <= 0) continue;
+                for (int pieceIndex = 0; pieceIndex < pieceCount; pieceIndex++) {
+                    final double centerArc = (pieceIndex + 0.5) * ins;
+                    final Vec3 midpoint = movedPath.positionAtArc(centerArc);
+                    if (BakedRail.chunkIdFromWorldPos((int) midpoint.x, (int) midpoint.z) != chunkId) continue;
+
+                    yMin = Math.min(yMin, (float) midpoint.y);
+                    yMax = Math.max(yMax, (float) midpoint.y);
+                    final BlockPos lightBlockPos = new BlockPos(Mth.floor(midpoint.x), Mth.floor(midpoint.y + 0.1), Mth.floor(midpoint.z));
+                    final int light = LightTexture.pack(world.getBrightness(LightLayer.BLOCK, lightBlockPos), world.getBrightness(LightLayer.SKY, lightBlockPos));
+
+                    RawModel piece = railModel.copy();
+                    for (Map.Entry<MaterialProp, RawMesh> meshEntry : piece.meshList.entrySet()) {
+                        for (Vertex vertex : meshEntry.getValue().vertices) {
+                            double arcDistance = centerArc + ins * (vertex.position.z() / interval) * (reverse ? -1 : 1);
+                            arcDistance = Math.max(0.0, Math.min(totalLength, arcDistance));
+                            Matrix4f matrix = getMovedLookAtMat(rail, movedPath, arcDistance, yOffset, reverse, precise ? chunkOrigin : null);
+                            vertex.position = matrix.transform(new Vector3f(vertex.position.x(), vertex.position.y(), 0));
+                            vertex.normal = matrix.transform3(vertex.normal);
+                            vertex.light = light;
+                            vertex.color = bakedRail.color;
+                        }
+                    }
+                    combinedModel.append(piece);
+                }
+                continue;
+            }
             final double length = rail.getLength() - ACCEPT_THRESHOLD;
             if (length <= 0 || !Double.isFinite(length)) continue;
             final double ins = length / Math.max(1, Math.round(length / interval));
@@ -153,6 +188,18 @@ public class MeshBuildingRailChunk extends RailChunkBase {
         Vec3 mid = from.add(to).scale(0.5F);
         if (originShift != null) mid = mid.subtract(originShift);
         float roll = RailExtraSupplier.getRollAngle(rail, value);
+        return BakedRail.getLookAtMat(mid, from, to, roll, yOffset, reverse);
+    }
+
+    private Matrix4f getMovedLookAtMat(Rail rail, RailArcPath path, double arc, float yOffset, boolean reverse, Vec3 originShift) {
+        final double totalLength = path.getLength();
+        final double clampedArc = Math.max(0.0, Math.min(totalLength, arc));
+        final double probe = Math.min(5.0E-4, totalLength * 0.25);
+        final Vec3 from = path.positionAtArc(Math.max(0.0, clampedArc - probe));
+        final Vec3 to = path.positionAtArc(Math.min(totalLength, clampedArc + probe));
+        Vec3 mid = path.positionAtArc(clampedArc);
+        if (originShift != null) mid = mid.subtract(originShift);
+        final float roll = RailExtraSupplier.getRollAngle(rail, path.rawAtArc(clampedArc));
         return BakedRail.getLookAtMat(mid, from, to, roll, yOffset, reverse);
     }
 

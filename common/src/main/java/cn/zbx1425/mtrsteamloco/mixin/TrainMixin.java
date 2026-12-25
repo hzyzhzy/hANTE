@@ -116,17 +116,10 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 
 	@Override
 	public float getRollAngleAt(double value) {
-		final double rawProgress = value;
 		int i = getIndex(value, true);
 		if (i != 0) value -= distances.get(i - 1);
         Rail r = path.get(i).rail;
         float rot = RailExtraSupplier.getRollAngle(r, value);
-		if (cn.zbx1425.mtrsteamloco.data.Rolling.tickRollDiag()) {
-			cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
-					"[ANTE-Roll] progress=%.2f -> i=%d/%d local=%.2f railLen=%.2f mapSize=%d roll=%.3f",
-					rawProgress, i, path.size(), value, r.getLength(),
-					((RailExtraSupplier) r).getRollAngleMap().size(), rot));
-		}
 		return rot;
 	}
 
@@ -365,8 +358,40 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 		final double length = delta.length();
 		final float yaw = (float) Mth.atan2(delta.x, delta.z);
 		final float pitch = length > 1.0E-9 ? (float) asin(delta.y / length) : 0.0f;
+		// Roll is a separate degree of freedom from the centreline tangent. It is
+		// essential when a rail banks or turns fully upside down: yaw/pitch alone
+		// cannot distinguish upright from inverted cross-sections.
+		final float roll = getRollAngleAt(clampedValue);
 		// The bogie centre is its own position on the rail, not the midpoint of the two tangent samples.
-		return new PositionRotation(center.add(0.0, yOffset + 1.0, 0.0), yaw, pitch);
+		return new PositionRotation(center.add(0.0, yOffset + 1.0, 0.0), yaw, pitch, roll);
+	}
+
+	/**
+	 * Body roll from the two bogies that actually support this car. With bogie
+	 * rotation enabled this replaces the legacy nominal car-end sampling, which
+	 * can disagree with asymmetric ante:bp positions and non-Jacobs bogie spacing.
+	 * Both visual rail roll and the rider camera consume this same value.
+	 */
+	@Override
+	public float getBogieGuidedRollAngleAt(int car) {
+		if (!ClientConfig.enableBogieRotation) return 0.0f;
+		if (car < 0 || car >= trainCars || path == null || path.isEmpty() || distances == null || distances.isEmpty()) {
+			return 0.0f;
+		}
+		final double totalVehicleLength = trainCars * (double) spacing;
+		final double carRailProgress = (railProgress - (reversed ? totalVehicleLength : 0.0))
+				+ ((reversed ? 1.0 : -1.0) * car * spacing);
+		final double halfLength = spacing / 2.0;
+		final double[] positions = hante$getCarBogiePositions(car);
+		final double pathLength = distances.get(distances.size() - 1);
+		final double upperBound = Math.max(0.0, pathLength - 0.001);
+		float sum = 0.0f;
+		for (double bogiePosition : positions) {
+			final double bogieProgress = carRailProgress + (reversed ? 1.0 : -1.0) * (halfLength + bogiePosition);
+			final double clamped = Math.min(Math.max(bogieProgress, 0.0), upperBound);
+			sum += getRollAngleAt(clamped);
+		}
+		return sum * 0.5f;
 	}
 
 	private Vec3 hante$getRailPoint(double progress) {

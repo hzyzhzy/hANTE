@@ -47,14 +47,6 @@ public class ClientConfig {
     public static boolean enableSmoke = true;
     public static boolean enableRolling = true;
 
-    public static boolean enableCameraInertia = true;
-
-    public static float cameraInertiaStrength = 0.2f;
-
-    public static float cameraInertiaStiffness = 70.0f;
-
-    public static float cameraInertiaDamping = 0.2f;
-
     public static boolean enableSway = true;
 
     public static boolean enableTrainSway = true;
@@ -91,6 +83,7 @@ public class ClientConfig {
 
     public static final EyecandyScreenGroup eyecandyScreenGroup = new EyecandyScreenGroup();
     public static final RollAnglesListEntryGroup rollAnglesListEntryGroup = new RollAnglesListEntryGroup();
+    public static final RailHeightsListEntryGroup railHeightsListEntryGroup = new RailHeightsListEntryGroup();
     public static final Entry directNodeScreenGroup = new Entry("direct_node_screen", "rotation", 0, 180F, 180, 1, 1);
 
     private static Map<String, String> customConfigs = new HashMap<>();
@@ -120,10 +113,6 @@ public class ClientConfig {
             enableSmoke = getOrDefault(configObject, "enableSmoke", JsonElement::getAsBoolean, true);
             hideRidingTrain = getOrDefault(configObject, "hideRidingTrain", JsonElement::getAsBoolean, false);
             enableRolling = getOrDefault(configObject, "enableRolling", JsonElement::getAsBoolean, true);
-            enableCameraInertia = getOrDefault(configObject, "enableCameraInertia", JsonElement::getAsBoolean, true);
-            cameraInertiaStrength = getOrDefault(configObject, "cameraInertiaStrength", JsonElement::getAsFloat, 0.2f);
-            cameraInertiaStiffness = getOrDefault(configObject, "cameraInertiaStiffness", JsonElement::getAsFloat, 70.0f);
-            cameraInertiaDamping = getOrDefault(configObject, "cameraInertiaDamping", JsonElement::getAsFloat, 0.2f);
             enableSway = getOrDefault(configObject, "enableSway", JsonElement::getAsBoolean, true);
             enableTrainSway = getOrDefault(configObject, "enableTrainSway", JsonElement::getAsBoolean, true);
             trainSwayMultiplier = clampSwayMultiplier(getOrDefault(configObject, "trainSwayMultiplier", JsonElement::getAsFloat, 0.6f));
@@ -145,6 +134,7 @@ public class ClientConfig {
             eyecandyScreenGroup.init(configObject);
             directNodeScreenGroup.init(configObject);
             rollAnglesListEntryGroup.init(configObject);
+            railHeightsListEntryGroup.init(configObject);
 
             customConfigs.clear();
             if (configObject.has("custom")) {
@@ -221,10 +211,6 @@ public class ClientConfig {
             configObject.addProperty("railDistanceRendererInterval", railDistanceRendererInterval);
             configObject.addProperty("railDistanceRendererMaxDistanceSqr", railDistanceRendererMaxDistanceSqr);
             configObject.addProperty("enableRolling", enableRolling);
-            configObject.addProperty("enableCameraInertia", enableCameraInertia);
-            configObject.addProperty("cameraInertiaStrength", cameraInertiaStrength);
-            configObject.addProperty("cameraInertiaStiffness", cameraInertiaStiffness);
-            configObject.addProperty("cameraInertiaDamping", cameraInertiaDamping);
             configObject.addProperty("enableSway", enableSway);
             configObject.addProperty("enableTrainSway", enableTrainSway);
             configObject.addProperty("trainSwayMultiplier", trainSwayMultiplier);
@@ -242,6 +228,7 @@ public class ClientConfig {
             eyecandyScreenGroup.save(configObject);
             directNodeScreenGroup.save(configObject);
             rollAnglesListEntryGroup.save(configObject);
+            railHeightsListEntryGroup.save(configObject);
 
             JsonObject customObject = new JsonObject();
             for (Map.Entry<String, String> entry : customConfigs.entrySet()) {
@@ -362,6 +349,15 @@ public class ClientConfig {
         }
     }
 
+    public static class RailHeightsListEntryGroup extends EntryGroup {
+        public RailHeightsListEntryGroup() {
+            super(
+                "rail_heights_list_entry",
+                new Entry("height", -8F, 8F, 16000, 1, 2)
+            );
+        }
+    }
+
     public static class EyecandyScreenGroup extends EntryGroup {
         public EyecandyScreenGroup() {
             super(
@@ -411,9 +407,9 @@ public class ClientConfig {
         public void init(JsonObject configObject) {
             JsonObject entryObject = configObject.getAsJsonObject(key);
             if (entryObject == null) return;
-            min = getOrDefault(configObject, "min", JsonElement::getAsFloat, min);
-            max = getOrDefault(configObject, "max", JsonElement::getAsFloat, max);
-            step = getOrDefault(configObject, "step", JsonElement::getAsInt, step);
+            min = getOrDefault(entryObject, "min", JsonElement::getAsFloat, min);
+            max = getOrDefault(entryObject, "max", JsonElement::getAsFloat, max);
+            step = getOrDefault(entryObject, "step", JsonElement::getAsInt, step);
             JsonArray modesArray = entryObject.getAsJsonArray("modes");
             if (modesArray == null) return;
             int [] modes = new int[quantity];

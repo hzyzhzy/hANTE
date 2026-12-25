@@ -2,6 +2,7 @@ package cn.zbx1425.mtrsteamloco.network;
 
 import cn.zbx1425.mtrsteamloco.Main;
 import cn.zbx1425.mtrsteamloco.data.RailExtraSupplier;
+import cn.zbx1425.mtrsteamloco.data.RailMoveControlPoint;
 import cn.zbx1425.mtrsteamloco.mixin.RailwayDataAccessor;
 import io.netty.buffer.Unpooled;
 import mtr.Registry;
@@ -23,6 +24,8 @@ import net.minecraft.world.level.Level;
 import mtr.data.RailType;
 
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PacketUpdateRail {
     public static ResourceLocation PACKET_UPDATE_RAIL = new ResourceLocation(Main.MOD_ID, "update_rail");
@@ -61,6 +64,25 @@ public class PacketUpdateRail {
 
             extraForward.partialCopyFrom(target);
             extraBackward.partialCopyFrom(target);
+            // The two stored Rail objects run in opposite directions. Endpoint
+            // displacements are world-space vectors at raw position 0 / length,
+            // so the backward rail receives the forward rail's endpoints swapped.
+            extraForward.setMoveStart(extraTarget.getMoveStart());
+            extraForward.setMoveEnd(extraTarget.getMoveEnd());
+            extraBackward.setMoveStart(extraTarget.getMoveEnd());
+            extraBackward.setMoveEnd(extraTarget.getMoveStart());
+            extraForward.setRigidTransform(extraTarget.getRotation(), extraTarget.getRotationTranslation());
+            extraBackward.setRigidTransform(extraTarget.getRotation(), extraTarget.getRotationTranslation());
+            extraForward.setMoveControls(extraTarget.getMoveControls());
+            List<RailMoveControlPoint> mirroredControls = new ArrayList<>();
+            for (RailMoveControlPoint c : extraTarget.getMoveControls()) {
+                mirroredControls.add(new RailMoveControlPoint(1.0 - c.position(), c.offset(), c.rotation()));
+            }
+            extraBackward.setMoveControls(mirroredControls);
+            extraForward.setEndpointRotationStart(extraTarget.getEndpointRotationStart());
+            extraForward.setEndpointRotationEnd(extraTarget.getEndpointRotationEnd());
+            extraBackward.setEndpointRotationStart(extraTarget.getEndpointRotationEnd());
+            extraBackward.setEndpointRotationEnd(extraTarget.getEndpointRotationStart());
             extraForward.setRenderReversed(extraTarget.getRenderReversed());
             extraBackward.setRenderReversed(!extraTarget.getRenderReversed());
             extraForward.setRailType(target.railType);

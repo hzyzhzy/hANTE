@@ -33,6 +33,7 @@
     "CameraMixin",
     "CameraAccessor",
     "YmtrAnteFallbackMixin",
+    "TrainRendererBaseAccessor",
     "TrainRendererBaseMixin",
     "ItemRendererMixin",
     "RenderPSDAPGDoorMixin",

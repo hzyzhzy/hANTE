@@ -74,14 +74,8 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ### 相机与视角
 
-- **相机惯性**：`CameraInertia` + `CameraAccessor` 把惯性偏移烘焙进相机位置；
-- **视角滚转**：`Rolling` 支持相机和乘坐位置跟随列车滚转，相机滚转可单独关闭；
-- **车厢稳定**：`VehicleRidingClientMixin` 改用不含惯性偏移的相机位置，修复
-  “相机在车厢里晃、车厢在画面上被推走”的问题；
-- **滚转不再压低相机**（1.1.2）：`Rolling.applyRolling` 恢复滚转造成的 Y 位移，只保留
-  水平面内的位移；
-- **惯性不再被误清**（1.1.2）：“滚转归零”和“判定下车”使用两个独立超时；
-- **过弯采用离心力手感**（1.1.2）：侧向运动使用临界阻尼、无超调；侧向增益从 8 提高到 26。
+- **上游 ANTE 1.1.1 视角滚转（1.2.3）**：`GameRendererMixin` 每帧刷新列车姿态后更新 `Rolling`；`CameraMixin` 旋转相机眼位并把滚转四元数乘入相机旋转；`VehicleRidingClientMixin` 把同一列车 roll 应用于乘员位置、第一人称视点和乘车角色渲染。正向、倒置行驶和较大倾角共用同一套上游变换。
+- **仅保留视角滚转开关**：`enableRolling` 控制是否把滚转施加到观看镜头；轨面几何保持原姿态。hANTE 此前自制的平滑滚转、惯性偏移及配置项已移除，旧配置文件中的相关键不会生效但也不影响其他设置。
 
 ### YMTR 兼容
 
@@ -113,7 +107,18 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.2.2**，基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.3 本地验证候选**（尚未发布），基线为上游 `alpha` 的 `0506691f`。
+
+### 1.2.3 主要变更
+
+- **视角滚转重写为上游 ANTE 1.1.1 原套实现**：恢复每帧列车姿态刷新、`Rolling` 的相机眼位旋转与滚转四元数、`CameraMixin` 相机旋转合成、`VehicleRidingClientMixin` 的乘员位置/第一人称偏移/角色绘制。正反向列车和较大滚转都使用上游同一套 `reversed`、pitch、yaw、roll 变换，修复当前版本在大角度或倒行时车内视角严重偏移。移除自制的平滑滚转、参考轴补偿及 `CameraInertia` 惯性；配置界面不再显示相机惯性选项，旧配置残留键会被忽略，仍保留 `enableRolling`。远坐标精度和 1.2.2 及此前的全部兼容修复保留。**本版由用户先行实机验证，确认前不发布。**
+- **转向架支持 180° 翻转轨道**：原生独立转向架现在按自身轨面位置的 yaw、pitch、roll 对齐，先完整抵消车体的轨面滚转与摇摆；Jacobs 共用转向架也在无局部滚转的连接帧上补上目标 roll。修复倒置行驶时仅首尾外置转向架翻转、其他转向架未跟随的问题。
+- **车体滚转由实际转向架驱动（仅转向架旋转开启时）**：车体及骑乘镜头读取该车两套真实转向架位置的轨面 roll 并取平均，支持自定义 `ante:bp`、原生 bogiePosition 与 Jacobs 布局；关闭转向架旋转后沿用原算法。
+- **可调轨道高度**：新增与滚转设置同样式的轨道高度编辑器。在 Brush 轨道编辑中开启“应用高度”或在复合轨道创建器中调整；用 `+` 添加节点并横向拖动位置，输入高度（M），支持删除、清空、复制及“调整设置”自定义滑块范围（默认 ±8M）。节点之间余弦平滑过渡，首尾外保持端值；轨道模型与列车路径/转向架同步跟随，支持负高度与上下坡。高度随刷子保存，Rail 网络/存档使用可选扩展字段，旧数据默认无高度偏移。
+- **高级轨道移动工具**：Brush 轨道编辑中“转换为直线节点”下方新增“高级轨道移动工具”。进入后右击节点一侧的轨段末端显示三色 XYZ 轴与中心点：左键拖动轴箭头单轴平移，拖动中心点沿视线平面平移；**只移动这一端，另一端固定**，去另一节点重新打开工具才可移动另一端。WASD 移动建模摄像机，中键旋转、Shift+中键平移，Esc 完成返回；紧凑键位提示位于左下角。右下角 X/Y/Z 输入框可输入精确偏移（米），回车应用并提交。`G` 开关自动吸附，`T` 切换目标段端点，右键指定另一轨段；移动过的轨段会被下次打开时优先作为吸附目标。端点偏移使用五次 smootherstep 过渡权重叠加在原 MTR 曲线上，两侧一阶、二阶影响均为零，保留端部切线及曲率，侧向或斜向移动形成平滑弯折而不是拉伸成斜直线。偏移同时作用于轨道几何与列车路径，随存档/网络同步，不改变节点拓扑；拖动仅刷新本段及反向段的烘焙缓存，不会累积旧轨道残影。
+- **移动后按实际弧长重铺模型**：拉长轨段时不会把原有枕木／轨排直接拉长，而是测量变形后的真实曲线长度，按模型原始重复间距重新计算件数并增加轨排；缩短时减少件数。弯曲时每件模型沿局部切线旋转并按物理弧长均匀分布，因此直轨延长和斜向／转弯移动都保持原模型比例。
+- **连接点、自由点、旋转与预设**：高级轨道移动工具在轨段两端附近显示青色连接点：唯一点直接切换调整末端，多个轨段重叠时弹窗选择，鼠标悬停选项会用黄色曲线预览对应轨段。菜单“自由点+”添加可拖动的洋红塑形点，起终点保持不动；支持多个自由点及删除。新增 XYZ 旋转环，右下角可精确输入局部 XYZ 位移和 RX/RY/RZ 旋转角度。左上角悬浮菜单提供撤回、重做和预设管理；JSON 预设保存在游戏根目录 `hANTE/presets`，可复制到其他客户端，只要目标轨段原始节点间长度一致即可套用。
+- **自由点沿中线自由选位，旋转只动所选点**：“自由点+”或 `F` 后整段轨道显示与轨道节点同色的黄色实心导引长条，鼠标在导线上移动显示品红候选立方体，左键点击任意位置创建自由点；它只能位于轨道中心线上。旋转时固定别的点：选中轨道末端，则另一端固定、该末端绕另一端旋转；选中自由点，则两端和其他自由点固定、该自由点绕中心线锚点旋转其位移向量。XYZ 三轴加长到2M；中心手柄为节点同色的实心黄色立方体，自由点为同大小品红立方体。每个所选目标有独立的 RX/RY/RZ 数值。
 
 ### 1.2.2 主要变更
 
@@ -394,19 +399,8 @@ ATP is enabled by default; exceeding the ATP red needle triggers emergency braki
 
 ### Camera and view
 
-- **Camera inertia**: `CameraInertia` + `CameraAccessor` bake the inertia offset into the
-  camera position.
-- **View roll**: `Rolling` supports camera and passenger-position roll with the train; camera
-  roll can be disabled separately.
-- **Car stability**: `VehicleRidingClientMixin` was reworked so cars use a camera position
-  without the inertia offset — fixing the "camera shakes inside the car while the car is
-  pushed around the screen" problem.
-- **Roll no longer pushes the camera down** (1.1.2): `Rolling.applyRolling` restores the Y
-  displacement caused by roll and keeps only the horizontal displacement.
-- **Inertia is no longer reset incorrectly** (1.1.2): "roll zero" and "left the train" use
-  separate timeouts.
-- **Cornering uses a centrifugal feel** (1.1.2): lateral motion is critically damped with no
-  overshoot; lateral gain was increased from 8 to 26.
+- **Upstream ANTE 1.1.1 view rolling (1.2.3)**: `GameRendererMixin` refreshes train poses each frame and updates `Rolling`; `CameraMixin` rotates the camera eye arm and composes the roll quaternion into camera rotation; `VehicleRidingClientMixin` applies the same rail roll to rider offsets, the first-person eye position and rendered passengers. Forward, reversed and larger roll angles share the same upstream transforms.
+- **One view-roll switch**: `enableRolling` controls whether roll is applied to the viewing camera; rail geometry keeps its pose. hANTE's previous custom roll smoothing, inertia offsets and their config options were removed. Old keys in existing config files are ignored without affecting other settings.
 
 ### YMTR compatibility
 
@@ -441,7 +435,11 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.2.2**, based on upstream `alpha` at `0506691f`.
+Current version: **1.2.3 local verification candidate** (not yet released), based on upstream `alpha` at `0506691f`.
+
+### 1.2.3 highlights
+
+- **View rolling rewritten to the upstream ANTE 1.1.1 implementation**: restores per-frame train pose refresh, `Rolling`'s camera eye-arm rotation and roll quaternion, the `CameraMixin` camera-rotation composition, and `VehicleRidingClientMixin`'s rider offset, first-person eye offset and ridden-player rendering. Reversed trains and larger roll angles now use the same upstream pitch/yaw/roll and `reversed` transforms, fixing the severe interior view shift of the previous custom implementation. Custom roll smoothing, pivot compensation and `CameraInertia` have been removed, including the camera-inertia config options; obsolete config keys are ignored and `enableRolling` remains. Far-coordinate precision and every compatibility fix through 1.2.2 are retained. **This build is for user verification first and is not released until confirmed.**
 
 ### 1.2.2 highlights
 

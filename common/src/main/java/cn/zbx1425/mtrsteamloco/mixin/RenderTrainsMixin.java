@@ -27,10 +27,9 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import cn.zbx1425.mtrsteamloco.gui.DirectNodeScreen;
+import cn.zbx1425.mtrsteamloco.gui.RailMoveToolScreen;
 import cn.zbx1425.mtrsteamloco.render.RailDistanceRenderer;
 import cn.zbx1425.mtrsteamloco.render.RenderSpace;
-import cn.zbx1425.mtrsteamloco.data.CameraInertia;
-import cn.zbx1425.mtrsteamloco.data.Rolling;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
 import cn.zbx1425.mtrsteamloco.util.CatenaryWorkaround;
 import cn.zbx1425.mtrsteamloco.util.LiftRenderPrecisionCompat;
@@ -100,22 +99,12 @@ public class RenderTrainsMixin implements IGui{
         at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;getPosition()Lnet/minecraft/world/phys/Vec3;")
     )
     private static Vec3 anteCarUsesRawCameraPos(Camera camera) {
-        final Vec3 pos = ((CameraAccessor) camera).anete$getPosition();
-
-        if (!ClientConfig.enableRolling || !ClientConfig.enableCameraInertia) return pos;
-        return pos.subtract(
-                CameraInertia.getSmoothOffX(),
-                CameraInertia.getSmoothOffY(),
-                CameraInertia.getSmoothOffZ());
+        return ((CameraAccessor) camera).anete$getPosition();
     }
 
     @Inject(at = @At("TAIL"),
             method = "render(Lmtr/entity/EntitySeat;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;)V")
     private static void renderTail(EntitySeat entity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, CallbackInfo ci) {
-        if (!ShadersModHandler.isRenderingShadowPass()) {
-            Rolling.update();
-        }
-
         cn.zbx1425.mtrsteamloco.render.ViewBobbingGuard.tick();
 
         Minecraft.getInstance().level.getProfiler().popPush("NTERailwayData");
@@ -147,7 +136,10 @@ public class RenderTrainsMixin implements IGui{
         MainClient.drawScheduler.commit(vertexConsumersProxy, MainClient.drawContext);
         vertexConsumersProxy.commit();
 
-        if (Minecraft.getInstance().player != null && RailRenderDispatcher.isHoldingBrush) {
+        if (RailMoveToolScreen.isCameraActive()) {
+            RailPicker.pickedRail = null;
+            RailMoveToolScreen.renderWorld(matrices, vertexConsumers);
+        } else if (Minecraft.getInstance().player != null && RailRenderDispatcher.isHoldingBrush) {
             RailPicker.pick();
             RailPicker.render(matrices, vertexConsumers);
             RailDistanceRenderer.render(matrices, vertexConsumers);

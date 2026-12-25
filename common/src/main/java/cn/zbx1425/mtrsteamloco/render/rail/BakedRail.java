@@ -25,9 +25,17 @@ public class BakedRail {
     public String modelKey;
     public int color;
     public RailScriptContext scriptContext;
+    /** Non-null only for rails whose alignment was reshaped by the move tool. */
+    public final RailArcPath movedPath;
 
     public BakedRail(Rail rail) {
         this.rail = rail;
+        RailExtraSupplier supplier = (RailExtraSupplier) rail;
+        Vec3 moveStart = supplier.getMoveStart(), moveEnd = supplier.getMoveEnd();
+        final boolean moved = moveStart.x != 0 || moveStart.y != 0 || moveStart.z != 0
+                || moveEnd.x != 0 || moveEnd.y != 0 || moveEnd.z != 0
+                || !supplier.getMoveControls().isEmpty();
+        movedPath = moved ? new RailArcPath(rail) : null;
         modelKey = RailRenderDispatcher.getModelKeyForRender(rail);
         RailModelProperties prop = getProperties();
         color = AttrUtil.argbToBgr(rail.railType.color | 0xFF000000);
@@ -37,10 +45,39 @@ public class BakedRail {
         }
 
         if (!modelKey.equals("null") && prop.repeatInterval > 0) {
-            RailExtraSupplier supplier = (RailExtraSupplier) rail;
             final boolean reverse = supplier.getRenderReversed();
             final float interval = prop.repeatInterval;
             final float yOffset = prop.yOffset;
+            if (movedPath != null && movedPath.getLength() > 1.0E-7) {
+                // Re-tile along the real reshaped curve: extending the end
+                // increases the number of sleepers instead of stretching the
+                // existing pieces. Bending likewise places every piece by
+                // actual arc distance and orients it along the local tangent.
+                final double totalLength = movedPath.getLength();
+                final int pieceCount = Math.max(1, (int) Math.round(totalLength / interval));
+                final double segmentLength = totalLength / pieceCount;
+                for (int piece = 0; piece < pieceCount; piece++) {
+                    final double fromArc = piece * segmentLength;
+                    final double toArc = fromArc + segmentLength;
+                    final double midArc = (fromArc + toArc) * 0.5;
+                    final Vec3 pre = movedPath.positionAtArc(fromArc);
+                    final Vec3 thi = movedPath.positionAtArc(toArc);
+                    final Vec3 mid = movedPath.positionAtArc(midArc);
+                    final double rawMid = movedPath.rawAtArc(midArc);
+                    final float roll = RailExtraSupplier.getRollAngle(rail, rawMid);
+                    final Vec3 bakePos;
+                    if (ClientConfig.precisionFix) {
+                        Vec3 chunkOrigin = new Vec3((int) mid.x & ~31, 0, (int) mid.z & ~31);
+                        bakePos = mid.subtract(chunkOrigin);
+                    } else {
+                        bakePos = mid;
+                    }
+                    coveredChunks
+                            .computeIfAbsent(chunkIdFromWorldPos((int) mid.x, (int) mid.z), ignored -> new ArrayList<>())
+                            .add(getLookAtMat(bakePos, pre, thi, roll, yOffset, reverse, interval));
+                }
+                return;
+            }
             final double length = rail.getLength() - ACCEPT_THRESHOLD;
             if (length > 0 && Double.isFinite(length)) {
                 final double segmentLength = length / Math.max(1, Math.round(length / interval));

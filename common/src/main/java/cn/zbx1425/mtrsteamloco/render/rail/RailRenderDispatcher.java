@@ -33,6 +33,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import cn.zbx1425.mtrsteamloco.data.RailModelProperties;
 import cn.zbx1425.mtrsteamloco.gui.DirectNodeScreen;
+import cn.zbx1425.mtrsteamloco.gui.RailMoveToolScreen;
 import cn.zbx1425.mtrsteamloco.Main;
 
 import java.util.*;
@@ -83,6 +84,18 @@ public class RailRenderDispatcher {
             chunkMap.get(chunkId).removeRail(bakedRail);
         }
         bakedRail.dispose();
+    }
+
+    /**
+     * Re-bake one rail after its geometry changed in place (advanced move tool).
+     * The Rail's hash identity must stay stable while it is a map key: mutating
+     * cached data packets here would make the old baked entry unreachable and
+     * leave a duplicate/ghost copy of the rail in the renderer.
+     */
+    public void rebuildRail(Rail rail) {
+        if (rail == null || !railRefMap.containsKey(rail)) return;
+        removeRail(rail);
+        addRail(rail);
     }
 
     public boolean registerRail(Rail rail) {
@@ -176,11 +189,24 @@ public class RailRenderDispatcher {
                 continue;
             }
             if (chunk.isDirty || !chunk.bufferBuilt) {
+                // Outside the move tool, keep the original renderer behaviour:
+                // rebuild one dirty chunk per frame and keep drawing the last
+                // good buffer of the other chunks. Hiding them here made busy
+                // light-updated rail chunks blink periodically.
+                final boolean moveToolActive = RailMoveToolScreen.isCameraActive();
+                final int rebuildBudget = moveToolActive ? 8 : 1;
 #if DEBUG
                     chunk.rebuildBuffer(level);
                     RenderUtil.displayStatusMessage("Rebuilt: " + chunk.getChunkPos().toString());
 #else
-                if (MTRClient.isReplayMod() || buffersRebuilt < 1) chunk.rebuildBuffer(level);
+                if (MTRClient.isReplayMod() || buffersRebuilt < rebuildBudget) {
+                    chunk.rebuildBuffer(level);
+                } else if (moveToolActive) {
+                    // Do not draw the stale buffer of a dirty chunk: it still
+                    // contains the rail at its previous position and would leave
+                    // a ghost while the move tool is dragging.
+                    continue;
+                }
 #endif
                 buffersRebuilt++;
             }

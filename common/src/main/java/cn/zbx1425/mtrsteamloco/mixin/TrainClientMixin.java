@@ -124,123 +124,19 @@ public abstract class TrainClientMixin extends Train implements IGui{
 
 	@Inject(method = "handlePositions", at = @At("HEAD"), remap = false)
 	private void anteHandlePositionsHead(Level world, Vec3[] positions, float ticksElapsed, CallbackInfoReturnable<Boolean> cir) {
-		if (cn.zbx1425.mtrsteamloco.data.Rolling.tickDiag("headEnter")) {
-			cn.zbx1425.mtrsteamloco.Main.LOGGER.info("[ANTE-Roll] HEAD 进入: enableRolling=" + ClientConfig.enableRolling
-					+ " vrc=" + (vehicleRidingClient != null)
-					+ " positions=" + (positions == null ? "null" : String.valueOf(positions.length))
-					+ " trainCars=" + trainCars);
-		}
-		if (!ClientConfig.enableRolling) return;
 		if (vehicleRidingClient == null || positions == null || positions.length < 2) return;
 
+		// Same data hand-off as upstream ANTE 1.1.1's handlePositions: rail roll
+		// is physical car geometry and is always supplied; enableRolling only
+		// controls whether it is composed into the viewer's camera.
 		final float[] rolls = new float[trainCars];
 		for (int i = 0; i < trainCars; i++) {
 			rolls[i] = TrainExtraSupplier.getRollAngleAt((Train) (Object) this, i);
 		}
-
-		if (cn.zbx1425.mtrsteamloco.data.Rolling.tickDiag("headCalc")) {
-			final StringBuilder sb = new StringBuilder();
-			for (float v : rolls) sb.append(v).append(' ');
-			cn.zbx1425.mtrsteamloco.Main.LOGGER.info("[ANTE-Roll] HEAD 已计算: trainId=" + id
-					+ " trainCars=" + trainCars
-					+ " positionsLen=" + positions.length
-					+ " railProgress=" + railProgress
-					+ " spacing=" + spacing
-					+ " rolls=[" + sb.toString().trim() + "]");
-		}
-
 		final VehicleRidingClientExtraSupplier supplier = (VehicleRidingClientExtraSupplier) (Object) vehicleRidingClient;
 		supplier.setReversed(reversed);
 		supplier.setRoll(rolls);
 		supplier.setPositions(positions);
-	}
-
-	protected boolean handlePositions123(Level world, Vec3[] positions, float ticksElapsed) {
-		if (cn.zbx1425.mtrsteamloco.data.Rolling.tickDiag("deadCode")) {
-			cn.zbx1425.mtrsteamloco.Main.LOGGER.info("[ANTE-Roll] ★★ handlePositions123 竟然被调用了 —— setRoll 来自这里！");
-		}
-		final Minecraft client = Minecraft.getInstance();
-		final LocalPlayer clientPlayer = client.player;
-		if (clientPlayer == null) {
-			return false;
-		}
-
-		vehicleRidingClient.begin();
-
-		float[] rolls = new float[trainCars];
-		for (int i = 0; i < trainCars; i++) {
-			float roll = TrainExtraSupplier.getRollAngleAt((Train) (Object) this, i);
-			rolls[i] = roll;
-		}
-		((VehicleRidingClientExtraSupplier) (Object) vehicleRidingClient).setReversed(reversed);
-		((VehicleRidingClientExtraSupplier) (Object) vehicleRidingClient).setRoll(rolls);
-		((VehicleRidingClientExtraSupplier) (Object) vehicleRidingClient).setPositions(positions);
-
-		if (ticksElapsed > 0) {
-			if (isPlayerRiding(clientPlayer)) {
-				final int headIndex = getIndex(0, spacing, false);
-				final int stopIndex = path.get(headIndex).stopIndex - 1;
-
-				if (speedCallback != null) {
-					speedCallback.speedCallback(speed * 20, stopIndex, routeIds);
-				}
-
-				if (announcementCallback != null) {
-					final double targetProgress = distances.get(getPreviousStoppingIndex(headIndex)) + (trainCars + 1) * spacing;
-					if (oldRailProgress < targetProgress && railProgress >= targetProgress) {
-						announcementCallback.announcementCallback(stopIndex, routeIds);
-					}
-				}
-
-				if (lightRailAnnouncementCallback != null && (justOpening() || justMounted)) {
-					lightRailAnnouncementCallback.announcementCallback(stopIndex, routeIds);
-				}
-			}
-
-			final TrainProperties trainProperties = TrainClientRegistry.getTrainProperties(trainId);
-			vehicleRidingClient.movePlayer(uuid -> {
-				final int currentRidingCar = Mth.clamp((int) Math.floor(vehicleRidingClient.getPercentageZ(uuid)), 0, positions.length - 2);
-				final CalculateCarCallback calculateCarCallback = (x, y, z, yaw, pitch, realSpacingRender, doorLeftOpenRender, doorRightOpenRender) -> vehicleRidingClient.setOffsets(uuid, x, y, z, yaw, pitch, transportMode.maxLength == 1 ? spacing : realSpacingRender, width, doorLeftOpenRender, doorRightOpenRender, transportMode.hasPitchAscending, transportMode.hasPitchDescending, trainProperties.riderOffset, trainProperties.riderOffsetDismounting, speed > 0, doorValue == 0, () -> {
-					final boolean isShifting = clientPlayer.isShiftKeyDown();
-					if (Config.shiftToToggleSitting() && !MTRClient.isVivecraft()) {
-						if (isShifting && !previousShifting) {
-							isSitting = !isSitting;
-						}
-						clientPlayer.setPose(isSitting && !client.gameRenderer.getMainCamera().isDetached() ? Pose.CROUCHING : Pose.STANDING);
-					}
-					previousShifting = isShifting;
-				});
-				calculateCar(world, positions, currentRidingCar, 0, (x, y, z, yaw, pitch, realSpacingRender, doorLeftOpenRender, doorRightOpenRender) -> {
-					vehicleRidingClient.moveSelf(id, uuid, realSpacingRender, width, yaw, currentRidingCar, trainCars, doorLeftOpenRender, doorRightOpenRender, !trainProperties.hasGangwayConnection, ticksElapsed);
-
-					final int newRidingCar = Mth.clamp((int) Math.floor(vehicleRidingClient.getPercentageZ(uuid)), 0, positions.length - 2);
-					if (currentRidingCar == newRidingCar) {
-						calculateCarCallback.calculateCarCallback(x, y, z, yaw, pitch, realSpacingRender, doorLeftOpenRender, doorRightOpenRender);
-					} else {
-						calculateCar(world, positions, newRidingCar, 0, calculateCarCallback);
-					}
-				});
-			});
-		}
-
-		vehicleRidingClient.end();
-		justMounted = false;
-
-		final Entity camera = client.cameraEntity;
-		final Vec3 cameraPos = camera == null ? Vec3.ZERO : camera.position();
-		double nearestDistance = Double.POSITIVE_INFINITY;
-		int nearestCar = 0;
-		for (int i = 0; i < trainCars; i++) {
-			final double checkDistance = cameraPos.distanceToSqr(positions[i]);
-			if (checkDistance < nearestDistance) {
-				nearestCar = i;
-				nearestDistance = checkDistance;
-			}
-		}
-		final BlockPos soundPos = RailwayData.newBlockPos(positions[nearestCar].x, positions[nearestCar].y, positions[nearestCar].z);
-		trainSound.playNearestCar(world, soundPos, nearestCar);
-
-		return true;
 	}
 
 	protected void simulateCar(

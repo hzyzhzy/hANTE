@@ -42,6 +42,14 @@ public class RailWrapper{
         supplier.setRollAngleMap(rollAngleMap);
     }
 
+    public Map<Double, Float> getHeightOffsetMap() {
+        return supplier.getHeightOffsetMap();
+    }
+
+    public void setHeightOffsetMap(Map<Double, Float> heightOffsetMap) {
+        supplier.setHeightOffsetMap(heightOffsetMap);
+    }
+
     public void sendUpdateC2S() {
         double length = rail.getLength();
         BlockPos pos0 = getPosition(0).toBlockPos();
@@ -59,6 +67,10 @@ public class RailWrapper{
 
     public float getRollAngle(double value) {
         return RailExtraSupplier.getRollAngle(rail, value);
+    }
+
+    public float getHeightOffset(double value) {
+        return RailExtraSupplier.getHeightOffset(rail, value);
     }
 
     public boolean getRenderReversed() {
