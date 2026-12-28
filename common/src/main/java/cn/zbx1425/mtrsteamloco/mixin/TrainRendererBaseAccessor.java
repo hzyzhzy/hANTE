@@ -53,4 +53,9 @@ public interface TrainRendererBaseAccessor {
     static BlockPos invokeApplyAverageTransform(Vec3 viewOffset, double x, double y, double z) {
         throw new AssertionError();
     }
+
+    @Invoker(remap = false)
+    static void invokeRenderRidingPlayer(Vec3 viewOffset, java.util.UUID playerId, Vec3 position) {
+        throw new AssertionError();
+    }
 }

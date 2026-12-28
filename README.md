@@ -114,7 +114,7 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 - **多人乘员插值修复**：只有本地乘车玩家被列车传送时才同步其 `xo/yo/zo`，不再因附近其他玩家上下车或乘车而抹掉本地行走玩家的逐帧插值。修复自 1.1.1 引入、在 YMTR 3.6.7.4 与 MTR 3.2.2 均可复现的附近乘车导致车外玩家行走卡顿。
 - **跨版本路线缓存防崩溃**：路线路径创建器不再让 MTR 3.2.2 读取较新版本 `PathData` 字节时抛 `VarInt too big`；不兼容缓存记录警告并忽略，需要时用当前版本重建路线。
 - **空气／水面连接预览**：没有实体方块命中时按视线最远 5 方块生成预览，与 MTR4 行为一致。
-- **停稳列车乘员可见性**：零 tick 停靠帧仍发布乘员位置，修复停车后看不见其他乘车玩家及第三人称看不见自己的问题。
+- **停稳列车乘员可见性**：零 tick 停靠帧直接补跑 MTR 的乘员位置发布；停车时无视图偏移，交还原生相机相对渲染避免二次平移，仅移动中使用自定义滚转渲染。修复停车后看不见其他乘客及第三人称看不见自己。
 
 ### 1.2.4 主要变更
 
@@ -458,7 +458,7 @@ Current version: **1.2.5 fix release** (released 2026-12-29), based on upstream 
 - **Multiplayer rider interpolation fix**: reset the local player's `xo/yo/zo` anchors only when that local rider is actually moved by the train, never when nearby passengers update; fixes tick-synced walking stutter outside trains present since 1.1.1 on YMTR 3.6.7.4 and MTR 3.2.2.
 - **Cross-version route cache crash guard**: the route path creator now rejects incompatible cached `PathData` with a warning instead of crashing MTR 3.2.2 with `VarInt too big`.
 - **Air/water rail preview**: when the crosshair ray hits no solid block, preview at the farthest five blocks along the view direction like MTR4.
-- **Stationary rider visibility**: publish rider positions even on zero-tick stopped frames, restoring other riding players and the detached local player model while stopped.
+- **Stationary rider visibility**: publish rider positions on zero-tick stopped frames and use MTR's native null-view-offset renderer while stopped, avoiding a second translation; keep custom rolling only while moving. Fixes invisible passengers and the detached local player model at standstill.
 
 ### 1.2.4 highlights
 

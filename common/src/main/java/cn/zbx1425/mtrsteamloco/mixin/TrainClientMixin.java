@@ -43,7 +43,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -124,15 +123,6 @@ public abstract class TrainClientMixin extends Train implements IGui{
 	@Shadow(remap = false) abstract int getPreviousStoppingIndex(int headIndex);
 	@Shadow(remap = false) abstract boolean justOpening();
 
-	@ModifyVariable(method = "handlePositions", at = @At("HEAD"), argsOnly = true, remap = false)
-	private float hante$updateRidersWhileStationary(float ticksElapsed) {
-		// MTR passes zero ticks while a train sits still. Its handlePositions then skips
-		// movePlayer entirely, so no riderPositions are published and both other riders
-		// and the local player's detached third-person model are not rendered. Feed the
-		// rider-only update a tiny positive step; train movement still uses the real zero.
-		return ticksElapsed == 0.0F ? 1.0E-5F : ticksElapsed;
-	}
-
 	@Inject(method = "handlePositions", at = @At("HEAD"), remap = false)
 	private void anteHandlePositionsHead(Level world, Vec3[] positions, float ticksElapsed, CallbackInfoReturnable<Boolean> cir) {
 		if (vehicleRidingClient == null || positions == null || positions.length < 2) return;
@@ -148,7 +138,54 @@ public abstract class TrainClientMixin extends Train implements IGui{
 		supplier.setReversed(reversed);
 		supplier.setRoll(rolls);
 		supplier.setPositions(positions);
+		if (ticksElapsed <= 0.0F) {
+			hante$publishRiderPositionsWhileStationary(world, positions, ticksElapsed);
+		}
 	}
+
+	/**
+	 * MTR wraps its entire rider publication loop in {@code if (ticksElapsed > 0)}.
+	 * Stopped trains enter with zero and therefore never populate rider positions.
+	 * Run the same publication with the real zero step (so walking percentages do
+	 * not advance) before MTR's own skipped pass returns.
+	 */
+	private void hante$publishRiderPositionsWhileStationary(Level world, Vec3[] positions, float ticksElapsed) {
+		final LocalPlayer clientPlayer = Minecraft.getInstance().player;
+		if (clientPlayer == null) return;
+		if (Boolean.getBoolean("hante.debugStoppedRiders") && (hanteDebugPublicationCounter++ % 120 == 0)) {
+			cn.zbx1425.mtrsteamloco.Main.LOGGER.info("[hANTE][stoppedRider] publish ticksElapsed={} positions={} train={}",
+					ticksElapsed, positions.length, vehicleRidingClient == null ? -1 : ((cn.zbx1425.mtrsteamloco.data.VehicleRidingClientExtraSupplier) vehicleRidingClient).hashCode());
+		}
+		final TrainProperties properties = TrainClientRegistry.getTrainProperties(trainId);
+		vehicleRidingClient.movePlayer(uuid -> {
+			final Runnable playerCallback = () -> {
+				final boolean shifting = clientPlayer.isShiftKeyDown();
+				if (Config.shiftToToggleSitting() && !MTRClient.isVivecraft()) {
+					if (shifting && !previousShifting) isSitting = !isSitting;
+					clientPlayer.setPose(isSitting && !Minecraft.getInstance().options.getCameraType().isFirstPerson()
+							? Pose.CROUCHING : Pose.STANDING);
+				}
+				previousShifting = shifting;
+			};
+			final Train.CalculateCarCallback setRider = (x, y, z, yaw, pitch, realSpacingRender,
+					doorLeftOpenRender, doorRightOpenRender) -> vehicleRidingClient.setOffsets(uuid, x, y, z, yaw, pitch,
+					transportMode.maxLength == 1 ? (double) spacing : realSpacingRender, width,
+					doorLeftOpenRender, doorRightOpenRender, transportMode.hasPitchAscending, transportMode.hasPitchDescending,
+					properties.riderOffset, properties.riderOffsetDismounting, speed > 0.0F, doorValue == 0.0F, playerCallback);
+			final int ridingCar = Mth.clamp((int) Math.floor(vehicleRidingClient.getPercentageZ(uuid)), 0, positions.length - 2);
+			calculateCar(world, positions, ridingCar, 0, (x, y, z, yaw, pitch, realSpacingRender, doorLeftOpenRender, doorRightOpenRender) -> {
+				vehicleRidingClient.moveSelf(id, uuid, realSpacingRender, width, yaw, ridingCar, trainCars,
+						doorLeftOpenRender, doorRightOpenRender, !properties.hasGangwayConnection, ticksElapsed);
+				final int newRidingCar = Mth.clamp((int) Math.floor(vehicleRidingClient.getPercentageZ(uuid)), 0, positions.length - 2);
+				if (ridingCar == newRidingCar) {
+					setRider.calculateCarCallback(x, y, z, yaw, pitch, realSpacingRender, doorLeftOpenRender, doorRightOpenRender);
+				} else {
+					calculateCar(world, positions, newRidingCar, 0, setRider);
+				}
+			});
+		});
+	}
+	@org.spongepowered.asm.mixin.Unique private static int hanteDebugPublicationCounter;
 
 	protected void simulateCar(
 			Level world, int ridingCar, float ticksElapsed,

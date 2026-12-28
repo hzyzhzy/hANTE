@@ -52,6 +52,7 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
     @Unique private Rolling.Rotation prevRotation = Rolling.Rotation.IDENTITY;
     @Unique private final Map<UUID, Float> prevYaw = new HashMap<>();
     @Unique private final Map<UUID, Float> prevPitch = new HashMap<>();
+    @Unique private final Map<UUID, Vec3> hante$publishedRiderPositions = new HashMap<>();
 
     @Shadow(remap = false) private float clientPrevYaw;
     @Shadow(remap = false) private double lastSentX, lastSentY, lastSentZ;
@@ -67,6 +68,7 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
     @Override public void setPositions(Vec3[] value) { this.positions = value; }
     @Override public void setReversed(boolean value) { this.reversed = value; }
     @Override public void removeRider(UUID uuid) {
+        hante$publishedRiderPositions.remove(uuid);
         if (ridingEntities != null) ridingEntities.remove(uuid);
         if (percentagesX != null) percentagesX.remove(uuid);
         if (percentagesZ != null) percentagesZ.remove(uuid);
@@ -83,14 +85,32 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
         if (positions == null) return;
         final boolean noOffset = offset.isEmpty();
         final LocalPlayer client = Minecraft.getInstance().player;
-        riderPositions.forEach((uuid, position) -> {
+        if (ridingEntities != null) {
+            hante$publishedRiderPositions.keySet().removeIf(uuid -> !ridingEntities.contains(uuid));
+        }
+        if (Boolean.getBoolean("hante.debugStoppedRiders") && (hanteDebugCounter++ % 120 == 0)) {
+            cn.zbx1425.mtrsteamloco.Main.LOGGER.info("[hANTE][stoppedRider] cache={} mtr={} riding={} noOffset={} detached={}",
+                    hante$publishedRiderPositions.size(), riderPositions.size(),
+                    ridingEntities == null ? -1 : ridingEntities.size(), noOffset,
+                    Minecraft.getInstance().options.getCameraType() != net.minecraft.client.CameraType.FIRST_PERSON);
+        }
+        hante$publishedRiderPositions.forEach((uuid, position) -> {
             if (client != null && uuid.equals(client.getUUID())) Rolling.setRotation(prevRotation);
-            renderRidingPlayerObserved(getViewOffset(), uuid,
-                    noOffset ? position : position.subtract(offset.get(0), offset.get(1), offset.get(2)));
+            if (noOffset) {
+                // An empty MTR offset list means stopped/boarding. The native renderer
+                // handles that camera-relative branch; our rolling path assumes the
+                // non-null viewOffset used while moving and otherwise translates the
+                // absolute world position a second time, putting the model off-screen.
+                TrainRendererBaseAccessor.invokeRenderRidingPlayer(getViewOffset(), uuid, position);
+            } else {
+                renderRidingPlayerObserved(getViewOffset(), uuid,
+                        position.subtract(offset.get(0), offset.get(1), offset.get(2)));
+            }
         });
         cir.setReturnValue(noOffset ? Vec3.ZERO : new Vec3(offset.get(0), offset.get(1), offset.get(2)));
         cir.cancel();
     }
+    @Unique private static int hanteDebugCounter;
 
     @Inject(method = "setOffsets", remap = false, at = @At("HEAD"), cancellable = true)
     public void setOffsets(UUID uuid, double x, double y, double z, float yaw, float pitch,
@@ -121,7 +141,9 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
         Vector3f vect = mat.transform(playerOff);
         Vec3 playerOffset = vect.toVec3();
         ClientData.updatePlayerRidingOffset(uuid);
-        riderPositions.put(uuid, playerOffset.add(x, y, z));
+        final Vec3 publishedPosition = playerOffset.add(x, y, z);
+        riderPositions.put(uuid, publishedPosition);
+        hante$publishedRiderPositions.put(uuid, publishedPosition);
         if (self) {
             prevRotation = new Rolling.Rotation(x, y, z, yaw,
                     (pitch < 0 ? pitchAscending : pitchDescending) ? pitch : 0F,
