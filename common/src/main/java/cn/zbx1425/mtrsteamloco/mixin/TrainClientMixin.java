@@ -43,6 +43,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.gen.Accessor;
@@ -122,6 +123,15 @@ public abstract class TrainClientMixin extends Train implements IGui{
 
 	@Shadow(remap = false) abstract int getPreviousStoppingIndex(int headIndex);
 	@Shadow(remap = false) abstract boolean justOpening();
+
+	@ModifyVariable(method = "handlePositions", at = @At("HEAD"), argsOnly = true, remap = false)
+	private float hante$updateRidersWhileStationary(float ticksElapsed) {
+		// MTR passes zero ticks while a train sits still. Its handlePositions then skips
+		// movePlayer entirely, so no riderPositions are published and both other riders
+		// and the local player's detached third-person model are not rendered. Feed the
+		// rider-only update a tiny positive step; train movement still uses the real zero.
+		return ticksElapsed == 0.0F ? 1.0E-5F : ticksElapsed;
+	}
 
 	@Inject(method = "handlePositions", at = @At("HEAD"), remap = false)
 	private void anteHandlePositionsHead(Level world, Vec3[] positions, float ticksElapsed, CallbackInfoReturnable<Boolean> cir) {

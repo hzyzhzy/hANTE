@@ -172,8 +172,13 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
             }
             clientPrevYaw = yaw;
         }
-        // Voxy interpolation anchor follows MTR's rider teleport.
-        client.xo = client.getX(); client.yo = client.getY(); client.zo = client.getZ();
+        // Only the local rider is teleported by this path. setOffsets is also called for
+        // remote passengers; resetting the local walker's previous-position anchors for
+        // those calls destroys its frame interpolation and makes walking advance only at
+        // the entity update/tick rate while mouse look remains smooth.
+        if (self) {
+            client.xo = client.getX(); client.yo = client.getY(); client.zo = client.getZ();
+        }
         ci.cancel();
     }
 

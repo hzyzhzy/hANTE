@@ -58,6 +58,8 @@ public final class RailConnectionPreview {
     private static final float SOLID_U = 2.5F / 16.0F;
     private static final float SOLID_V = 8.5F / 16.0F;
     private static final int PREVIEW_LIGHT = LightTexture.FULL_BRIGHT;
+    // MTR4 keeps using the crosshair endpoint when the ray hits only air/water.
+    private static final double OPEN_AIR_REACH = 5.0D;
 
     private static PreviewInfo activeInfo = null;
     private static String cachedRailKey = null;
@@ -97,12 +99,20 @@ public final class RailConnectionPreview {
         if (!transportMode.toString().equals(tag.getString("transport_mode"))) return;
 
         HitResult hitResult = minecraft.hitResult;
-        if (hitResult == null || hitResult.getType() == HitResult.Type.MISS) return;
+        final Vec3 targetLocation;
+        if (hitResult == null || hitResult.getType() == HitResult.Type.MISS) {
+            // Vanilla reports a miss for air and water. MTR4 still previews at the end of
+            // its five-block reach instead of hiding the rail until a solid block is hit.
+            targetLocation = player.getEyePosition(1.0F)
+                    .add(player.getViewVector(1.0F).scale(OPEN_AIR_REACH));
+        } else {
+            targetLocation = hitResult.getLocation();
+        }
         // Ordinary blocks use MTR 4's hit-vector floor: on a full block's top
         // face that is the cell above the surface. A rail node is different:
         // its preview must stay in the node cell itself and inherit the node's
         // facing, even when the crosshair hits the node's top/upper surface.
-        BlockPos hitVectorPos = BlockPos.containing(hitResult.getLocation());
+        BlockPos hitVectorPos = BlockPos.containing(targetLocation);
         BlockPos pointedPos = hitResult instanceof BlockHitResult blockHit ? blockHit.getBlockPos() : hitVectorPos;
         boolean pointedNode = level.getBlockState(pointedPos).getBlock() instanceof mtr.block.BlockNode;
         BlockPos hoverPos = pointedNode ? pointedPos : hitVectorPos;

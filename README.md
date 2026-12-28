@@ -107,7 +107,14 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.2.4 本地验证候选**（尚未发布；最新正式版为 2026-12-26 发布的 1.2.3），基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.5 修复版**（2026-12-29 发布），基线为上游 `alpha` 的 `0506691f`。
+
+### 1.2.5 主要变更
+
+- **多人乘员插值修复**：只有本地乘车玩家被列车传送时才同步其 `xo/yo/zo`，不再因附近其他玩家上下车或乘车而抹掉本地行走玩家的逐帧插值。修复自 1.1.1 引入、在 YMTR 3.6.7.4 与 MTR 3.2.2 均可复现的附近乘车导致车外玩家行走卡顿。
+- **跨版本路线缓存防崩溃**：路线路径创建器不再让 MTR 3.2.2 读取较新版本 `PathData` 字节时抛 `VarInt too big`；不兼容缓存记录警告并忽略，需要时用当前版本重建路线。
+- **空气／水面连接预览**：没有实体方块命中时按视线最远 5 方块生成预览，与 MTR4 行为一致。
+- **停稳列车乘员可见性**：零 tick 停靠帧仍发布乘员位置，修复停车后看不见其他乘车玩家及第三人称看不见自己的问题。
 
 ### 1.2.4 主要变更
 
@@ -444,7 +451,14 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.2.4 local verification candidate** (not yet released; latest stable is 1.2.3, released 2026-12-26), based on upstream `alpha` at `0506691f`.
+Current version: **1.2.5 fix release** (released 2026-12-29), based on upstream `alpha` at `0506691f`.
+
+### 1.2.5 highlights
+
+- **Multiplayer rider interpolation fix**: reset the local player's `xo/yo/zo` anchors only when that local rider is actually moved by the train, never when nearby passengers update; fixes tick-synced walking stutter outside trains present since 1.1.1 on YMTR 3.6.7.4 and MTR 3.2.2.
+- **Cross-version route cache crash guard**: the route path creator now rejects incompatible cached `PathData` with a warning instead of crashing MTR 3.2.2 with `VarInt too big`.
+- **Air/water rail preview**: when the crosshair ray hits no solid block, preview at the farthest five blocks along the view direction like MTR4.
+- **Stationary rider visibility**: publish rider positions even on zero-tick stopped frames, restoring other riding players and the detached local player model while stopped.
 
 ### 1.2.4 highlights
 

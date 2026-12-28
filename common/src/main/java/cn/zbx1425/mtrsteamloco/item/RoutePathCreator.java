@@ -218,12 +218,21 @@ CompoundTag {
     }
 
     public static List<PathData> readPath(CompoundTag compoundTag) {
+        List<PathData> path = new ArrayList<>();
+        if (!compoundTag.contains("path", 7)) return path;
         ByteBuf buf0 = Unpooled.wrappedBuffer(compoundTag.getByteArray("path"));
         FriendlyByteBuf buf = new FriendlyByteBuf(buf0);
-        List<PathData> path = new ArrayList<>();
-        while (buf.isReadable()) {
-            PathData data = new PathData(buf);
-            path.add(data);
+        try {
+            while (buf.isReadable()) {
+                PathData data = new PathData(buf);
+                path.add(data);
+            }
+        } catch (RuntimeException incompatiblePayload) {
+            // PathData's packet layout is MTR-internal and differs between supported versions.
+            // Cached bytes from another MTR version must not crash tooltip/item rendering.
+            Main.LOGGER.warn("Ignoring incompatible route path data ({} decoded segments): {}",
+                    path.size(), incompatiblePayload.getMessage());
+            return new ArrayList<>();
         }
         return path;
     }
