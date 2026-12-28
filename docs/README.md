@@ -1,45 +1,35 @@
-# ANTE: Aphrodite's Nemo's Transit Expansion
+# hANTE
 
-本模组 ANTE（Aphrodite's Nemo's Transit Expansion, 纸板箱的交通扩展）包含一些由 [Zbx1425](https://www.zbx1425.cn) 与 Aphrodite 制作的对 [MTR](https://www.curseforge.com/minecraft/mc-mods/minecraft-transit-railway) 模组本体的实验性扩展功能。作为 MTR 开发贡献者之一，作者希望对这些新颖的功能作为独立扩展模组先行发布、展示与实验，并将稳定的部分稍后合并入 MTR 本体中。
+hANTE 是 [Aphrodite's Nemo's Transit Expansion (MTR-ANTE)](https://github.com/aphrodite281/mtr-ante) 的独立分支，面向 **Minecraft 1.20.1、Forge / Fabric、MTR 3（包括 YMTR）**。本分支侧重兼容性、驾驶与相机手感、性能、轨道与线路编辑，以及稳妥移植上游修复。
 
- 本模组最初在 [Teacon 2022 模组开发茶会](https://www.teacon.cn) 上公开，当时名为蒸汽动力 (MTRSteamLoco)。
+## 当前版本
 
-<style>
-/* This element defines the size the iframe will take.
-   In this example we want to have a ratio of 25:14 */
-.aspect-ratio {
-  position: relative;
-  width: 100%;
-  height: 0;
-  padding-bottom: 56.25%; /* The height of the item will now be 56.25% of the width. */
-}
-/* Adjust the iframe so it's rendered in the outer-width and outer-height of it's parent */
-.aspect-ratio iframe {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  left: 0;
-  top: 0;
-}
-</style>
+**[hANTE 1.2.5 正式版](https://github.com/hzyzhzy/hANTE/releases/tag/1.2.5)** · 2026-12-29 · **协议 11**
 
-<div class="aspect-ratio">
-<iframe src="//player.bilibili.com/player.html?aid=818254400&bvid=BV1kG4y1G7yx&cid=910363279&page=1" scrolling="no" border="0" frameborder="no" framespacing="0" allowfullscreen="true"> </iframe>
-</div>
+- 下载与安装要求见[下载](download.md)。
+- 完整版本记录见[更新日志](changelog.md)。
+- 功能与操作说明见左侧导航。
 
-![Feature Grid](img/featgrid.jpg)
+> 1.2.4 起协议升至 11。多人游戏客户端与服务端必须使用协议兼容的同一代 hANTE，不能与 1.2.3 或更早版本混用。更新前请备份世界；实验性路线工具请先在测试世界验证。
 
-  
-  
-  
-## 物品使用方法与资源包制作说明
+## 1.2.5 修复
 
-请在左侧侧边栏内查看。
-  
-  
-  
-## 下载
+- 附近乘客不再重置本地行走玩家的插值锚点，修复只有附近有人乘车时才出现的车外行走卡顿。
+- 停稳列车继续发布乘员位置，并在无视图偏移时使用原生相机相对渲染；修复停车后第三人称看不见自己与其他乘客。
+- 路线路径创建器遇到跨 MTR 版本的不兼容路径缓存时记录警告并忽略，不再使 MTR 3.2.2 在物品提示阶段崩溃。
+- 轨道连接预览在空气或水面前方未命中实体时，按视线最远 5 方块显示落点。
 
-请参见 [下载](download.md)。
+## 1.2.4 新增
 
-在服务器上使用 NTE 自带的或以资源包导入的含 OBJ 模型的列车时，其他没有安装 NTE 和对应资源包的玩家将不能看到这列车。
+- **轨道连接预览与 Bezier 编辑**：实时预测目标轨道；高级轨道工具支持三分量位移、自由点、旋转、吸附、撤回重做及预设，并可视化拖动 Bezier P1/P2。
+- **乘员与摄像**：移植 ANTE DEV-1307 的滚转、位置与第三人称渲染，加入可调 CRH 风格列车蛇行、虚拟车钩与速度／方向曲线。
+- **编辑工具**：新增铁轨路径编辑器；路线路径创建器按 MTR34 `DepotPathGen` 真正使用选定走线。
+- **兼容与性能**：修复动态贴图释放；改进远坐标精度、方速／电梯／接触网及第三方排队渲染兼容，清理调试路径与无用代码。
+
+## 文档导航
+
+资源包制作者可从[将 OBJ 模型用于列车](trainmodel.md)、[可转动转向架](bogie-rotation.md)、[轨道高度与高级轨道编辑](rail-shaping.md)、[列车蛇行与悬挂](train-hunting.md)及 [JavaScript 支持](js-general.md)开始。Wiki 源文件位于本仓库 `docs/`，由 GitHub Pages 发布。
+
+## 授权与来源
+
+hANTE 保留上游历史与许可证。MTR-ANTE（原名 MTRSteamLoco）由 Zbx1425 创建；上游仓库为 [aphrodite281/mtr-ante](https://github.com/aphrodite281/mtr-ante)。本分支不是准备合并回上游的 PR 分支，也不代表 MTR 官方发行版。

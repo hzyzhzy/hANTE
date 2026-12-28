@@ -13,6 +13,9 @@
   - [直线节点](direct-node.md)
   - [自定义轨道模型](railmodel.md)
   - [轨道高度与高级轨道编辑](rail-shaping.md)
+  - [铁轨与路线路径编辑器](rail-path-editor.md)
+  - [上游实验工具移植](upstream-tools.md)
+  - [列车蛇行与悬挂](train-hunting.md)
 - JavaScript 支持
   - [普遍内容](js-general.md)
   - [资源与环境](js-resources-env.md)
