@@ -75,6 +75,8 @@ public class Main {
 	public static final RegistryObject<ItemWithCreativeTabBase> BRIDGE_CREATOR_1 = new RegistryObject<>(() -> new ItemBridgeCreator(1));
 	public static final RegistryObject<ItemWithCreativeTabBase> COMPOUND_CREATOR = new RegistryObject<>(() -> new CompoundCreator());
 	public static final RegistryObject<ItemWithCreativeTabBase> DISPLACEMENT_TOOL = new RegistryObject<>(() -> new DisplacementTool());
+	public static final RegistryObject<ItemWithCreativeTabBase> RAIL_PATH_EDITOR = new RegistryObject<>(() -> new RailPathEditor());
+	public static final RegistryObject<ItemWithCreativeTabBase> ROUTE_PATH_CREATOR = new RegistryObject<>(() -> new RoutePathCreator());
 
 	#if MC_VERSION <= "12000"
 	public static CreativeModeTab EYE_CANDY_TAB = Registry.getCreativeModeTab(new ResourceLocation(MOD_ID, "eye_candy"), () -> new ItemStack(ITEM_EYE_CANDY.get())).get();
@@ -116,6 +118,8 @@ public class Main {
 			registries.registerItem("bridge_creator_1", BRIDGE_CREATOR_1);
 			registries.registerItem("compound_creator", COMPOUND_CREATOR);
 			registries.registerItem("displacement_tool", DISPLACEMENT_TOOL);
+			registries.registerItem("rail_path_editor", RAIL_PATH_EDITOR);
+			registries.registerItem("route_path_creator", ROUTE_PATH_CREATOR);
 
 			registries.registerSoundEvent("bell", SOUND_EVENT_BELL);
 			PARTICLE_STEAM_SMOKE = registries.createParticleType(true);
@@ -131,6 +135,8 @@ public class Main {
 					PacketUpdateTrainCustomConfigs::receiveUpdateC2S);
 			mtr.Registry.registerNetworkReceiver(PacketReplaceRailNode.C2S,
 					PacketReplaceRailNode::receiveUpdateC2S);
+			mtr.Registry.registerNetworkReceiver(PacketRoutePathCreator.ROUTE_C2S,
+					PacketRoutePathCreator::receiveRouteC2S);
 			mtr.Registry.registerNetworkReceiver(PacketVirtualDrive.PACKET_VIRTUAL_DRIVE,
 					PacketVirtualDrive::receiveVirtualDriveC2S);
 			mtr.Registry.registerTickEvent(VirtualDriveServerData::tick);

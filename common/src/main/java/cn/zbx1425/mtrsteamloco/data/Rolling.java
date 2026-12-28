@@ -1,25 +1,31 @@
 package cn.zbx1425.mtrsteamloco.data;
 
-import net.minecraft.client.Minecraft;
+import cn.zbx1425.mtrsteamloco.ClientConfig;
+import cn.zbx1425.sowcer.math.Matrix4f;
 import cn.zbx1425.sowcer.math.PoseStackUtil;
 import cn.zbx1425.sowcer.math.Vector3f;
-import cn.zbx1425.sowcer.math.Matrix4f;
-import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.PoseStack;
-import cn.zbx1425.mtrsteamloco.ClientConfig;
+import net.minecraft.world.phys.Vec3;
 #if MC_VERSION >= "11903"
 import org.joml.Quaternionf;
-import org.joml.AxisAngle4d;
-#else
-import com.mojang.math.Quaternion;
 #endif
 
+/**
+ * DEV-1307 riding orientation/camera core, with hANTE's optional hunting tilt
+ * layered onto orientation only. Physical placement is owned by the rider
+ * mixin, matching DEV-1307: RY(yaw) * RX(-effectivePitch) * RZ(stockRoll).
+ */
 public class Rolling {
     private static Rotation rotation = Rotation.IDENTITY;
     private static Rotation tempRotation = null;
+#if MC_VERSION >= "11903"
+    private static final Quaternionf SCRATCH_ORIENTATION = new Quaternionf();
+    private static final org.joml.Matrix4f SCRATCH_EYE = new org.joml.Matrix4f();
+    private static final org.joml.Vector3f SCRATCH_VECTOR = new org.joml.Vector3f();
+#endif
 
-    public static void setRotation(Rotation rotation) {
-        tempRotation = rotation;
+    public static void setRotation(Rotation value) {
+        tempRotation = value;
     }
 
     public static void update() {
@@ -32,53 +38,48 @@ public class Rolling {
     }
 
     public static void applyRolling(PoseStack poseStack) {
-        if (!ClientConfig.enableRolling) return;
-        if (rotation.isIdentity()) return;
-        
+        if ((!ClientConfig.enableRolling || rotation.isIdentity()) && !huntingActive()) return;
+#if MC_VERSION >= "11903"
         poseStack.mulPose(getRollQuaternion(true));
+#else
+        poseStack.mulPose(getRollQuaternion(true));
+#endif
     }
 
+    /** Legacy Vector3f entry point retained for binary/source compatibility. */
     public static Vector3f applyRolling(Vector3f pos, float eyeHeight) {
-        if (!ClientConfig.enableRolling) return pos;
         if (rotation.isIdentity()) return pos;
-
-        pos = pos.copy();
         Rotation rot = rotation;
-
-
         Matrix4f mat = new Matrix4f();
-        mat.rotateX(rot.pitch);
         mat.rotateY(rot.yaw);
-        mat.rotateZ(rot.reversed? rot.roll : -rot.roll);
-
-        pos.add(0, -eyeHeight, 0);
-        Vector3f ep = mat.transform(new Vector3f(0, eyeHeight, 0));
-        pos.add(ep);
+        mat.rotateX(-rot.pitch);
+        mat.rotateZ(rot.reversed ? rot.roll : -rot.roll);
+        pos = pos.copy();
+        pos.add(0F, -eyeHeight, 0F);
+        pos.add(mat.transform(new Vector3f(0F, eyeHeight, 0F)));
         return pos;
     }
 
     /**
-     * Upstream ANTE 1.1.1 camera-arm rotation, retaining the camera's world
-     * position in double precision for hANTE's far-coordinate pipeline.
+     * DEV-1307 keeps the camera in the rolled carriage by rotating the eye arm
+     * with RY(yaw)*RX(-pitch)*RZ(roll), regardless of enableRolling. That
+     * switch only controls whether roll is composed into view orientation.
+     * Double-precision world coordinates are retained while the arm itself is
+     * computed with reusable scratch objects.
      */
     public static Vec3 applyRolling(Vec3 pos, float eyeHeight) {
-        if (!ClientConfig.enableRolling) return pos;
-        if (rotation.isIdentity()) return pos;
-
+#if MC_VERSION >= "11903"
         Rotation rot = rotation;
-        Matrix4f mat = new Matrix4f();
-        mat.rotateX(rot.pitch);
-        mat.rotateY(rot.yaw);
-        mat.rotateZ(rot.reversed ? rot.roll : -rot.roll);
-
-        Vector3f rotatedEyeArm = mat.transform(new Vector3f(0, eyeHeight, 0));
-        return new Vec3(
-                pos.x + rotatedEyeArm.x(),
-                pos.y - eyeHeight + rotatedEyeArm.y(),
-                pos.z + rotatedEyeArm.z());
+        if (rot.isIdentity()) return pos;
+        final org.joml.Matrix4f mat = SCRATCH_EYE.identity()
+                .rotateY(rot.yaw).rotateX(-rot.pitch)
+                .rotateZ(rot.reversed ? rot.roll : -rot.roll);
+        final org.joml.Vector3f arm = mat.transformPosition(SCRATCH_VECTOR.set(0F, eyeHeight, 0F));
+        return new Vec3(pos.x + arm.x, pos.y - eyeHeight + arm.y, pos.z + arm.z);
+#else
+        return pos;
+#endif
     }
-
-
 
 #if MC_VERSION >= "11903"
     public static Quaternionf getRollQuaternion() {
@@ -86,34 +87,33 @@ public class Rolling {
     }
 
     public static Quaternionf getRollQuaternion(boolean reversed) {
-        if (rotation.isIdentity() || !ClientConfig.enableRolling) return new Quaternionf();
-
-        Rotation rot = rotation;
-
-        Matrix4f mat = new Matrix4f();
-        mat.rotateX(rot.pitch);
-        mat.rotateY(rot.yaw);
-        Vector3f fp = mat.transform(new Vector3f(0, 0, 1));
-        Quaternionf q = new Quaternionf(new AxisAngle4d(reversed != rot.reversed ? rot.roll : -rot.roll, fp.x(), fp.y(), fp.z()));
-
+        final Quaternionf q = SCRATCH_ORIENTATION.identity();
+        if (rotation.isIdentity() && !huntingActive()) return q;
+        final Rotation rot = rotation;
+        final float roll = reversed != rot.reversed ? rot.roll : -rot.roll;
+        final float pitch = reversed ? rot.pitch : -rot.pitch;
+        q.rotateY(rot.yaw).rotateX(pitch);
+        if (ClientConfig.enableRolling) q.rotateZ(roll);
+        q.rotateY(-rot.yaw);
+        if (huntingActive()) {
+            q.rotateY(rot.huntYaw).rotateX(rot.huntPitch).rotateZ(rot.huntRoll);
+        }
         return q;
     }
-#else
 
-    public static Quaternion getRollQuaternion() {
+    private static boolean huntingActive() {
+        return ClientConfig.enableHuntingCamera && rotation != null && rotation.hasHunting();
+    }
+#else
+    public static com.mojang.math.Quaternion getRollQuaternion() {
         return getRollQuaternion(false);
     }
 
-    public static Quaternion getRollQuaternion(boolean reversed) {
-        if (rotation.isIdentity() || !ClientConfig.enableRolling) return Quaternion.ONE.copy();
-        Rotation rot = rotation;
-
-        Matrix4f mat = new Matrix4f();
-        mat.rotateX(rot.pitch);
-        mat.rotateY(rot.yaw);
-        Vector3f fp = mat.transform(new Vector3f(0, 0, 1));
-        Quaternion q = new Quaternion(fp.asMoj(), reversed != rot.reversed ? rot.roll : -rot.roll, false);
-
+    public static com.mojang.math.Quaternion getRollQuaternion(boolean reversed) {
+        if (rotation.isIdentity()) return com.mojang.math.Quaternion.ONE.copy();
+        final Rotation rot = rotation;
+        final com.mojang.math.Quaternion q = new com.mojang.math.Quaternion(0F, 0F, 0F, 1F);
+        q.mul(com.mojang.math.Quaternion.fromXYZW(0F, (float) Math.sin(rot.yaw / 2), 0F, (float) Math.cos(rot.yaw / 2)));
         return q;
     }
 #endif
@@ -124,15 +124,22 @@ public class Rolling {
         public final float pitch;
         public final float roll;
         public final boolean reversed;
-
-        public static final Rotation IDENTITY = new Rotation(0, 0, 0, 0, 0, 0, false);
+        public final float huntYaw, huntPitch, huntRoll;
+        public static final Rotation IDENTITY = new Rotation(0, 0, 0, 0F, 0F, 0F, false);
 
         public Rotation(double x, double y, double z, float yaw, float pitch, float roll, boolean reversed) {
+            this(x, y, z, yaw, pitch, roll, reversed, 0F, 0F, 0F);
+        }
+
+        public Rotation(double x, double y, double z, float yaw, float pitch, float roll, boolean reversed,
+                        float huntYaw, float huntPitch, float huntRoll) {
             this.pos = new Vector3f(x, y, z);
-            this.yaw = yaw;
-            this.pitch = pitch;
-            this.roll = roll;
-            this.reversed = reversed;
+            this.yaw = yaw; this.pitch = pitch; this.roll = roll; this.reversed = reversed;
+            this.huntYaw = huntYaw; this.huntPitch = huntPitch; this.huntRoll = huntRoll;
+        }
+
+        public boolean hasHunting() {
+            return huntYaw != 0 || huntPitch != 0 || huntRoll != 0;
         }
 
         public boolean isIdentity() {
@@ -140,7 +147,8 @@ public class Rolling {
         }
 
         public Rotation copy() {
-            return new Rotation(pos.x(), pos.y(), pos.z(), yaw, pitch, roll, reversed);
+            return new Rotation(pos.x(), pos.y(), pos.z(), yaw, pitch, roll, reversed,
+                    huntYaw, huntPitch, huntRoll);
         }
     }
 }

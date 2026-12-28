@@ -4,6 +4,7 @@ import mtr.data.Rail;
 import mtr.data.RailType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.BlockPos;
 
 import java.util.Map;
 import java.util.List;
@@ -113,6 +114,15 @@ public interface RailExtraSupplier {
     void changePathMode(int mode);
 
     int getPathMode();
+
+    default BlockPos getPosStart() { return null; }
+    default BlockPos getPosEnd() { return null; }
+
+    /** Returns an independent copy of the custom cubic/general Bezier, or null in arc mode. */
+    default BezierCurve getBezier() { return null; }
+
+    /** Installs an edited control polygon; the rail switches to Bezier path mode. */
+    default void setBezier(BezierCurve curve) { }
 
     static float getVTheta(Rail rail, double verticalCurveRadius) {
         double H = Math.abs(((RailExtraSupplier) rail).getHeight());

@@ -13,7 +13,10 @@ ANTE 提供了一个 GraphicsTexture 类以在模型上使用通过 JS 控制的
 
 - `GraphicsTexture.close(): void`
 
-  释放这张动态贴图所使用的内存。这之后就不能再使用这张贴图了。
+  请求释放这张动态贴图。调用后立即拒绝后续 `upload`，`graphics` 也会被处置；底层 GL 贴图、注册项和 `NativeImage` 会在默认 **10 秒**后统一在客户端渲染线程清理，以便已经提交到本帧的渲染完成。重复调用 `close()` 是安全的空操作。
+
+  清理只移除仍然属于本实例的 `identifier` 注册；即使纹理管理器在等待期间重载或该资源名已被其他贴图占用，本实例自己的 native／GL 资源仍会被释放。这之后不能再把该对象用于绘制或上传。
+
   如果是在列车的 `create` 函数里创建的，就需要在 `dispose` 函数里关闭它，否则将持续占用内存而产生内存泄漏。
 
 - `GraphicsTexture.bufferedImage: BufferedImage`

@@ -1,6 +1,7 @@
 package cn.zbx1425.mtrsteamloco;
 
 import cn.zbx1425.mtrsteamloco.network.PacketScreen;
+import cn.zbx1425.mtrsteamloco.network.PacketRoutePathCreator;
 import cn.zbx1425.mtrsteamloco.network.PacketVersionCheck;
 import cn.zbx1425.mtrsteamloco.network.PacketVirtualDrivingPlayers;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
@@ -41,6 +42,8 @@ public class MainClient {
 
 			RegistryClient.registerNetworkReceiver(PacketVersionCheck.PACKET_VERSION_CHECK, PacketVersionCheck::receiveVersionCheckS2C);
 			RegistryClient.registerNetworkReceiver(PacketScreen.PACKET_SHOW_SCREEN, PacketScreen::receiveScreenS2C);
+			RegistryClient.registerNetworkReceiver(PacketRoutePathCreator.ROUTE_S2C,
+					PacketRoutePathCreator::receiveRouteS2C);
 			RegistryClient.registerNetworkReceiver(PacketVirtualDrivingPlayers.PACKET_VIRTUAL_DRIVING_PLAYERS,
 					PacketVirtualDrivingPlayers.Client::receiveVirtualDrivingPlayersS2C);
 

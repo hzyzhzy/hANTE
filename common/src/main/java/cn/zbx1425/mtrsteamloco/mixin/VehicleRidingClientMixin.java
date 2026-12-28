@@ -1,295 +1,214 @@
 package cn.zbx1425.mtrsteamloco.mixin;
 
-import cn.zbx1425.sowcer.math.Matrix4f;
-import net.minecraft.world.phys.Vec3;
+import cn.zbx1425.mtrsteamloco.data.Rolling;
+import cn.zbx1425.mtrsteamloco.data.TrainHunting;
 import cn.zbx1425.mtrsteamloco.data.VehicleRidingClientExtraSupplier;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
-import mtr.data.*;
-import mtr.data.*;
-import mtr.client.*;
-import mtr.*;
-import mtr.packet.PacketTrainDataGuiClient;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Pose;
-import net.minecraft.client.Camera;
+import cn.zbx1425.sowcer.math.Matrix4f;
+import cn.zbx1425.sowcer.math.PoseStackUtil;
+import cn.zbx1425.sowcer.math.Vector3f;
+import com.mojang.blaze3d.vertex.PoseStack;
+import mtr.client.ClientData;
+import mtr.MTRClient;
+import mtr.data.VehicleRidingClient;
 import mtr.mappings.Utilities;
+import mtr.packet.PacketTrainDataGuiClient;
+import mtr.render.RenderTrains;
+import mtr.render.TrainRendererBase;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import mtr.entity.EntitySeat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import com.mojang.blaze3d.vertex.PoseStack;
-import mtr.render.RenderTrains;
-import cn.zbx1425.sowcer.math.PoseStackUtil;
-import net.minecraft.client.renderer.entity.EntityRenderer;
-import cn.zbx1425.sowcer.math.Matrix4f;
-import cn.zbx1425.sowcer.math.Vector3f;
-import cn.zbx1425.mtrsteamloco.data.Rolling;
-import cn.zbx1425.mtrsteamloco.data.Rolling.Rotation;
-
-import java.util.*;
-
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.Shadow;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Riding placement/render ported from ANTE DEV-1307 (the fix the user verified).
+ * Matrix order RY(yaw) * RX(-effectivePitch) * RZ(stockRoll) is load-bearing.
+ * hANTE hunting is deliberately NOT written into physical offsets here; it is
+ * layered onto camera orientation only so new sway cannot break rail inversion.
+ */
 @Mixin(VehicleRidingClient.class)
 public abstract class VehicleRidingClientMixin implements VehicleRidingClientExtraSupplier {
-
     private float[] roll = new float[0];
-	private Vec3[] positions;
-	private boolean reversed;
+    private Vec3[] positions;
+    private boolean reversed;
+    private boolean hasPitchAscending, hasPitchDescending;
+    @Unique private Rolling.Rotation prevRotation = Rolling.Rotation.IDENTITY;
+    @Unique private final Map<UUID, Float> prevYaw = new HashMap<>();
+    @Unique private final Map<UUID, Float> prevPitch = new HashMap<>();
 
-    @Override
-    public float getRoll(int index) {
-        if (index >= roll.length || index < 0) return 0; 
-        return roll[index];
+    @Shadow(remap = false) private float clientPrevYaw;
+    @Shadow(remap = false) private double lastSentX, lastSentY, lastSentZ;
+    @Shadow(remap = false) private float lastSentTicks;
+    @Shadow(remap = false) private java.util.List<Double> offset;
+    @Shadow(remap = false) private Map<UUID, Float> percentagesX, percentagesZ, newPercentagesX, newPercentagesZ;
+    @Shadow(remap = false) private Map<UUID, Vec3> riderPositions;
+    @Shadow(remap = false) private Set<UUID> ridingEntities;
+    @Shadow(remap = false) private Vec3 getViewOffset() { throw new AssertionError(); }
+
+    @Override public float getRoll(int index) { return index >= 0 && index < roll.length ? roll[index] : 0F; }
+    @Override public void setRoll(float[] rolls) { this.roll = rolls == null ? new float[0] : rolls; }
+    @Override public void setPositions(Vec3[] value) { this.positions = value; }
+    @Override public void setReversed(boolean value) { this.reversed = value; }
+    @Override public void removeRider(UUID uuid) {
+        if (ridingEntities != null) ridingEntities.remove(uuid);
+        if (percentagesX != null) percentagesX.remove(uuid);
+        if (percentagesZ != null) percentagesZ.remove(uuid);
+        if (newPercentagesX != null) newPercentagesX.remove(uuid);
+        if (newPercentagesZ != null) newPercentagesZ.remove(uuid);
     }
 
-    @Override
-    public void setRoll(float[] roll) {
-		this.roll = roll;
+    private static double getValueFromPercentage(double percentage, double total) {
+        return (percentage - 0.5) * total;
     }
 
-	@Override
-	public void setPositions(Vec3[] positions) {
-		this.positions = positions;
-	}
+    @Inject(method = "renderPlayerAndGetOffset", remap = false, at = @At("HEAD"), cancellable = true)
+    private void onRenderPlayerAndGetOffset(CallbackInfoReturnable<Vec3> cir) {
+        if (positions == null) return;
+        final boolean noOffset = offset.isEmpty();
+        final LocalPlayer client = Minecraft.getInstance().player;
+        riderPositions.forEach((uuid, position) -> {
+            if (client != null && uuid.equals(client.getUUID())) Rolling.setRotation(prevRotation);
+            renderRidingPlayerObserved(getViewOffset(), uuid,
+                    noOffset ? position : position.subtract(offset.get(0), offset.get(1), offset.get(2)));
+        });
+        cir.setReturnValue(noOffset ? Vec3.ZERO : new Vec3(offset.get(0), offset.get(1), offset.get(2)));
+        cir.cancel();
+    }
 
-	@Override
-	public void setReversed(boolean reversed) {
-		this.reversed = reversed;
-	}
+    @Inject(method = "setOffsets", remap = false, at = @At("HEAD"), cancellable = true)
+    public void setOffsets(UUID uuid, double x, double y, double z, float yaw, float pitch,
+                           double length, int width, boolean doorLeftOpen, boolean doorRightOpen,
+                           boolean pitchAscending, boolean pitchDescending,
+                           float riderOffset, float riderOffsetDismounting,
+                           boolean shouldSetOffset, boolean shouldSetYaw,
+                           Runnable clientPlayerCallback, CallbackInfo ci) {
+        if (positions == null) return;
+        prevYaw.put(uuid, yaw); prevPitch.put(uuid, pitch);
+        hasPitchAscending = pitchAscending; hasPitchDescending = pitchDescending;
+        final LocalPlayer client = Minecraft.getInstance().player;
+        if (client == null) return;
+        final boolean self = uuid.equals(client.getUUID());
+        final double percentageX = getValueFromPercentage(percentagesX.get(uuid), width);
+        final float riderY = doorLeftOpen && percentageX < 0 || doorRightOpen && percentageX > 1
+                ? riderOffsetDismounting : riderOffset;
+        final int car = Mth.clamp((int) Math.floor(percentagesZ.get(uuid)), 0, positions.length - 2);
+        // DEV-1307 exact order/signs. Do not reorder these transforms.
+        Matrix4f mat = new Matrix4f();
+        mat.rotateY(yaw);
+        mat.rotateX((pitch < 0 ? pitchAscending : pitchDescending) ? -pitch : 0F);
+        mat.translate(0F, -1F, 0F);
+        mat.rotateZ((reversed ? 1 : -1) * getRoll(car));
+        mat.translate(0F, 1F, 0F);
+        Vector3f playerOff = new Vector3f((float) percentageX, riderY,
+                (float) getValueFromPercentage(Mth.frac(percentagesZ.get(uuid)), length));
+        Vector3f vect = mat.transform(playerOff);
+        Vec3 playerOffset = vect.toVec3();
+        ClientData.updatePlayerRidingOffset(uuid);
+        riderPositions.put(uuid, playerOffset.add(x, y, z));
+        if (self) {
+            prevRotation = new Rolling.Rotation(x, y, z, yaw,
+                    (pitch < 0 ? pitchAscending : pitchDescending) ? pitch : 0F,
+                    getRoll(car), reversed);
+            final double moveX = x + playerOffset.x, moveY = y + playerOffset.y, moveZ = z + playerOffset.z;
+            final boolean movePlayer;
+            if (MTRClient.isVivecraft()) {
+                final Entity vehicle = client.getVehicle();
+                if (vehicle instanceof mtr.entity.EntitySeat) {
+                    ((mtr.entity.EntitySeat) vehicle).setPosByTrain(moveX, moveY, moveZ);
+                    movePlayer = false;
+                } else movePlayer = true;
+                final float tempX = percentagesX.get(uuid);
+                final boolean doorOpen = doorLeftOpen && tempX < 0 || doorRightOpen && tempX > 1;
+                final boolean far = Math.abs(lastSentX - moveX) > 2 || Math.abs(lastSentY - moveY) > 2
+                        || Math.abs(lastSentZ - moveZ) > 2;
+                if (doorOpen || MTRClient.getGameTick() - lastSentTicks > 60 && far) {
+                    PacketTrainDataGuiClient.sendUpdateEntitySeatPassengerPosition(moveX, moveY, moveZ);
+                    lastSentX = moveX; lastSentY = moveY; lastSentZ = moveZ; lastSentTicks = MTRClient.getGameTick();
+                }
+            } else movePlayer = true;
+            if (movePlayer) {
+                client.fallDistance = 0F;
+                client.setDeltaMovement(0, 0, 0);
+                client.setSpeed(0F);
+                if (MTRClient.getGameTick() > 40F) client.absMoveTo(moveX, moveY, moveZ);
+            }
+            clientPlayerCallback.run();
+            if (shouldSetOffset) {
+                if (shouldSetYaw) {
+                    float diff = (float) Math.toDegrees(clientPrevYaw - yaw);
+                    if (diff > 180) diff -= 360; else if (diff < -180) diff += 360;
+                    Utilities.incrementYaw(client, diff);
+                }
+                offset.add(x); offset.add(y); offset.add(z);
+                if (MTRClient.isVivecraft()) {
+                    offset.add(playerOffset.x); offset.add(playerOffset.y); offset.add(playerOffset.z);
+                } else {
+                    final float eyeHeight = client.getEyeHeight();
+                    final Vec3 eyeOffset;
+                    if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+                        Vector3f eyeLocal = new Vector3f(playerOff.x(), playerOff.y(), playerOff.z());
+                        eyeLocal.add(0F, eyeHeight, 0F);
+                        eyeOffset = mat.transform(eyeLocal).toVec3();
+                    } else eyeOffset = playerOffset.add(0, eyeHeight, 0);
+                    offset.add(eyeOffset.x); offset.add(eyeOffset.y); offset.add(eyeOffset.z);
+                }
+            }
+            clientPrevYaw = yaw;
+        }
+        // Voxy interpolation anchor follows MTR's rider teleport.
+        client.xo = client.getX(); client.yo = client.getY(); client.zo = client.getZ();
+        ci.cancel();
+    }
 
-	@Override
-	public void removeRider(UUID uuid) {
-		if (ridingEntities != null) ridingEntities.remove(uuid);
-		if (percentagesX != null) percentagesX.remove(uuid);
-		if (percentagesZ != null) percentagesZ.remove(uuid);
-		if (newPercentagesX != null) newPercentagesX.remove(uuid);
-		if (newPercentagesZ != null) newPercentagesZ.remove(uuid);
-	}
-
-
-	@Shadow(remap = false) private float clientPrevYaw;
-	@Shadow(remap = false) private float oldPercentageX;
-	@Shadow(remap = false) private float oldPercentageZ;
-	@Shadow(remap = false) private double lastSentX;
-	@Shadow(remap = false) private double lastSentY;
-	@Shadow(remap = false) private double lastSentZ;
-	@Shadow(remap = false) private float lastSentTicks;
-	@Shadow(remap = false) private int interval;
-	@Shadow(remap = false) private int previousInterval;
-
-	@Shadow(remap = false) private List<Double> offset;
-	@Shadow(remap = false) private Map<UUID, Float> percentagesX;
-	@Shadow(remap = false) private Map<UUID, Float> percentagesZ;
-	@Shadow(remap = false) private Map<UUID, Float> newPercentagesX;
-	@Shadow(remap = false) private Map<UUID, Float> newPercentagesZ;
-	@Shadow(remap = false) private Map<UUID, Vec3> riderPositions;
-	@Shadow(remap = false) private Set<UUID> ridingEntities;
-	@Shadow(remap = false) private ResourceLocation packetId;
-
-	@Shadow(remap = false)
-	private Vec3 getViewOffset() {
-		throw new AssertionError();
-	}
-
-	@Unique
-	private Rotation prevRotation = Rotation.IDENTITY;
-
-	@Inject(method = "renderPlayerAndGetOffset", remap = false, at = @At("HEAD"), cancellable = true)
-	private void onRenderPlayerAndGetOffset(CallbackInfoReturnable<Vec3> cir) {
-		if (positions == null) return;
-
-		final boolean noOffset = offset.isEmpty();
-		final LocalPlayer clientPlayer = Minecraft.getInstance().player;
-
-		riderPositions.forEach((uuid, position) -> {
-			if (clientPlayer != null) {
-				if (uuid.equals(clientPlayer.getUUID())) {
-					Rolling.setRotation(prevRotation);
-				}
-			}
-			
-			if (noOffset) {
-				renderRidingPlayer(getViewOffset(), uuid, position);
-			} else {
-				renderRidingPlayer(getViewOffset(), uuid, position.subtract(offset.get(0), offset.get(1), offset.get(2)));
-			}
-		});
-
-		if (noOffset) {
-			cir.setReturnValue(Vec3.ZERO);
-		} else {
-			cir.setReturnValue(new Vec3(offset.get(0), offset.get(1), offset.get(2)));
-		}
-		cir.cancel();
-	}
-
-	@Unique
-	private Map<UUID, Float> prevYaw = new HashMap<>();
-	private Map<UUID, Float> prevPitch = new HashMap<>();
-
-	private static double getValueFromPercentage(double percentage, double total) {
-		return (percentage - 0.5) * total;
-	}
-
-	@Inject(method = "setOffsets", at = @At("HEAD"), remap = false, cancellable = true)
-	public void setOffsets(UUID uuid, double x, double y, double z, float yaw, float pitch, double length, int width, boolean doorLeftOpen, boolean doorRightOpen, boolean hasPitchAscending, boolean hasPitchDescending, float riderOffset, float riderOffsetDismounting, boolean shouldSetOffset, boolean shouldSetYaw, Runnable clientPlayerCallback, CallbackInfo ci) {
-		if (positions == null) return;
-
-		prevYaw.put(uuid, yaw);
-		prevPitch.put(uuid, pitch);
-
-		final LocalPlayer clientPlayer = Minecraft.getInstance().player;
-		if (clientPlayer == null) {
-			return;
-		}
-
-		final boolean isClientPlayer = uuid.equals(clientPlayer.getUUID());
-		final double percentageX = getValueFromPercentage(percentagesX.get(uuid), width);
-		final float riderOffsetNew = doorLeftOpen && percentageX < 0 || doorRightOpen && percentageX > 1 ? riderOffsetDismounting : riderOffset;
-		int currentRidingCar = Mth.clamp((int) Math.floor(percentagesZ.get(uuid)), 0, positions.length - 2);
-		Matrix4f mat = new Matrix4f();
-		mat.rotateX((pitch < 0 ? hasPitchAscending : hasPitchDescending) ? (float) pitch : 0);
-		mat.rotateY(yaw);//(reversed ? (float)Math.PI : 0)
-		mat.translate(0, -1, 0);
-		mat.rotateZ((reversed ? 1 : -1) * getRoll(currentRidingCar));
-		mat.translate(0, 1, 0);
-		Vector3f playerOff = new Vector3f((float) percentageX, riderOffsetNew, (float) getValueFromPercentage(Mth.frac(percentagesZ.get(uuid)), length));
-		Vector3f vect = mat.transform(playerOff);
-		final Vec3 playerOffset = vect.toVec3();
-		ClientData.updatePlayerRidingOffset(uuid);
-		riderPositions.put(uuid, playerOffset.add(x, y, z));
-
-		if (isClientPlayer) {
-			prevRotation = new Rotation(x, y, z, yaw, (pitch < 0 ? hasPitchAscending : hasPitchDescending) ? (float) pitch : 0, getRoll(currentRidingCar), reversed);
-
-			final double moveX = x + playerOffset.x;
-			final double moveY = y + playerOffset.y;
-			final double moveZ = z + playerOffset.z;
-			final boolean movePlayer;
-
-			if (MTRClient.isVivecraft()) {
-				final Entity vehicle = clientPlayer.getVehicle();
-				if (vehicle instanceof EntitySeat) {
-					((EntitySeat) vehicle).setPosByTrain(moveX, moveY, moveZ);
-					movePlayer = false;
-				} else {
-					movePlayer = true;
-				}
-
-				final float tempPercentageX = percentagesX.get(uuid);
-				final boolean doorOpen = doorLeftOpen && tempPercentageX < 0 || doorRightOpen && tempPercentageX > 1;
-				final boolean movedFar = Math.abs(lastSentX - moveX) > 2 || Math.abs(lastSentY - moveY) > 2 || Math.abs(lastSentZ - moveZ) > 2;
-
-				if (doorOpen || MTRClient.getGameTick() - lastSentTicks > 60 && movedFar) {
-					PacketTrainDataGuiClient.sendUpdateEntitySeatPassengerPosition(moveX, moveY, moveZ);
-					lastSentX = moveX;
-					lastSentY = moveY;
-					lastSentZ = moveZ;
-					lastSentTicks = MTRClient.getGameTick();
-				}
-			} else {
-				movePlayer = true;
-			}
-
-			if (movePlayer) {
-				clientPlayer.fallDistance = 0;
-				clientPlayer.setDeltaMovement(0, 0, 0);
-				clientPlayer.setSpeed(0);
-				if (MTRClient.getGameTick() > 40) {
-					clientPlayer.absMoveTo(moveX, moveY, moveZ);
-				}
-			}
-
-			clientPlayerCallback.run();
-
-			if (shouldSetOffset) {
-				if (shouldSetYaw) {
-					float angleDifference = (float) Math.toDegrees(clientPrevYaw - yaw);
-					if (angleDifference > 180) {
-						angleDifference -= 360;
-					} else if (angleDifference < -180) {
-						angleDifference += 360;
-					}
-					Utilities.incrementYaw(clientPlayer, angleDifference);
-				}
-				offset.add(x);
-				offset.add(y);
-				offset.add(z);
-				if (MTRClient.isVivecraft()) {
-					offset.add(playerOffset.x);
-					offset.add(playerOffset.y);
-					offset.add(playerOffset.z);
-				} else {
-					float eyeHeight = clientPlayer.getEyeHeight();
-					final Vec3 off;
-					if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
-						playerOff.add(0, eyeHeight, 0);
-						off = mat.transform(playerOff).toVec3();
-					} else {
-						off = playerOffset.add(0, eyeHeight, 0);
-					}
-					offset.add(off.x);
-					offset.add(off.y);
-					offset.add(off.z);
-				}
-			}
-
-			clientPrevYaw = yaw;
-		}
-		// Keep Voxy's previous-position interpolation aligned with MTR's rider teleport.
-		final LocalPlayer fixPlayer = Minecraft.getInstance().player;
-		if (fixPlayer != null) {
-			fixPlayer.xo = fixPlayer.getX();
-			fixPlayer.yo = fixPlayer.getY();
-			fixPlayer.zo = fixPlayer.getZ();
-		}
-		ci.cancel();
-	}
-
-	private void renderRidingPlayer(Vec3 viewOffset, UUID playerId, Vec3 playerPositionOffset) {
-		if (positions == null) return;
-		final BlockPos posAverage = TrainRendererBaseAccessor.invokeApplyAverageTransform(viewOffset, playerPositionOffset.x, playerPositionOffset.y, playerPositionOffset.z);
-		if (posAverage == null) {
-			return;
-		}
-		PoseStack matrices = TrainRendererBaseAccessor.getMatrices();
-		Camera camera = TrainRendererBaseAccessor.getCamera();
-		Level world = TrainRendererBaseAccessor.getWorld();
-		matrices.translate(0, RenderTrains.PLAYER_RENDER_OFFSET, 0);
-		
-		final Player renderPlayer = world.getPlayerByUUID(playerId);
-		if (renderPlayer != null && (!playerId.equals(TrainRendererBaseAccessor.getPlayer().getUUID()) || camera.isDetached())) {
-			EntityRenderer<? super Entity> entityrenderer = TrainRendererBaseAccessor.getEntityRenderDispatcher().getRenderer(renderPlayer);
-			Vec3 vec3 = entityrenderer.getRenderOffset(renderPlayer, 1);
-			vec3 = vec3.add(playerPositionOffset);
-			matrices.pushPose();
-			matrices.translate(vec3.x, vec3.y, vec3.z);
-			Float yaw = prevYaw.get(playerId);
-			Float pitch = prevPitch.get(playerId);
-			if (yaw != null && pitch != null) {
-				int currentRidingCar = Mth.clamp((int) Math.floor(percentagesZ.get(playerId)), 0, positions.length - 2);
-				PoseStackUtil.rotX(matrices, pitch);
-				PoseStackUtil.rotY(matrices, yaw);
-				PoseStackUtil.rotZ(matrices, (reversed? 1 : -1) * getRoll(currentRidingCar));
-				PoseStackUtil.rotY(matrices, -yaw);
-				PoseStackUtil.rotX(matrices, -pitch);
-			}
-			matrices.translate(-vec3.x, -vec3.y, -vec3.z);
-			matrices.translate(playerPositionOffset.x, playerPositionOffset.y, playerPositionOffset.z);
-			TrainRendererBaseAccessor.getEntityRenderDispatcher().render(renderPlayer, 0, 0, 0, 0, 1, matrices, TrainRendererBaseAccessor.getVertexConsumers(), 0xF000F0);
-			matrices.popPose();
-		}
-		matrices.popPose();
-	}
+    private void renderRidingPlayerObserved(Vec3 viewOffset, UUID playerId, Vec3 position) {
+        if (positions == null) return;
+        final BlockPos posAverage = TrainRendererBaseAccessor.invokeApplyAverageTransform(
+                viewOffset, position.x, position.y, position.z);
+        if (posAverage == null) return;
+        final PoseStack matrices = TrainRendererBaseAccessor.getMatrices();
+        final Camera camera = TrainRendererBaseAccessor.getCamera();
+        final Level world = TrainRendererBaseAccessor.getWorld();
+        matrices.translate(0F, RenderTrains.PLAYER_RENDER_OFFSET, 0F);
+        final Player renderPlayer = world.getPlayerByUUID(playerId);
+        if (renderPlayer != null && (!playerId.equals(TrainRendererBaseAccessor.getPlayer().getUUID()) || camera.isDetached())) {
+            EntityRenderer<? super Entity> renderer =
+                    TrainRendererBaseAccessor.getEntityRenderDispatcher().getRenderer(renderPlayer);
+            Vec3 anchor = renderer.getRenderOffset(renderPlayer, 1F).add(position);
+            matrices.pushPose();
+            matrices.translate(anchor.x, anchor.y, anchor.z);
+            final Float yaw = prevYaw.get(playerId), pitch = prevPitch.get(playerId);
+            if (yaw != null && pitch != null) {
+                final int car = Mth.clamp((int) Math.floor(percentagesZ.get(playerId)), 0, positions.length - 2);
+                final float p = (pitch < 0 ? hasPitchAscending : hasPitchDescending) ? -pitch : 0F;
+                PoseStackUtil.rotY(matrices, yaw);
+                PoseStackUtil.rotX(matrices, p);
+                PoseStackUtil.rotZ(matrices, (reversed ? 1 : -1) * getRoll(car));
+                PoseStackUtil.rotY(matrices, -yaw);
+            }
+            matrices.translate(-anchor.x, -anchor.y, -anchor.z);
+            matrices.translate(position.x, position.y, position.z);
+            TrainRendererBaseAccessor.getEntityRenderDispatcher().render(renderPlayer,
+                    0, 0, 0, 0F, 1F, matrices,
+                    TrainRendererBaseAccessor.getVertexConsumers(), 0xF000F0);
+            matrices.popPose();
+        }
+        matrices.popPose();
+    }
 }

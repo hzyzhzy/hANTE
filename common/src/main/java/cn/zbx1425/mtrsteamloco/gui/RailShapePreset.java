@@ -32,6 +32,10 @@ public final class RailShapePreset {
     public Map<Double, Float> heightOffsetMap = new HashMap<>();
     public float rollingOffset = 1.435F / 2F;
     public float verticalCurveRadius = 0F;
+    /** Custom path data is stored relative to P0 so presets remain portable. */
+    public boolean bezierMode = false;
+    public double bezierEpsilon = 0.1;
+    public List<Vec3> bezierOffsets = new ArrayList<>();
     public File sourceFile;
 
     public static File directory(File gameDirectory) {
@@ -102,6 +106,12 @@ public final class RailShapePreset {
         root.add("heightOffsetMap", mapToJson(heightOffsetMap));
         root.addProperty("rollingOffset", rollingOffset);
         root.addProperty("verticalCurveRadius", verticalCurveRadius);
+        if (bezierMode && bezierOffsets.size() >= 2) {
+            JsonArray points = new JsonArray();
+            for (Vec3 point : bezierOffsets) points.add(vecToJson(point));
+            root.add("bezierOffsets", points);
+            root.addProperty("bezierEpsilon", bezierEpsilon);
+        }
         return root;
     }
 
@@ -133,6 +143,15 @@ public final class RailShapePreset {
         p.heightOffsetMap = mapFromJson(root.getAsJsonObject("heightOffsetMap"));
         p.rollingOffset = root.has("rollingOffset") ? root.get("rollingOffset").getAsFloat() : 1.435F / 2F;
         p.verticalCurveRadius = root.has("verticalCurveRadius") ? root.get("verticalCurveRadius").getAsFloat() : 0F;
+        if (root.has("bezierOffsets") && root.get("bezierOffsets").isJsonArray()) {
+            for (JsonElement element : root.getAsJsonArray("bezierOffsets")) {
+                if (element.isJsonArray() && element.getAsJsonArray().size() == 3) {
+                    p.bezierOffsets.add(vecFromJson(element.getAsJsonArray()));
+                }
+            }
+            p.bezierMode = p.bezierOffsets.size() >= 2;
+            p.bezierEpsilon = root.has("bezierEpsilon") ? root.get("bezierEpsilon").getAsDouble() : 0.1;
+        }
         return p;
     }
 

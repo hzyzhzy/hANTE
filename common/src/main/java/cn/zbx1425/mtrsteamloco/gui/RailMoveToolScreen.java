@@ -1,6 +1,7 @@
 package cn.zbx1425.mtrsteamloco.gui;
 
 import cn.zbx1425.mtrsteamloco.MainClient;
+import cn.zbx1425.mtrsteamloco.data.BezierCurve;
 import cn.zbx1425.mtrsteamloco.data.RailExtraSupplier;
 import cn.zbx1425.mtrsteamloco.data.RailMoveControlPoint;
 import cn.zbx1425.mtrsteamloco.network.PacketUpdateRail;
@@ -77,6 +78,8 @@ public class RailMoveToolScreen extends Screen {
     private double rotationDragLastAngle;
     private Vec3 rotationDragPivotWorld;
     private int selectedControlIndex = -1;
+    private int selectedBezierHandle = -1;
+    private boolean draggingBezier;
     private boolean placingFreePoint;
     private boolean moved;
     private boolean dragHistoryCaptured;
@@ -118,6 +121,7 @@ public class RailMoveToolScreen extends Screen {
         final List<RailMoveControlPoint> controls;
         final Map<Double, Float> rollAngleMap, heightOffsetMap;
         final float rollingOffset, verticalCurveRadius;
+        final BezierCurve bezier;
 
         EditState(RailExtraSupplier s) {
             moveStart = s.getMoveStart();
@@ -132,6 +136,7 @@ public class RailMoveToolScreen extends Screen {
             heightOffsetMap = s.getHeightOffsetMap() == null ? new HashMap<>() : new HashMap<>(s.getHeightOffsetMap());
             rollingOffset = s.getRollingOffset();
             verticalCurveRadius = s.getVerticalCurveRadius();
+            bezier = s.getPathMode() == 1 ? s.getBezier() : null;
         }
 
         EditState(RailShapePreset p, RailExtraSupplier target) {
@@ -152,6 +157,16 @@ public class RailMoveToolScreen extends Screen {
             heightOffsetMap = new HashMap<>(p.heightOffsetMap);
             rollingOffset = p.rollingOffset;
             verticalCurveRadius = p.verticalCurveRadius;
+            if (p.bezierMode && p.bezierOffsets.size() >= 2) {
+                Vec3 origin = ((Rail) (Object) target).getPosition(0);
+                List<BezierCurve.Vec3> points = new ArrayList<>();
+                for (Vec3 offset : p.bezierOffsets) {
+                    points.add(new BezierCurve.Vec3(origin.x + offset.x, origin.y + offset.y, origin.z + offset.z));
+                }
+                bezier = new BezierCurve(p.bezierEpsilon, points);
+            } else {
+                bezier = null;
+            }
         }
     }
 
@@ -350,6 +365,11 @@ public class RailMoveToolScreen extends Screen {
     }
 
     private static void writeState(RailExtraSupplier s, EditState state, boolean mirror) {
+        if (state.bezier != null) {
+            s.setBezier(mirror ? state.bezier.getTransposition() : state.bezier.copy());
+        } else if (s.getPathMode() != 0) {
+            s.changePathMode(0);
+        }
         s.setMoveStart(mirror ? state.moveEnd : state.moveStart);
         s.setMoveEnd(mirror ? state.moveStart : state.moveEnd);
         s.setRigidTransform(state.rotation, state.rotationTranslation);
@@ -364,6 +384,52 @@ public class RailMoveToolScreen extends Screen {
         s.setHeightOffsetMap(new HashMap<>(state.heightOffsetMap));
         s.setRollingOffset(state.rollingOffset);
         s.setVerticalCurveRadius(state.verticalCurveRadius);
+    }
+
+    private BezierCurve currentBezier() {
+        RailExtraSupplier s = currentSupplier();
+        return s == null || s.getPathMode() != 1 ? null : s.getBezier();
+    }
+
+    /** Switch the selected existing rail between ordinary arcs and an editable cubic Bezier. */
+    private void toggleBezierPath() {
+        RailExtraSupplier forwardSupplier = currentSupplier();
+        Rail forward = getRail();
+        if (forwardSupplier == null || forward == null) return;
+        Rail backward = getBackwardRail();
+        pushUndo();
+        selectedBezierHandle = -1;
+        if (forwardSupplier.getPathMode() == 1) {
+            forwardSupplier.changePathMode(0);
+            if (backward != null) ((RailExtraSupplier) (Object) backward).changePathMode(0);
+            snapStatus = "已恢复原版圆弧模式";
+        } else {
+            forwardSupplier.changePathMode(1);
+            BezierCurve curve = forwardSupplier.getBezier();
+            if (curve == null) return;
+            if (backward != null) ((RailExtraSupplier) (Object) backward).setBezier(curve.getTransposition());
+            snapStatus = "贝塞尔模式：拖动青色 P1/P2 控制点塑形；Shift 精调，G 切换 1/4 栅格";
+        }
+        rebuildBoth(forward, backward);
+        moved = true;
+        dragHistoryCaptured = true;
+        commitOffset();
+    }
+
+    private int bezierHandleAt(double mouseX, double mouseY) {
+        BezierCurve curve = currentBezier();
+        if (curve == null || curve.getPoints().size() < 3) return -1;
+        int best = -1;
+        double bestDistance = 13.0;
+        List<BezierCurve.Vec3> points = curve.getPoints();
+        for (int i = 1; i < points.size() - 1; i++) {
+            BezierCurve.Vec3 p = points.get(i);
+            double[] screen = project(new Vec3(p.x, p.y, p.z));
+            if (screen[2] <= 0.02) continue;
+            double distance = Math.hypot(mouseX - screen[0], mouseY - screen[1]);
+            if (distance < bestDistance) { bestDistance = distance; best = i; }
+        }
+        return best;
     }
 
     private void applyLocalState(EditState state) {
@@ -443,6 +509,14 @@ public class RailMoveToolScreen extends Screen {
         p.heightOffsetMap = new HashMap<>(state.heightOffsetMap);
         p.rollingOffset = state.rollingOffset;
         p.verticalCurveRadius = state.verticalCurveRadius;
+        if (state.bezier != null) {
+            p.bezierMode = true;
+            p.bezierEpsilon = state.bezier.getEpsilon();
+            Vec3 origin = rail.getPosition(0);
+            for (BezierCurve.Vec3 point : state.bezier.getPoints()) {
+                p.bezierOffsets.add(new Vec3(point.x - origin.x, point.y - origin.y, point.z - origin.z));
+            }
+        }
         try {
             p.save(minecraft.gameDirectory);
             snapStatus = "预设已保存: " + p.sourceFile.getName();
@@ -992,9 +1066,9 @@ public class RailMoveToolScreen extends Screen {
     }
 
     private List<MenuItem> menuItems() {
-        String[] labels = {"撤回", "重做", "自由点+", "删除点", "保存预设", "选择预设"};
+        String[] labels = {"撤回", "重做", "自由点+", "删除点", "保存预设", "选择预设", "贝塞尔"};
         boolean[] enabled = {!undoStack.isEmpty(), !redoStack.isEmpty(), selectedControlIndex < 0 || currentSupplier() != null,
-                selectedControlIndex >= 0, true, true};
+                selectedControlIndex >= 0, true, true, currentSupplier() != null};
         List<MenuItem> items = new ArrayList<>();
         int x = 8;
         for (int i = 0; i < labels.length; i++) {
@@ -1018,6 +1092,7 @@ public class RailMoveToolScreen extends Screen {
                     case 3 -> deleteSelectedFreePoint();
                     case 4 -> openSavePresetModal();
                     case 5 -> openSelectPresetModal();
+                    case 6 -> toggleBezierPath();
                     default -> { }
                 }
                 return true;
@@ -1058,6 +1133,7 @@ public class RailMoveToolScreen extends Screen {
             case GLFW.GLFW_KEY_G -> snapEnabled = !snapEnabled;
             case GLFW.GLFW_KEY_T -> snapTargetEnd = (snapTargetEnd + 1) % 3;
             case GLFW.GLFW_KEY_F -> beginFreePointPlacement();
+            case GLFW.GLFW_KEY_B -> toggleBezierPath();
             case GLFW.GLFW_KEY_DELETE, GLFW.GLFW_KEY_BACKSPACE -> deleteSelectedFreePoint();
             default -> { return super.keyPressed(keyCode, scanCode, modifiers); }
         }
@@ -1293,6 +1369,16 @@ public class RailMoveToolScreen extends Screen {
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            int bezierHandle = bezierHandleAt(mouseX, mouseY);
+            if (bezierHandle >= 0) {
+                releaseInputFocus();
+                pushUndo();
+                selectedBezierHandle = bezierHandle;
+                draggingBezier = true;
+                lastDragX = mouseX; lastDragY = mouseY;
+                snapStatus = "拖动 P" + bezierHandle + " 控制点；松开提交，Shift 精调";
+                return true;
+            }
             if (placingFreePoint) {
                 double[] hit = pickCenterlinePoint(mouseX, mouseY);
                 if (hit[0] < 0 || hit[1] > 18.0) {
@@ -1352,6 +1438,32 @@ public class RailMoveToolScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (draggingBezier && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            BezierCurve curve = currentBezier();
+            if (curve == null || selectedBezierHandle < 1 || selectedBezierHandle >= curve.getPoints().size() - 1) return true;
+            BezierCurve.Vec3 point = curve.getPoints().get(selectedBezierHandle);
+            double[] screen = project(new Vec3(point.x, point.y, point.z));
+            if (screen[2] <= 0.02) return true;
+            double worldPerPixel = 2.0 * screen[2] * fovTanHalf() / Math.max(1, height);
+            Vec3 right = rightVector(), up = upVector();
+            Vec3 delta = right.scale(dragX * worldPerPixel).add(up.scale(-dragY * worldPerPixel));
+            double nx = point.x + delta.x, ny = point.y + delta.y, nz = point.z + delta.z;
+            if (snapEnabled && !hasShiftDown()) {
+                nx = Math.round(nx * 4.0) / 4.0; ny = Math.round(ny * 4.0) / 4.0; nz = Math.round(nz * 4.0) / 4.0;
+            }
+            if (!Double.isFinite(nx) || !Double.isFinite(ny) || !Double.isFinite(nz)) return true;
+            point.x = nx; point.y = ny; point.z = nz;
+            BezierCurve updated = new BezierCurve(curve.getEpsilon(), curve.getPoints());
+            RailExtraSupplier supplier = currentSupplier();
+            if (supplier == null) return true;
+            supplier.setBezier(updated);
+            Rail backward = getBackwardRail();
+            if (backward != null) ((RailExtraSupplier) (Object) backward).setBezier(updated.getTransposition());
+            rebuildBoth(getRail(), backward);
+            moved = true;
+            snapStatus = String.format(Locale.ROOT, "P%d = (%.3f, %.3f, %.3f)  曲线长 %.3fM", selectedBezierHandle, nx, ny, nz, updated.getLength());
+            return true;
+        }
         if (orbiting) {
             if (panning) {
                 Vec3 right = rightVector(), up = upVector();
@@ -1421,6 +1533,11 @@ public class RailMoveToolScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE) {
             orbiting = false; panning = false;
+            return true;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingBezier) {
+            draggingBezier = false;
+            commitOffset();
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && rotatingAxis >= 0) {
@@ -1689,6 +1806,28 @@ public class RailMoveToolScreen extends Screen {
         // Center handle: a solid yellow cube using the rail node's exact colour.
         drawCube(matrices, vertexConsumers, center, shift, CUBE_HALF,
                 240, 240, selected == HANDLE_CENTER ? 170 : 100, 255);
+
+        // Editable Bezier control polygon. Endpoints P0/Pn stay on the rail;
+        // cyan interior points are mathematical handles, not extra track nodes.
+        if (supplier.getPathMode() == 1) {
+            BezierCurve curve = supplier.getBezier();
+            if (curve != null && curve.getPoints().size() >= 3) {
+                List<BezierCurve.Vec3> points = curve.getPoints();
+                for (int i = 0; i + 1 < points.size(); i++) {
+                    BezierCurve.Vec3 a = points.get(i), b = points.get(i + 1);
+                    Vec3 from = new Vec3(a.x, a.y, a.z), to = new Vec3(b.x, b.y, b.z);
+                    drawLine(matrices, vertexConsumers,
+                            from.add(0, 0.025, 0), to.add(0, 0.025, 0), shift, 70, 200, 255);
+                }
+                for (int i = 1; i < points.size() - 1; i++) {
+                    BezierCurve.Vec3 p = points.get(i);
+                    boolean activeHandle = i == tool.selectedBezierHandle;
+                    drawCube(matrices, vertexConsumers, new Vec3(p.x, p.y, p.z), shift,
+                            activeHandle ? CUBE_HALF * 1.45 : CUBE_HALF * 1.1,
+                            activeHandle ? 255 : 60, activeHandle ? 230 : 210, activeHandle ? 80 : 255, 255);
+                }
+            }
+        }
 
         // Brush-style yellow alignment preview while hovering a connection-popup row.
         if (tool.modal == Modal.CONNECTION && tool.hoverConnection != null) {

@@ -57,13 +57,18 @@ public abstract class CameraMixin {
             roll.identity();
             return;
         }
-        float eyeHeight = (float) Mth.lerp(p_90580_, this.eyeHeightOld, this.eyeHeight);
-        Vec3 rawPos = getPosition();
-        Vec3 pos = Rolling.applyRolling(rawPos, eyeHeight);
-        if (pos.x != rawPos.x || pos.y != rawPos.y || pos.z != rawPos.z) {
-            setPosition(pos);
+        // Re-anchor only the eye arm along the carbody's tilted normal. MTR
+        // already placed the rider's feet around the carbody pivot; leaving
+        // vanilla world-up eyeHeight here makes the head sit on a horizontal
+        // slab and poke through the roof/floor at the car ends on grades.
+        final float eyeHeight = (float) Mth.lerp(p_90580_, this.eyeHeightOld, this.eyeHeight);
+        final Vec3 rawPos = getPosition();
+        final Vec3 anchored = Rolling.applyRolling(rawPos, eyeHeight);
+        if (anchored.x != rawPos.x || anchored.y != rawPos.y || anchored.z != rawPos.z) {
+            setPosition(anchored);
         }
-        roll = Rolling.getRollQuaternion();
+        // Orientation is a separate reusable quaternion copied into our field.
+        roll.set(Rolling.getRollQuaternion());
     }
 
     @Inject(method = "setup", at = @At("RETURN"))

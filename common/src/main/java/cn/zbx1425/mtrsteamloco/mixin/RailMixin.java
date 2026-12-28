@@ -340,6 +340,11 @@ public abstract class RailMixin implements RailExtraSupplier {
         setRigidTransform(oth.getRotation(), oth.getRotationTranslation());
         setOpeningDirection(oth.getOpeningDirection());
         setRollingOffset(oth.getRollingOffset());
+        if (oth.getPathMode() == 1 && oth.getBezier() != null) {
+            setBezier(oth.getBezier());
+        } else if (getPathMode() != 0) {
+            changePathMode(0);
+        }
     }
 
     @Override
@@ -363,6 +368,16 @@ public abstract class RailMixin implements RailExtraSupplier {
     }
 
     @Override
+    public BlockPos getPosStart() {
+        return nodePosStart != null ? nodePosStart : roundPos(((Rail) (Object) this).getPosition(0));
+    }
+
+    @Override
+    public BlockPos getPosEnd() {
+        return nodePosEnd != null ? nodePosEnd : roundPos(((Rail) (Object) this).getPosition(((Rail) (Object) this).getLength()));
+    }
+
+    @Override
     public void changePathMode(int mode) {
         if (pathMode == mode) return;
         switch (mode) {
@@ -371,9 +386,15 @@ public abstract class RailMixin implements RailExtraSupplier {
         }
     }
 
+    @Override
     public void setBezier(BezierCurve bezier) {
-        this.bezier = bezier;
+        this.bezier = bezier == null ? null : new BezierCurve(bezier);
         if (bezier != null) pathMode = 1;
+    }
+
+    @Override
+    public BezierCurve getBezier() {
+        return bezier == null ? null : new BezierCurve(bezier);
     }
 
     @Inject(method = "<init>(Lnet/minecraft/core/BlockPos;Lmtr/data/RailAngle;Lnet/minecraft/core/BlockPos;Lmtr/data/RailAngle;Lmtr/data/RailType;Lmtr/data/TransportMode;)V", at = @At("TAIL"))

@@ -66,6 +66,7 @@ public abstract class TrainClientMixin extends Train implements IGui{
                                TrainClient.AnnouncementCallback announcementCallback,
                                TrainClient.AnnouncementCallback lightRailAnnouncementCallback, CallbackInfo ci) {
         cn.zbx1425.mtrsteamloco.data.TrainSway.tick((Train) (Object) this, ticksElapsed);
+        cn.zbx1425.mtrsteamloco.data.TrainHunting.tick((Train) (Object) this, ticksElapsed);
     }
 
     @Inject(method = "simulateCar", at = @At("HEAD"), remap = false)

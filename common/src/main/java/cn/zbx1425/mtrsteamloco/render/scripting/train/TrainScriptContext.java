@@ -32,7 +32,6 @@ public class TrainScriptContext extends AbstractScriptContext {
     public TrainDrawCalls scriptResult;
     private TrainDrawCalls scriptResultWriting;
     public Map<Object, DrawCall>[] drawCalls;
-
     public TrainScriptContext(TrainClient train) {
         scriptResult = new TrainDrawCalls(train.trainCars);
         scriptResultWriting = new TrainDrawCalls(train.trainCars);
@@ -51,6 +50,11 @@ public class TrainScriptContext extends AbstractScriptContext {
             entry.commit(drawScheduler, basePose, worldPose, light);
         }
         scriptResult.commitCar(car, drawScheduler, basePose, worldPose, light);
+    }
+
+    /** Cluster models only consume basePose; worldPose is needed by callbacks and positioned sounds. */
+    public boolean needsWorldPose(int car) {
+        return !drawCalls[car].isEmpty() || scriptResult.hasSoundCalls(car);
     }
 
     @Override

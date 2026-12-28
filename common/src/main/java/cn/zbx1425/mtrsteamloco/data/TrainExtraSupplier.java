@@ -32,7 +32,8 @@ public interface TrainExtraSupplier {
     CarPosition[] getCarPositions();
 
     static float getRenderRollAngleAt(Train train, int car) {
-        return getRollAngleAt(train, car) + TrainSway.getSwayRadians(train, car);
+        return getRollAngleAt(train, car) + TrainSway.getSwayRadians(train, car)
+                + (cn.zbx1425.mtrsteamloco.ClientConfig.enableTrainHunting ? (float) TrainHunting.get(train, car).roll : 0F);
     }
 
     static float getRollAngleAt(Train train, int car) {

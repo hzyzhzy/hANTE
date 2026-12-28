@@ -107,7 +107,12 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 
 ## 版本
 
-当前版本：**1.2.3 正式版**（2026-12-26 发布），基线为上游 `alpha` 的 `0506691f`。
+当前版本：**1.2.4 本地验证候选**（尚未发布；最新正式版为 2026-12-26 发布的 1.2.3），基线为上游 `alpha` 的 `0506691f`。
+
+### 1.2.4 主要变更
+
+- **修复动态贴图关闭后不释放**：`GraphicsTexture.close(delay)` 先置关闭标记，延迟任务却又因该标记跳过清理，导致 GL 贴图、native 像素与纹理管理器注册项长期滞留并反复输出 `already closed`。现关闭后只拒绝新上传，延迟清理无条件提交到渲染线程；仅释放仍属于本实例的资源注册，并在纹理管理器重载或名称被复用时仍直接释放自己的 `NativeImage`／GL 贴图。重复关闭、关闭后上传与任务已排队但尚未上传的竞态均有保护。默认关闭仍延迟 10 秒。此问题继承自上游 ANTE 1.1.0，不是 hANTE 1.2.2 新引入的回归。
+- **MTR 4.0 同款轨道信息预览**：手持轨道连接器点选第一个节点后，把准星指向另一个节点**或任意普通方块**，即可实时看到预测轨道模型与高亮条。**指向轨道节点时，预览固定在节点所在的方块内并严格沿用该节点朝向**，即使准星落在节点顶部或上表面也不会浮到节点上方；指向普通方块时，落点按实际命中向量下取整，完整方块上表面即上方一格，预览铺在方块表面而不是陷进方块。近不透明材质色衬底叠加更亮的轨排纹样，单向轨另有箭头。连接器切换到贝塞尔模式时，彩色预览条、3D 模型、长度和坡度全部沿真实 Bezier 曲线重新计算。两端上方的小标题大数值信息卡从上到下显示 **Gradient（中点局部坡度）**、**水平长度**、**水平半径**、**XYZ 偏移**；不对称双半径随端点交换，直线省略半径，贝塞尔省略不适用的原圆弧半径。仅显示客户端预测，不提前写入轨道数据。
 
 ### 1.2.3 主要变更
 
@@ -117,7 +122,11 @@ ATP 默认开启；超过 ATP 红针会触发紧急制动。需要完全手动�
 - **可调轨道高度**：新增与滚转设置同样式的轨道高度编辑器。在 Brush 轨道编辑中开启“应用高度”或在复合轨道创建器中调整；用 `+` 添加节点并横向拖动位置，输入高度（M），支持删除、清空、复制及“调整设置”自定义滑块范围（默认 ±8M）。节点之间余弦平滑过渡，首尾外保持端值；轨道模型与列车路径/转向架同步跟随，支持负高度与上下坡。高度随刷子保存，Rail 网络/存档使用可选扩展字段，旧数据默认无高度偏移。
 - **高级轨道移动工具**：Brush 轨道编辑中“转换为直线节点”下方新增“高级轨道移动工具”。进入后右击节点一侧的轨段末端显示三色 XYZ 轴与中心点：左键拖动轴箭头单轴平移，拖动中心点沿视线平面平移；**只移动这一端，另一端固定**，去另一节点重新打开工具才可移动另一端。WASD 移动建模摄像机，中键旋转、Shift+中键平移，Esc 完成返回；紧凑键位提示位于左下角。右下角 X/Y/Z 输入框可输入精确偏移（米），回车应用并提交。`G` 开关自动吸附，`T` 切换目标段端点，右键指定另一轨段；移动过的轨段会被下次打开时优先作为吸附目标。端点偏移使用五次 smootherstep 过渡权重叠加在原 MTR 曲线上，两侧一阶、二阶影响均为零，保留端部切线及曲率，侧向或斜向移动形成平滑弯折而不是拉伸成斜直线。偏移同时作用于轨道几何与列车路径，随存档/网络同步，不改变节点拓扑；拖动仅刷新本段及反向段的烘焙缓存，不会累积旧轨道残影。
 - **移动后按实际弧长重铺模型**：拉长轨段时不会把原有枕木／轨排直接拉长，而是测量变形后的真实曲线长度，按模型原始重复间距重新计算件数并增加轨排；缩短时减少件数。弯曲时每件模型沿局部切线旋转并按物理弧长均匀分布，因此直轨延长和斜向／转弯移动都保持原模型比例。
-- **连接点、自由点、旋转与预设**：高级轨道移动工具在轨段两端附近显示青色连接点：唯一点直接切换调整末端，多个轨段重叠时弹窗选择，鼠标悬停选项会用黄色曲线预览对应轨段。菜单“自由点+”添加可拖动的洋红塑形点，起终点保持不动；支持多个自由点及删除。新增 XYZ 旋转环，右下角可精确输入局部 XYZ 位移和 RX/RY/RZ 旋转角度。左上角悬浮菜单提供撤回、重做和预设管理；JSON 预设保存在游戏根目录 `hANTE/presets`，可复制到其他客户端，只要目标轨段原始节点间长度一致即可套用。
+- **连接点、自由点、旋转、贝塞尔控制点与预设**：高级轨道移动工具在轨段两端附近显示青色连接点：唯一点直接切换调整末端，多个轨段重叠时弹窗选择，鼠标悬停选项会用黄色曲线预览对应轨段。菜单“自由点+”添加可拖动的洋红塑形点，起终点保持不动；支持多个自由点及删除。新增 XYZ 旋转环，右下角可精确输入局部 XYZ 位移和 RX/RY/RZ 旋转角度。**“贝塞尔”菜单或 `B`** 可将已有轨段切到可编辑贝塞尔：世界中出现青色控制多边形与立体 P1/P2 手柄，左键拖动即可在保持两端不动的前提下改变整段曲线；默认 1/4 方块吸附，Shift 精调。拖动松手提交并同步正反轨，可撤回／重做，自定义控制点也可随形状预设保存。左上角悬浮菜单提供撤回、重做和预设管理；JSON 预设保存在游戏根目录 `hANTE/presets`，可复制到其他客户端，只要目标轨段原始节点间长度一致即可套用。
+- **两套上游 ANTE 实验工具（1.2.4 本地候选）**：
+  - **铁轨路径编辑器**独立创造物品直接接入 hANTE 完整编辑器：右键节点选中最近轨道，再右键空气即可进入与高级工具相同的三维编辑界面（原版显示三轴/中心点，按“贝塞尔”或 `B` 后拖 P1/P2，支持吸附、撤回和预设）。MTR34 参考包的同类界面只有模式按钮，所以这里没有照搬空壳。
+  - **路线路径创建器**按实验代码接入：右键空气打开界面，依次右键轨道节点收集路线段，可改各段轨道类型、停站时间，再填写名称颜色创建直接路线。组件协议升至 **11**，两端都需更新；实验功能可能产生不合法路线，先备份存档。详见 [上游实验工具移植](upstream-tools.md)。
+- **摇晃（hANTE）与摇晃（MTR4）**：设置中新增金色“摇晃（hANTE）”分组，含启用开关、0～200% 可调幅度和默认开启的第一人称相机跟随；原“摇晃”改名“摇晃（MTR4）”，旧式摇摆只让缆车默认开启。hANTE 层按速度与走行距离驱动车体五自由度及转向架高频摆振，不做车钩约束；BBModel、LCD 等脚本物件、门、受电弓、乘车玩家及第一人称相机跟随显示姿态。详见 [列车蛇行与悬挂](train-hunting.md)。
 - **自由点沿中线自由选位，旋转只动所选点**：“自由点+”或 `F` 后整段轨道显示与轨道节点同色的黄色实心导引长条，鼠标在导线上移动显示品红候选立方体，左键点击任意位置创建自由点；它只能位于轨道中心线上。旋转时固定别的点：选中轨道末端，则另一端固定、该末端绕另一端旋转；选中自由点，则两端和其他自由点固定、该自由点绕中心线锚点旋转其位移向量。XYZ 三轴加长到2M；中心手柄为节点同色的实心黄色立方体，自由点为同大小品红立方体。每个所选目标有独立的 RX/RY/RZ 数值。
 
 ### 1.2.2 主要变更
@@ -435,7 +444,12 @@ that never enters view occupies no model memory at all.
 
 ## Version
 
-Current version: **1.2.3 stable release** (released 2026-12-26), based on upstream `alpha` at `0506691f`.
+Current version: **1.2.4 local verification candidate** (not yet released; latest stable is 1.2.3, released 2026-12-26), based on upstream `alpha` at `0506691f`.
+
+### 1.2.4 highlights
+
+- **Fix dynamic textures never being released after close**: `GraphicsTexture.close(delay)` set the closed flag before scheduling cleanup, then the delayed task skipped actual cleanup because that flag was already true. GL textures, native pixel memory and texture-manager registrations accumulated while `already closed` filled the log. Closing now only rejects new uploads; delayed cleanup is always submitted to the render thread, removes the registration only while it still belongs to this instance, and still directly frees its own `NativeImage`/GL texture after a manager reload or identifier reuse. Repeated close, upload-after-close and already-queued GPU uploads are guarded. Default `close()` still delays 10 seconds. The defect is inherited from upstream ANTE 1.1.0, not a new hANTE 1.2.2 regression.
+- **MTR 4 style rail connection preview**: after selecting the first node with a rail connector, aim at another node **or any ordinary block** to see the predicted rail and highlight. **When the crosshair actually targets a rail node, the preview stays in that node's own block cell and inherits the node's facing**, even if the hit is on its top/upper surface; it is never lifted above the node. For an ordinary block, the anchor is the floor of the hit vector, which is the cell above a full block's top face so the ribbon lies on its surface instead of inside it. A nearly opaque material-tinted backing carries a brighter rail/sleeper pattern, with raised one-way arrows when applicable. Switching the connector to Bezier mode rebuilds the coloured ribbon, 3D model, length and gradient along the actual Bezier curve. Cam-facing cards show a small caption above each value, top to bottom: **Gradient** (local mid-curve slope in percent), **Horizontal Length**, **Horizontal Radius/Radii**, **XYZ Offset**. Asymmetric radii swap per endpoint; straight rails omit radius and Bezier mode omits inapplicable circular radii. This is a client-only prediction and never inserts railway data before confirmation.
 
 ### 1.2.3 highlights
 

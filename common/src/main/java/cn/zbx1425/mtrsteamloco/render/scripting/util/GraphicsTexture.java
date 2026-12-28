@@ -29,7 +29,7 @@ public class GraphicsTexture implements Closeable {
     public final Graphics2D graphics;
 
     public final int width, height;
-    private boolean isClosed = false;
+    private volatile boolean isClosed = false;
 
     public GraphicsTexture(int width, int height, ResourceLocation path) {
         this.width = width;
@@ -37,6 +37,7 @@ public class GraphicsTexture implements Closeable {
         dynamicTexture = new DynamicTexture(new NativeImage(width, height, false));
         identifier = path;
         Minecraft.getInstance().execute(() -> {
+            if (isClosed) return;
             Minecraft.getInstance().getTextureManager().register(identifier, dynamicTexture);
         });
         bufferedImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
@@ -63,7 +64,7 @@ public class GraphicsTexture implements Closeable {
 
     public synchronized void upload(BufferedImage image) {
         if (isClosed || dynamicTexture.getPixels() == null) {
-            Main.LOGGER.info("GraphicsTexture already closed");
+            Main.LOGGER.debug("GraphicsTexture already closed");
             return;
         }
 
@@ -118,6 +119,7 @@ public class GraphicsTexture implements Closeable {
 
         if (!RenderSystem.isOnRenderThread()) {
             RenderSystem.recordRenderCall(() -> {
+                if (isClosed) return;
                 try {
                     dynamicTexture.upload();
                 } catch (Exception e) {
@@ -142,26 +144,48 @@ public class GraphicsTexture implements Closeable {
         close(10000);
     }
 
-    public void close(int delay) {
+    public synchronized void close(int delay) {
         if (isClosed) {
-            Main.LOGGER.info("GraphicsTexture already closed");
+            Main.LOGGER.debug("GraphicsTexture already closed");
             return;
         }
         isClosed = true;
         graphics.dispose();
-        executor.schedule(() -> {
-            if (isClosed) {
-                Main.LOGGER.info("GraphicsTexture already closed");
-            } else {
-                Minecraft.getInstance().execute(() -> {
-                    try {
-                        Minecraft.getInstance().getTextureManager().release(identifier);
-                        dynamicTexture.close();
-                    } catch (Exception e) {
-                        Main.LOGGER.error("Failed to close GraphicsTexture", e);
-                    }
-                });
+        // Closing rejects further uploads immediately, but the texture itself
+        // stays available to in-flight renders until the delayed cleanup runs.
+        // The cleanup must run unconditionally: isClosed was already set above.
+        try {
+            executor.schedule(this::queueTextureRelease, Math.max(0, delay), TimeUnit.MILLISECONDS);
+        } catch (RejectedExecutionException e) {
+            Main.LOGGER.warn("GraphicsTexture cleanup executor rejected task, releasing immediately");
+            queueTextureRelease();
+        }
+    }
+
+    private void queueTextureRelease() {
+        try {
+            Minecraft.getInstance().execute(this::releaseTexture);
+        } catch (RuntimeException e) {
+            Main.LOGGER.error("Failed to queue GraphicsTexture release", e);
+        }
+    }
+
+    private void releaseTexture() {
+        try {
+            // The identifier can be supplied explicitly. Only remove the
+            // registration if it is still this instance, then always release
+            // our own NativeImage/GL texture even after a texture-manager reload.
+            if (Minecraft.getInstance().getTextureManager().getTexture(identifier, null) == dynamicTexture) {
+                Minecraft.getInstance().getTextureManager().release(identifier);
             }
-        }, delay, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            Main.LOGGER.error("Failed to release GraphicsTexture registration", e);
+        } finally {
+            try {
+                dynamicTexture.close();
+            } catch (Exception e) {
+                Main.LOGGER.error("Failed to free GraphicsTexture data", e);
+            }
+        }
     }
 }

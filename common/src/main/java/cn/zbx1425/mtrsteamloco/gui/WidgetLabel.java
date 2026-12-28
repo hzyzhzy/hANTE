@@ -15,6 +15,8 @@ import net.minecraft.network.chat.Component;
 
 public class WidgetLabel extends AbstractWidget {
     public boolean alignR = false;
+    /** Text colour used by the ported upstream route-path editor. */
+    public int color = 0xFFFFFFFF;
 
     private final Runnable onClick;
 
@@ -52,8 +54,8 @@ public class WidgetLabel extends AbstractWidget {
                 int offset = (int)(System.currentTimeMillis() / 25 % (textWidth + 40));
                 AbstractScrollWidget.vcEnableScissor(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height);
 #if MC_VERSION >= "12000"
-                guiGraphics.drawString(Minecraft.getInstance().font, lines[i], x - offset, y, -1);
-                guiGraphics.drawString(Minecraft.getInstance().font, lines[i], x + textWidth + 40 - offset, y, -1);
+                guiGraphics.drawString(Minecraft.getInstance().font, lines[i], x - offset, y, color);
+                guiGraphics.drawString(Minecraft.getInstance().font, lines[i], x + textWidth + 40 - offset, y, color);
 #else
                 drawString(matrices, Minecraft.getInstance().font, lines[i], x - offset, y, -1);
                 drawString(matrices, Minecraft.getInstance().font, lines[i], x + textWidth + 40 - offset, y, -1);
@@ -61,7 +63,7 @@ public class WidgetLabel extends AbstractWidget {
                 RenderSystem.disableScissor();
             } else {
 #if MC_VERSION >= "12000"
-                guiGraphics.drawString(Minecraft.getInstance().font, lines[i], x, y, -1);
+                guiGraphics.drawString(Minecraft.getInstance().font, lines[i], x, y, color);
 #else
                 drawString(matrices, Minecraft.getInstance().font, lines[i], x, y, -1);
 #endif

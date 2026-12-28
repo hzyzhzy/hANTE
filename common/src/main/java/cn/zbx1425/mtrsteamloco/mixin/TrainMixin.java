@@ -428,13 +428,6 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 		}
 		final float yaw = (float) Mth.atan2(chord.x, chord.z);
 		final float pitch = chordLength > 1.0E-9 ? (float) asin(chord.y / chordLength) : 0.0f;
-		if (Boolean.getBoolean("hante.debugNativeBogie") && hante$debugComputedPoseCount.getAndIncrement() < 12) {
-			cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
-					"[hANTE][nativeComputed] car=%d bp=[%.3f,%.3f] center=(%.3f,%.3f,%.3f) yaw=%.4f pitch=%.4f b1=(%.3f,%.3f,%.3f)yaw%.3f b2=(%.3f,%.3f,%.3f)yaw%.3f",
-					car, bogiePosition1, bogiePosition2, center.x, center.y, center.z, yaw, pitch,
-					bogie1.position().x, bogie1.position().y, bogie1.position().z, bogie1.yaw(),
-					bogie2.position().x, bogie2.position().y, bogie2.position().z, bogie2.yaw()));
-		}
 		return new CarPosition(new PositionRotation(center, yaw, pitch), java.util.Arrays.asList(bogie1, bogie2));
 	}
 
@@ -472,15 +465,6 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 	public PositionRotation hante$getNativeBogiePose(int carIndex, double bogiePosition) {
 		if (!ClientConfig.enableBogieRotation) return null;
 		if (carIndex < 0 || carIndex >= trainCars || path == null || path.isEmpty() || distances == null) return null;
-		if (Boolean.getBoolean("hante.debugNativeBogie") && hante$debugNativePoseCount.getAndIncrement() < 4) {
-			final float rawPos = cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.getBogiePosition(this);
-			final double[] eff = hante$getCarBogiePositions(carIndex);
-			cn.zbx1425.mtrsteamloco.Main.LOGGER.info(String.format(
-					"[hANTE][nativeAuto] class=%s auto=%s rawPos=%.4f jacobs=%s spacing=%d cars=%d car=%d eff=[%.3f,%.3f] requestedBp=%.3f reversed=%s railProgress=%.3f",
-					this.getClass().getName(), hante$hasNativeAutoBogies(), rawPos,
-					cn.zbx1425.mtrsteamloco.util.NativeBogieProperties.isJacobsBogie(this, rawPos),
-					spacing, trainCars, carIndex, eff[0], eff[1], bogiePosition, reversed, railProgress));
-		}
 		final double totalVehicleLength = trainCars * (double) spacing;
 		final double carRailProgress = (railProgress - (reversed ? totalVehicleLength : 0))
 				+ ((reversed ? 1 : -1) * carIndex * spacing);
@@ -490,9 +474,6 @@ public abstract class TrainMixin implements TrainExtraSupplier, NativeBogiePoseP
 			return null;
 		}
 	}
-
-	@org.spongepowered.asm.mixin.Unique private static final java.util.concurrent.atomic.AtomicInteger hante$debugNativePoseCount = new java.util.concurrent.atomic.AtomicInteger();
-	@org.spongepowered.asm.mixin.Unique private static final java.util.concurrent.atomic.AtomicInteger hante$debugComputedPoseCount = new java.util.concurrent.atomic.AtomicInteger();
 
 	@Override
 	public PositionRotation hante$getNativeSharedBogiePose(int currentCar) {

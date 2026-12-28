@@ -34,6 +34,7 @@ import mtr.data.RailType;
 import mtr.data.Rail;
 import mtr.packet.PacketTrainDataGuiServer;
 import cn.zbx1425.mtrsteamloco.data.RailExtraSupplier;
+import cn.zbx1425.mtrsteamloco.data.RailModifierAccess;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -46,13 +47,23 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemRailModifier.class)
-public abstract class ItemRailModifierMixin extends Item {
+public abstract class ItemRailModifierMixin extends Item implements RailModifierAccess {
     public ItemRailModifierMixin() {
         super(null);
     }
 
     @Shadow(remap = false) RailType railType;
     @Shadow(remap = false) boolean isOneWay;
+
+    @Override
+    public RailType getPreviewRailType() {
+        return railType;
+    }
+
+    @Override
+    public boolean isPreviewOneWay() {
+        return isOneWay;
+    }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level world, Player player, InteractionHand hand) {

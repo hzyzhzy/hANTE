@@ -119,6 +119,60 @@ public final class ConfigScreen {
                 ).setSaveConsumer(checked -> ClientConfig.enableRolling = checked).setDefaultValue(true).build()
         );
 
+        view.addEntry(entryBuilder.startTextDescription(
+                Text.translatable("gui.mtrsteamloco.config.client.hunting_section")
+                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+        ).build());
+        BooleanListEntry huntingToggle = entryBuilder
+                .startBooleanToggle(Text.translatable("gui.mtrsteamloco.config.client.train_hunting"),
+                        ClientConfig.enableTrainHunting)
+                .setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_hunting.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableTrainHunting = checked)
+                .setDefaultValue(true).build();
+        view.addEntry(huntingToggle);
+        view.addEntry(entryBuilder
+                .startIntSlider(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_amplitude"),
+                        Math.round(ClientConfig.trainHuntingIntensity * 100.0f), 0, 200)
+                .setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_amplitude.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.trainHuntingIntensity = value / 100.0f)
+                .setDisplayRequirement(Requirement.isTrue(huntingToggle))
+                .setDefaultValue(100).build());
+        view.addEntry(entryBuilder
+                .startIntSlider(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_lateral"),
+                        Math.round(ClientConfig.trainHuntingLateralScale * 100.0f), 0, 200)
+                .setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_lateral.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.trainHuntingLateralScale = value / 100.0f)
+                .setDisplayRequirement(Requirement.isTrue(huntingToggle))
+                .setDefaultValue(100).build());
+        view.addEntry(entryBuilder
+                .startIntSlider(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_longitudinal"),
+                        Math.round(ClientConfig.trainHuntingLongitudinalScale * 100.0f), 0, 200)
+                .setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_longitudinal.tooltip"))
+                .setSaveConsumer(value -> ClientConfig.trainHuntingLongitudinalScale = value / 100.0f)
+                .setDisplayRequirement(Requirement.isTrue(huntingToggle))
+                .setDefaultValue(100).build());
+        view.addEntry(entryBuilder
+                .startTextDescription(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_speed_curve"))
+                .setDisplayRequirement(Requirement.isTrue(huntingToggle)).build());
+        for (int curveIndex = 0; curveIndex < ClientConfig.TRAIN_HUNTING_SPEED_KNOTS_KMH.length; curveIndex++) {
+            final int knot = curveIndex;
+            view.addEntry(entryBuilder
+                    .startIntSlider(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_speed_knot",
+                                    Math.round(ClientConfig.TRAIN_HUNTING_SPEED_KNOTS_KMH[knot])),
+                            Math.round(ClientConfig.trainHuntingSpeedCurve[knot] * 100.0f), 0, 300)
+                    .setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_hunting_speed_knot.tooltip"))
+                    .setSaveConsumer(value -> ClientConfig.trainHuntingSpeedCurve[knot] = value / 100.0f)
+                    .setDisplayRequirement(Requirement.isTrue(huntingToggle))
+                    .setDefaultValue(Math.round(ClientConfig.DEFAULT_TRAIN_HUNTING_SPEED_CURVE[knot] * 100F)).build());
+        }
+        view.addEntry(entryBuilder
+                .startBooleanToggle(Text.translatable("gui.mtrsteamloco.config.client.hunting_camera"),
+                        ClientConfig.enableHuntingCamera)
+                .setTooltip(Text.translatable("gui.mtrsteamloco.config.client.hunting_camera.tooltip"))
+                .setSaveConsumer(checked -> ClientConfig.enableHuntingCamera = checked)
+                .setDisplayRequirement(Requirement.isTrue(huntingToggle))
+                .setDefaultValue(true).build());
+
         BooleanListEntry swayMasterToggle = entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.sway_master"),
@@ -132,7 +186,7 @@ public final class ConfigScreen {
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.train_sway.tooltip"))
                 .setSaveConsumer(checked -> ClientConfig.enableTrainSway = checked)
                 .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
-                .setDefaultValue(true).build();
+                .setDefaultValue(false).build();
         BooleanListEntry boatSwayToggle = entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.boat_sway"),
@@ -140,7 +194,7 @@ public final class ConfigScreen {
                 ).setTooltip(Text.translatable("gui.mtrsteamloco.config.client.boat_sway.tooltip"))
                 .setSaveConsumer(checked -> ClientConfig.enableBoatSway = checked)
                 .setDisplayRequirement(Requirement.isTrue(swayMasterToggle))
-                .setDefaultValue(true).build();
+                .setDefaultValue(false).build();
         BooleanListEntry cableCarSwayToggle = entryBuilder
                 .startBooleanToggle(
                         Text.translatable("gui.mtrsteamloco.config.client.cable_car_sway"),

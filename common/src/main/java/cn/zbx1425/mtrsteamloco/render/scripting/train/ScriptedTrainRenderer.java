@@ -6,6 +6,7 @@ import cn.zbx1425.mtrsteamloco.render.rail.RailChunkBase;
 import cn.zbx1425.mtrsteamloco.render.RenderSpace;
 import cn.zbx1425.mtrsteamloco.ClientConfig;
 import cn.zbx1425.mtrsteamloco.render.RenderUtil;
+import cn.zbx1425.mtrsteamloco.data.TrainHunting;
 import cn.zbx1425.mtrsteamloco.render.scripting.ScriptContextManager;
 import cn.zbx1425.mtrsteamloco.render.scripting.ScriptHolder;
 import cn.zbx1425.sowcer.math.Matrix4f;
@@ -89,6 +90,7 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         carPose.translate(0, -1, 0);
         carPose.rotateZ(isReversed? -roll : roll);
         carPose.translate(0, 1, 0);
+        TrainHunting.applyScripted(carPose, train, carIndex);
 
         Matrix4f copy = carPose.copy();
 
@@ -132,7 +134,17 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
             basePose.translate(0, -1, 0);
             basePose.rotateZ(isReversed? -roll : roll);
             basePose.translate(0, 1, 0);
+            TrainHunting.applyScripted(basePose, train, carIndex);
             synchronized (trainScripting) {
+                // Most trains submit only ModelCluster attachments (LCD, LEDs,
+                // bogies), which consume basePose. Building/inverting four
+                // matrices for worldPose on every car every frame was pure
+                // render-thread overhead; only callbacks/positioned audio need it.
+                if (trainScripting.needsWorldPose(carIndex)) {
+                    worldPose = TrainHunting.applyWorld(worldPose, train, carIndex,
+                            x + (offset == null ? 0 : offset.x), y + (offset == null ? 0 : offset.y),
+                            z + (offset == null ? 0 : offset.z), yaw, pitch, hasPitch, roll);
+                }
                 trainScripting.commitCar(carIndex, MainClient.drawScheduler, basePose, worldPose, light);
             }
         }
@@ -159,6 +171,8 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         final BlockPos posAverage = applyAverageTransform(train.getViewOffset(), x, y, z);
         if (posAverage == null) return;
         Matrix4f worldPose = RenderSpace.normalizeView(new Matrix4f(matrices.last().pose()).copy());
+        final int huntingCar = Math.max(0, Math.min(train.trainCars - 1,
+                cn.zbx1425.mtrsteamloco.util.NativeBogieRenderContext.getCurrentCar()));
         matrices.pushPose();
 
         final Vec3 connShift;
@@ -174,6 +188,7 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
         PoseStackUtil.rotX(matrices, hasPitch ? pitch : 0);
         final int light = LightTexture.pack(world.getBrightness(LightLayer.BLOCK, posAverage), world.getBrightness(LightLayer.SKY, posAverage));
         Matrix4f pose = new Matrix4f(matrices.last().pose());
+        TrainHunting.apply(pose, train, huntingCar);
         synchronized (trainScripting) {
             trainScripting.scriptResult.commitConn(0, MainClient.drawScheduler, pose, worldPose, light);
             matrices.popPose();

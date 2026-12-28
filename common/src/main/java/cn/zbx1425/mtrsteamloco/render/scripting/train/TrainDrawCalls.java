@@ -48,6 +48,14 @@ public class TrainDrawCalls extends AbstractDrawCalls {
         carDrawLists[car].add(new ClusterDrawCall(model, pose));
     }
 
+    public int carModelCount(int car) {
+        return car < carDrawLists.length ? carDrawLists[car].size() : 0;
+    }
+
+    public boolean hasSoundCalls(int car) {
+        return car >= 0 && car < carSoundLists.length && !carSoundLists[car].isEmpty();
+    }
+
     public void addCarSound(int car, SoundEvent sound, Vector3f position, float volume, float pitch) {
         carSoundLists[car].add(new PlaySoundCall(sound, position, volume, pitch));
     }

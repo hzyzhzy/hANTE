@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import cn.zbx1425.mtrsteamloco.gui.DirectNodeScreen;
 import cn.zbx1425.mtrsteamloco.gui.RailMoveToolScreen;
 import cn.zbx1425.mtrsteamloco.render.RailDistanceRenderer;
+import cn.zbx1425.mtrsteamloco.render.RailConnectionPreview;
 import cn.zbx1425.mtrsteamloco.render.RenderSpace;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
 import cn.zbx1425.mtrsteamloco.util.CatenaryWorkaround;
@@ -82,6 +83,7 @@ public class RenderTrainsMixin implements IGui{
         RenderUtil.commonVertexConsumers = vertexConsumers;
         RenderUtil.commonPoseStack = matrices;
         RenderUtil.updateElapsedTicks();
+        RailConnectionPreview.beforeTrainsRender();
     }
 
     @Redirect(
@@ -135,6 +137,7 @@ public class RenderTrainsMixin implements IGui{
         BufferSourceProxy vertexConsumersProxy = new BufferSourceProxy(vertexConsumers);
         MainClient.drawScheduler.commit(vertexConsumersProxy, MainClient.drawContext);
         vertexConsumersProxy.commit();
+        RailConnectionPreview.renderOverlay(matrices, vertexConsumers);
 
         if (RailMoveToolScreen.isCameraActive()) {
             RailPicker.pickedRail = null;

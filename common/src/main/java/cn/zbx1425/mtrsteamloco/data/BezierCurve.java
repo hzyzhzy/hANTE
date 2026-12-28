@@ -237,6 +237,10 @@ public class BezierCurve {
         return length;
     }
 
+    public double getEpsilon() {
+        return epsilon;
+    }
+
     public boolean isBetween(double x, double y, double z, double radius) {
         if (min == null || max == null) return false;
         Vec3 lower = min.subtract(new Vec3(radius, radius, radius));

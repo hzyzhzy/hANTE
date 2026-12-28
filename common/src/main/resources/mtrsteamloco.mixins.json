@@ -64,7 +64,10 @@
     "RailAngleMixin",
     "ItemNodeModifierBaseMixin",
     "PathFinderMixin",
-    "ItemRailModifierMixin"
+    "ItemRailModifierMixin",
+    "PathDataAccessor",
+    "RouteMixin",
+    "DepotMixin"
   ],
   "server": []
 }

@@ -64,6 +64,12 @@ public class PacketUpdateRail {
 
             extraForward.partialCopyFrom(target);
             extraBackward.partialCopyFrom(target);
+            // Custom control polygons are directional: the return rail uses
+            // the reversed control points of the forward rail.
+            if (extraTarget.getPathMode() == 1 && extraTarget.getBezier() != null) {
+                extraForward.setBezier(extraTarget.getBezier());
+                extraBackward.setBezier(extraTarget.getBezier().getTransposition());
+            }
             // The two stored Rail objects run in opposite directions. Endpoint
             // displacements are world-space vectors at raw position 0 / length,
             // so the backward rail receives the forward rail's endpoints swapped.
