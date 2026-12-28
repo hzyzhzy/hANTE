@@ -1,15 +1,15 @@
-# 上游 ANTE 实验工具移植（1.2.4 本地候选）
+# 上游 ANTE 实验工具移植（hANTE 1.2.4 引入，1.2.5 更新）
 
 ## 铁轨路径编辑器：两套实现并存
 
 - **高级轨道移动工具**：从 Brush 的节点编辑进入，直接获得完整三维编辑器。
 - **创造物品“铁轨路径编辑器”**：上游独立入口 `mtrsteamloco:rail_path_editor`。右键轨道节点按视线方向选最近邻轨段，快捷栏显示首尾坐标；再右键空气，服务端发送该轨完整 Rail，客户端直接打开完整 `RailMoveToolScreen`（不再停留在上游单按钮壳）。原版轨道进去后先显示正常位移工具，点击顶部“贝塞尔”或按 `B` 即进入青色 P1/P2 拖动；吸附、撤回、预设全部与 Brush 入口一致。两者读写同一 Rail 数据。
 
-核对上游 alpha `c9765ead…` 与 MTR34 `2.2.1-DEV-106`：它们的 `RailPathEditorScreen.Bezier.render` 没有绘制或拖动实现，无法直接借鉴出成品。因此保留上游类文件作为溯源，但把独立物品的客户端入口改接 hANTE 已验证架构的完整编辑器。切回原版会重建圆弧，建议先保存预设。
+核对上游 alpha `c9765ead…` 与 MTR34 `2.2.1-DEV-106`：它们的 `RailPathEditorScreen.Bezier.render` 没有绘制或拖动实现，无法直接借鉴出成品。因此独立物品的客户端入口直接改接 hANTE 完整的 `RailMoveToolScreen`；1.2.4 发布前清理时已删除不再被引用的上游预览壳类。切回原版会重建圆弧，建议先保存预设。
 
 ## 路线路径创建器：已移植 MTR34 的实际路径消费
 
-核实 ANTE DEV-1307 与 MTR34 DEV-106：前者的 `ante_path` 仅保存未消费；后者新增 `path/DepotPathGen` 并在车厂生成路线时实际读取 `IRoute.getPathData()`。本候选已从 MTR34 移植该生成器，并用 `DepotMixin` 替换 `Depot.generateMainRoute`：对带自定义路径的路线，车厂→首站与末站→车厂仍自动寻路，站间主路径改为选定 `ante_path`，处理相邻路线接轨、首段反向/重复、站台停站索引、多侧线生成、重复运行索引由正常 `Siding.generateRoute` 处理。自定义路径不足三段时保持原自动寻路。
+核实 ANTE DEV-1307 与 MTR34 DEV-106：前者的 `ante_path` 仅保存未消费；后者新增 `path/DepotPathGen` 并在车厂生成路线时实际读取 `IRoute.getPathData()`。hANTE 1.2.4 起已从 MTR34 移植该生成器，并用 `DepotMixin` 替换 `Depot.generateMainRoute`：对带自定义路径的路线，车厂→首站与末站→车厂仍自动寻路，站间主路径改为选定 `ante_path`，处理相邻路线接轨、首段反向/重复、站台停站索引、多侧线生成、重复运行索引由正常 `Siding.generateRoute` 处理。自定义路径不足三段时保持原自动寻路。社区在 YMTR 3.6.7.4 创建自定义路线并生成列车后确认指定轨道实际生效；MTR 3.2.2 等旧版本读取较新版本写入的 `PathData` 缓存时，1.2.5 会记录警告并忽略不兼容缓存，不再崩溃；需要在当前 MTR 版本重新创建路径。
 
 ## 路线路径创建器：按上游实验代码
 
@@ -20,17 +20,17 @@
 5. 点 Action 配置路线名（默认 `Route Pro Max`）和颜色；至少满足上游硬编码条件后出现“创建路线”。
 6. 点击后服务端把新 `Route` 加入世界并广播。
 
-### 界面本地化与可读性（本地候选）
+### 界面本地化与可读性
 
-上游 `RoutePathCreatorScreen` 大量硬编码英文（标题、按钮、分页状态）且未选轨段时没有操作提示。本地候选补齐中英文资源：标题/空列表指引、撤销末段/清空/路线设置按钮、轨道类型和停站时间输入标签、本地化 RailType 名称、已选段数/页码。轨道类型输入接受英文枚举名（如 PLATFORM）或对应中文名；停站时间单位为秒。物品 tooltip 只读 NBT，不再因查看说明而创建空 `ANTE-Data` 标签。路线创建校验和网络格式保持上游实现。第二版排版把两个编辑框加宽至180像素，并分别留出独立标题行（不再压到前一个输入框）；空路径提示移到按钮下方。针对错误报告中的 IVR 崩溃：堆栈位于第三方 `net.hulan.ksd.mixin.DashboardScreenMixin.onDoneEditingRoute`，其 `editingKSDRoute` 为空，因为它没有为新路线建立并行 KSD 缓存。`PacketRoutePathCreator` 在 IVR 存在时通过反射把新建路线登记到其公开的客户端 routeIdMap/ROUTES；IVR 不存在或内部变化则静默跳过。此为兼容缓解，未修改 IVR JAR，仍需实机验证。
+上游 `RoutePathCreatorScreen` 大量硬编码英文（标题、按钮、分页状态）且未选轨段时没有操作提示。hANTE 补齐中英文资源：标题/空列表指引、撤销末段/清空/路线设置按钮、轨道类型和停站时间输入标签、本地化 RailType 名称、已选段数/页码。轨道类型输入接受英文枚举名（如 PLATFORM）或对应中文名；停站时间单位为秒。物品 tooltip 只读 NBT，不再因查看说明而创建空 `ANTE-Data` 标签。服务端接收后补齐路线平台列表并广播，使新路线可以立即部署；协议版本 11。针对错误报告中的 IVR 崩溃：堆栈位于第三方 `net.hulan.ksd.mixin.DashboardScreenMixin.onDoneEditingRoute`，其 `editingKSDRoute` 为空，因为它没有为新路线建立并行 KSD 缓存。`PacketRoutePathCreator` 在 IVR 存在时通过反射把新建路线登记到其公开的客户端 routeIdMap/ROUTES；IVR 不存在或内部变化则静默跳过。此为兼容缓解，未修改 IVR JAR，亦未覆盖 IVR 所有版本组合。
 
 ### 实验性边界
 
 - 代码大体保持上游原样，包括简化甚至未完全启用的校验；可能生成列车无法正常执行、甚至影响存档的路线。**先在备份存档/测试世界使用，不要在正在运营的公共服务器直接试。**
 - 只按 `TransportMode.TRAIN` 创建；不是公交、轮渡、飞机通用路线。结果不等同于正常 MTR 路线界面的校验和兼容保证。
-- `RouteMixin` 把自定义 path 附加进 Route 的保存与网络格式，因此协议升至 **11**；两端必须同时用同一候选。旧 hANTE 10 不能加入。
+- `RouteMixin` 把自定义 path 附加进 Route 的保存与网络格式，因此协议升至 **11**；两端必须同时使用协议 11 的 hANTE 版本。旧 hANTE 10 不能加入。
 - 发生错误时需记录日志、出错路径与操作步骤，再决定修正哪个实验分支；本轮未做自动回滚或安全校验增强。
 
 ## 验证口径
 
-本轮完成编译、双端 remap、Forgix 合并、ZIP 资产/类存在校验。实验工具的实际选轨按钮、路线创建保存与重载需要实机验证；编译通过不代表实验路线安全或所有 YMTR 运行时注入点已验收。
+1.2.5 正式包完成 Forge／Fabric remap、Forgix 合并及校验和核对；自定义路线实际走线与停车乘员可见性已由社区双客户端验证。实验工具仍可能接受异常拓扑，不能据编译通过推导任意路线都安全；路线工具异常请附日志、路径段与复现步骤。
