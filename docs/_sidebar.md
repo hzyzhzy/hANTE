@@ -3,6 +3,7 @@
   - [特性功能](feature.md)
   - [下载](download.md)
   - [更新日志](changelog.md)
+  - [Minecraft 1.19.2 适配说明](minecraft-1.19.2.md)
 - 物品使用与资源包制作
   - [OBJ 模型格式](objschem.md)
   - [将 OBJ 模型用于列车](trainmodel.md)

@@ -1,3 +1,4 @@
+#if MC_VERSION >= "12000"
 package cn.zbx1425.mtrsteamloco.gui;
 
 import java.util.Locale;
@@ -465,3 +466,4 @@ public class DriveConsoleOverlay implements IGui {
       automatic = !trainClient.isCurrentlyManual();
    }
 }
+#endif

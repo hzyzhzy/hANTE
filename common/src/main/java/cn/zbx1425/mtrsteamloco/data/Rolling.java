@@ -112,9 +112,16 @@ public class Rolling {
     public static com.mojang.math.Quaternion getRollQuaternion(boolean reversed) {
         if (rotation.isIdentity()) return com.mojang.math.Quaternion.ONE.copy();
         final Rotation rot = rotation;
-        final com.mojang.math.Quaternion q = new com.mojang.math.Quaternion(0F, 0F, 0F, 1F);
-        q.mul(com.mojang.math.Quaternion.fromXYZW(0F, (float) Math.sin(rot.yaw / 2), 0F, (float) Math.cos(rot.yaw / 2)));
-        return q;
+        // Mojang's pre-1.19.3 quaternion: rotate around the rolled carbody normal.
+        final Matrix4f axisMatrix = new Matrix4f();
+        axisMatrix.rotateX(rot.pitch);
+        axisMatrix.rotateY(rot.yaw);
+        final Vector3f normal = axisMatrix.transform(new Vector3f(0F, 0F, 1F));
+        return new com.mojang.math.Quaternion(normal.asMoj(),
+                reversed != rot.reversed ? rot.roll : -rot.roll, false);
+    }
+    private static boolean huntingActive() {
+        return false;
     }
 #endif
 

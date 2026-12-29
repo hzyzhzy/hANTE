@@ -54,7 +54,11 @@ public abstract class CameraMixin {
     )
     private void injectSetup(BlockGetter p_90576_, Entity p_90577_, boolean p_90578_, boolean p_90579_, float p_90580_, CallbackInfo ci) {
         if (RailMoveToolScreen.isCameraActive()) {
-            roll.identity();
+            #if MC_VERSION >= "11903"
+            roll = new Quaternionf(0.0F, 0.0F, 0.0F, 1.0F);
+            #else
+            roll = new Quaternion(0.0F, 0.0F, 0.0F, 1.0F);
+            #endif
             return;
         }
         // Re-anchor only the eye arm along the carbody's tilted normal. MTR
@@ -68,7 +72,7 @@ public abstract class CameraMixin {
             setPosition(anchored);
         }
         // Orientation is a separate reusable quaternion copied into our field.
-        roll.set(Rolling.getRollQuaternion());
+        roll = Rolling.getRollQuaternion();
     }
 
     @Inject(method = "setup", at = @At("RETURN"))
@@ -76,7 +80,11 @@ public abstract class CameraMixin {
                                            float partialTick, CallbackInfo ci) {
         if (!RailMoveToolScreen.isCameraActive()) return;
         setPosition(RailMoveToolScreen.cameraPosition());
-        roll.identity();
+        #if MC_VERSION >= "11903"
+        roll = new Quaternionf(0.0F, 0.0F, 0.0F, 1.0F);
+        #else
+        roll = new Quaternion(0.0F, 0.0F, 0.0F, 1.0F);
+        #endif
         setRotation(RailMoveToolScreen.cameraYaw(), RailMoveToolScreen.cameraPitch());
     }
 

@@ -46,10 +46,12 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
         if (RenderUtil.shouldSkipRenderTrain(train)) ci.cancel();
     }
 
+    #if MC_VERSION >= "12000"
     @org.spongepowered.asm.mixin.Unique
     private static final ThreadLocal<org.joml.Matrix4f> hante$noSwayPose = new ThreadLocal<>();
     @org.spongepowered.asm.mixin.Unique
     private static final ThreadLocal<org.joml.Matrix4f> hante$savedGripPose = new ThreadLocal<>();
+    #endif
     @org.spongepowered.asm.mixin.Unique
     private static final ThreadLocal<Boolean> hante$connectionInRidingSpace = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -70,9 +72,11 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
 
         float sway = cn.zbx1425.mtrsteamloco.data.TrainSway.getSwayRadians(train, carIndex);
         boolean cableCar = train.transportMode == mtr.data.TransportMode.CABLE_CAR;
+        #if MC_VERSION >= "12000"
         if (cableCar) {
             hante$noSwayPose.set(new org.joml.Matrix4f(matrices.last().pose()));
         }
+        #endif
         if (sway != 0F) {
             // Must match ScriptedTrainRenderer's roll sign or JS LCDs sway opposite to the body.
             float swayAngle = isReversed ? sway : -sway;
@@ -112,14 +116,15 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
                 appliedHuntingRoll = -huntRoll;
             }
             matrices.translate(hunting.lateral * direction, 0, -hunting.longitudinal * direction);
-            if (Math.abs(huntYaw) > 1.E-6F) matrices.mulPose(new org.joml.Quaternionf().rotationY(-huntYaw));
-            if (Math.abs(huntPitch) > 1.E-6F) matrices.mulPose(new org.joml.Quaternionf().rotationX(huntPitch));
+            if (Math.abs(huntYaw) > 1.E-6F) PoseStackUtil.rotY(matrices, -huntYaw);
+            if (Math.abs(huntPitch) > 1.E-6F) PoseStackUtil.rotX(matrices, huntPitch);
         }
         // Native bogie cancellation must know the total visual roll actually
         // applied above (real rail roll + Sway(MTR4) + Sway(hANTE)).
         hante$nativeAppliedRoll = appliedRoll + appliedHuntingRoll;
     }
 
+#if MC_VERSION >= "12000"
     @Inject(method = "renderCar",
             at = @At(value = "INVOKE", target = "Lmtr/model/ModelCableCarGrip;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", shift = At.Shift.BEFORE),
             remap = false, require = 0)
@@ -149,6 +154,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
         matrices.last().pose().set(saved);
         hante$savedGripPose.remove();
     }
+    #endif
 
     @Redirect(method = "renderCar",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0),
@@ -253,6 +259,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
      * Four call sites exist in renderCar: Jacobs-bogie outer bogies (0, 1) and ordinary
      * car bogies (2, 3). Redirect them individually so Fabric/Forge need exact call counts.
      */
+    #if MC_VERSION >= "12000"
     @Redirect(method = "renderCar", at = @At(value = "INVOKE", target = "Lmtr/model/ModelBogie;render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V", ordinal = 0), remap = true)
     private void hante$steerNativeBogie0(ModelBogie model, PoseStack poseStack, MultiBufferSource vertexConsumers, int light, int zOffset) {
         hante$renderSteeredNativeBogie(model, poseStack, vertexConsumers, light, zOffset);
@@ -355,6 +362,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
         }
         model.render(poseStack, vertexConsumers, light, zOffset);
     }
+#endif
 
     @org.spongepowered.asm.mixin.Unique
     private static float hante$wrapAngle(float angle) {

@@ -5,7 +5,9 @@ import cn.zbx1425.mtrsteamloco.Main;
 import cn.zbx1425.mtrsteamloco.MainClient;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
 import cn.zbx1425.mtrsteamloco.gui.ConfigScreen;
+#if MC_VERSION >= "12000"
 import cn.zbx1425.mtrsteamloco.gui.VirtualDriveHmi;
+#endif
 import cn.zbx1425.mtrsteamloco.game.DriveInputHandler;
 import cn.zbx1425.mtrsteamloco.render.RenderUtil;
 import cn.zbx1425.mtrsteamloco.render.train.SteamSmokeParticle;

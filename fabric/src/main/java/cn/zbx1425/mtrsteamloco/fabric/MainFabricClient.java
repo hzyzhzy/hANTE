@@ -5,7 +5,9 @@ import cn.zbx1425.mtrsteamloco.Main;
 import cn.zbx1425.mtrsteamloco.MainClient;
 import cn.zbx1425.mtrsteamloco.gui.ConfigScreen;
 import cn.zbx1425.mtrsteamloco.gui.ScriptDebugOverlay;
+#if MC_VERSION >= "12000"
 import cn.zbx1425.mtrsteamloco.gui.VirtualDriveHmi;
+#endif
 import cn.zbx1425.mtrsteamloco.game.DriveInputHandler;
 import cn.zbx1425.mtrsteamloco.game.TrainVirtualDrive;
 import cn.zbx1425.mtrsteamloco.network.PacketVirtualDrive;
@@ -113,7 +115,9 @@ public class MainFabricClient implements ClientModInitializer {
 			if (TrainVirtualDrive.activeTrain != null) {
 				TrainVirtualDrive.keepAlive();
 				DriveInputHandler.tick();
+#if MC_VERSION >= "12000"
 				VirtualDriveHmi.render(guiGraphics);
+#endif
 			}
 			ScriptDebugOverlay.render(guiGraphics);
 		});

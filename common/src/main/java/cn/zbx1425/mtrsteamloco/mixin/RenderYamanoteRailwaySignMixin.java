@@ -10,14 +10,14 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-#if MC_VERSION < "12000"
+#if MC_VERSION < "11900"
 import top.mcmtr.blocks.BlockYamanoteRailwaySign;
 #endif
 
 @Pseudo
 @Mixin(targets = "top/mcmtr/render/RenderYamanoteRailwaySign")
 public class RenderYamanoteRailwaySignMixin {
-    #if MC_VERSION < "12000"
+    #if MC_VERSION < "11900"
     @Redirect(method = "lambda$render$0", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;translate(DDD)V", ordinal = 0))
     private static void lambdaRender$0(PoseStack instance, double x, double y, double z, BlockYamanoteRailwaySign.TileEntityRailwaySign entity) {
         var cameraPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();

@@ -332,6 +332,7 @@ public final class TrainHunting {
      * script WorldDrawCall LCDs/custom callbacks. ClusterDrawCall draws already
      * use the hunted basePose, so callers must not apply this to them twice.
      */
+    #if MC_VERSION >= "12000"
     public static Matrix4f applyWorld(Matrix4f worldPose, Train train, int carIndex,
                                       double x, double y, double z, float yaw, float pitch,
                                       boolean hasPitch, float roll) {
@@ -352,4 +353,5 @@ public final class TrainHunting {
         world.mul(car).mul(local).mul(new org.joml.Matrix4f(car).invert());
         return new Matrix4f(world);
     }
+    #endif
 }

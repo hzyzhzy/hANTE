@@ -67,7 +67,7 @@ public class ItemRendererMixin {
         if (model != null) {
             model.getTransforms().getTransform(transformType).apply(leftHand, poseStack);
         }
-        Matrix4f matrix = new Matrix4f(new org.joml.Matrix4f(poseStack.last().pose()));
+        Matrix4f matrix = new Matrix4f(poseStack.last().pose());
         matrix.translate(0f, -0.5f, 0f);
         matrix.multiply(itemTransform);
 

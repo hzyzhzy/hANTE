@@ -398,9 +398,14 @@ public class RoutePathCreatorScreen extends Screen {
 #if MC_VERSION >= "12000"
     public void render(GuiGraphics ctx, int mouseX, int mouseY, float partialTick) {
 #else
-    public void render(PoseStack ctx, int mouseX, int mouseY, float partialTick) {
+    public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
+        GuiGraphics ctx = new GuiGraphics(pose, minecraft);
 #endif
+        #if MC_VERSION >= "12000"
         CompoundCreatorScreen.renderDirtBackground(this, ctx);
+        #else
+        CompoundCreatorScreen.renderDirtBackground(this, pose);
+        #endif
         ctx.drawCenteredString(minecraft.font,
                 Text.translatable("gui.mtrsteamloco.route_path_creator.title").getString(), width / 2, 10, 0xFFFFFF);
         ctx.drawCenteredString(minecraft.font,
@@ -441,7 +446,11 @@ public class RoutePathCreatorScreen extends Screen {
                 IDrawing.setPositionAndWidth(label, 0, 50 + 30 * j - label.getHeight() / 2, 80);
             }
         }
+        #if MC_VERSION >= "12000"
         super.render(ctx, mouseX, mouseY, partialTick);
+        #else
+        super.render(pose, mouseX, mouseY, partialTick);
+        #endif
     }
 
     @Override

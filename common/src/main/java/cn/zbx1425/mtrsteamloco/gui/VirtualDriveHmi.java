@@ -1,3 +1,4 @@
+#if MC_VERSION >= "12000"
 package cn.zbx1425.mtrsteamloco.gui;
 
 import cn.zbx1425.mtrsteamloco.Main;
@@ -211,3 +212,4 @@ public final class VirtualDriveHmi {
         guiGraphics.fill((int) minX, (int) minY, (int) maxX, (int) maxY, color);
     }
 }
+#endif

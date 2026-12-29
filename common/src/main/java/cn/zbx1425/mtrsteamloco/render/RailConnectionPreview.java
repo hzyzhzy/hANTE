@@ -112,7 +112,11 @@ public final class RailConnectionPreview {
         // face that is the cell above the surface. A rail node is different:
         // its preview must stay in the node cell itself and inherit the node's
         // facing, even when the crosshair hits the node's top/upper surface.
+        #if MC_VERSION >= "12000"
         BlockPos hitVectorPos = BlockPos.containing(targetLocation);
+        #else
+        BlockPos hitVectorPos = new BlockPos(targetLocation);
+        #endif
         BlockPos pointedPos = hitResult instanceof BlockHitResult blockHit ? blockHit.getBlockPos() : hitVectorPos;
         boolean pointedNode = level.getBlockState(pointedPos).getBlock() instanceof mtr.block.BlockNode;
         BlockPos hoverPos = pointedNode ? pointedPos : hitVectorPos;

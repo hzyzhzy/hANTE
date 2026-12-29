@@ -13,7 +13,10 @@ import mtr.client.ClientData;
 import mtr.client.IDrawing;
 import mtr.data.Rail;
 import net.minecraft.client.Minecraft;
+#if MC_VERSION >= "12000"
 import net.minecraft.client.gui.GuiGraphics;
+#else
+#endif
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -23,7 +26,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
+#if MC_VERSION >= "12000"
 import org.joml.Matrix4f;
+#else
+import com.mojang.math.Matrix4f;
+#endif
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -478,11 +485,20 @@ public class RailMoveToolScreen extends Screen {
         modal = Modal.SAVE_PRESET;
         presetNameInput.setVisible(true);
         presetNameInput.setX(width / 2 - 90);
+        #if MC_VERSION >= "12000"
         presetNameInput.setY(height / 2 - 9);
+        #else
+        presetNameInput = new EditBox(font, width / 2 - 90, height / 2 - 9, 180, 18, Component.literal("预设名称"));
+        presetNameInput.setMaxLength(48);
+        presetNameInput.setVisible(true);
+        addRenderableWidget(presetNameInput);
+        #endif
         presetNameInput.setValue("预设_" + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss").format(new java.util.Date()));
         presetNameInput.setCursorPosition(presetNameInput.getValue().length());
         setFocused(presetNameInput);
+        #if MC_VERSION >= "12000"
         presetNameInput.setFocused(true);
+        #endif
     }
 
     private void confirmSavePreset() {
@@ -709,9 +725,15 @@ public class RailMoveToolScreen extends Screen {
                 if (mouseX >= cancelX && mouseX <= cancelX + 80) { closeModal(); return true; }
             }
             // Let the preset name text box consume clicks inside it.
+            #if MC_VERSION >= "12000"
             return mouseX >= presetNameInput.getX() && mouseX <= presetNameInput.getX() + presetNameInput.getWidth()
                     && mouseY >= presetNameInput.getY() && mouseY <= presetNameInput.getY() + presetNameInput.getHeight()
                     && super.mouseClicked(mouseX, mouseY, button);
+            #else
+            return mouseX >= width / 2 - 90 && mouseX <= width / 2 + 90
+                    && mouseY >= height / 2 - 9 && mouseY <= height / 2 + 9
+                    && super.mouseClicked(mouseX, mouseY, button);
+            #endif
         }
         return false;
     }
@@ -1010,7 +1032,6 @@ public class RailMoveToolScreen extends Screen {
 
     private void releaseInputFocus() {
         if (getFocused() != null) {
-            getFocused().setFocused(false);
             setFocused(null);
         }
     }
@@ -1580,17 +1601,34 @@ public class RailMoveToolScreen extends Screen {
     @Override
     public boolean isPauseScreen() { return false; }
 
-    @Override
-    public void renderBackground(GuiGraphics gui) {
+#if MC_VERSION >= "12000"
+    @Override public void renderBackground(GuiGraphics gui) {
         // Transparent world-editing overlay.
     }
+#else
+    @Override public void renderBackground(PoseStack pose) {
+    }
+    @Override public void render(PoseStack pose, int mouseX, int mouseY, float partialTick) {
+        renderTool(new GuiGraphics(pose, minecraft), mouseX, mouseY, partialTick);
+        super.render(pose, mouseX, mouseY, partialTick);
+    }
+#endif
 
     // ---------------------------------------------------------------------
     // Screen HUD and floating windows
     // ---------------------------------------------------------------------
 
-    @Override
-    public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+#if MC_VERSION >= "12000"
+    @Override public void render(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+        renderTool(gui, mouseX, mouseY, partialTick);
+        super.render(gui, mouseX, mouseY, partialTick);
+    }
+#else
+    private void renderTool(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+#endif
+#if MC_VERSION >= "12000"
+    private void renderTool(GuiGraphics gui, int mouseX, int mouseY, float partialTick) {
+#endif
         syncInputFields(false);
 
         // Floating menu at top-left.
@@ -1629,16 +1667,25 @@ public class RailMoveToolScreen extends Screen {
         gui.drawString(font, selectedControlIndex >= 0 ? "自由点位移(M) / 绕锚点旋转(°) · 回车应用" : "末端位移(M) / 绕另一端旋转(°) · 回车应用",
                 panelLeft + 8, panelTop + 4, 0xFFAADDFF, false);
         if (inputX != null) {
+            #if MC_VERSION >= "12000"
             gui.drawString(font, "X", inputX.getX() - 9, inputX.getY() + 5, 0xFFFF6666, true);
             gui.drawString(font, "Y", inputY.getX() - 9, inputY.getY() + 5, 0xFF66FF77, true);
             gui.drawString(font, "Z", inputZ.getX() - 9, inputZ.getY() + 5, 0xFF6699FF, true);
             gui.drawString(font, "RX", rotInputX.getX() - 16, rotInputX.getY() + 5, 0xFFFF8888, true);
             gui.drawString(font, "RY", rotInputY.getX() - 16, rotInputY.getY() + 5, 0xFF88FF99, true);
             gui.drawString(font, "RZ", rotInputZ.getX() - 16, rotInputZ.getY() + 5, 0xFF88AAFF, true);
+            #else
+            int boxY = height - 29, rotY = height - 50;
+            gui.drawString(font, "X", width - 263, boxY + 5, 0xFFFF6666, true);
+            gui.drawString(font, "Y", width - 177, boxY + 5, 0xFF66FF77, true);
+            gui.drawString(font, "Z", width - 91, boxY + 5, 0xFF6699FF, true);
+            gui.drawString(font, "RX", width - 270, rotY + 5, 0xFFFF8888, true);
+            gui.drawString(font, "RY", width - 184, rotY + 5, 0xFF88FF99, true);
+            gui.drawString(font, "RZ", width - 98, rotY + 5, 0xFF88AAFF, true);
+            #endif
         }
 
         drawModal(gui, mouseX, mouseY);
-        super.render(gui, mouseX, mouseY, partialTick);
     }
 
     private void drawModal(GuiGraphics gui, int mouseX, int mouseY) {
@@ -1886,6 +1933,7 @@ public class RailMoveToolScreen extends Screen {
         final Vec3 p110 = new Vec3(x1, y1, z0), p010 = new Vec3(x0, y1, z0);
         final Vec3 p001 = new Vec3(x0, y0, z1), p101 = new Vec3(x1, y0, z1);
         final Vec3 p111 = new Vec3(x1, y1, z1), p011 = new Vec3(x0, y1, z1);
+        #if MC_VERSION >= "12000"
         final VertexConsumer vc = consumers.getBuffer(RenderType.debugQuads());
         final Matrix4f pose = matrices.last().pose();
         quad(vc, pose, p000, p100, p110, p010, r, g, b, alpha);
@@ -1894,6 +1942,7 @@ public class RailMoveToolScreen extends Screen {
         quad(vc, pose, p100, p101, p111, p110, r, g, b, alpha);
         quad(vc, pose, p010, p110, p111, p011, r, g, b, alpha);
         quad(vc, pose, p001, p101, p100, p000, r, g, b, alpha);
+        #endif
     }
 
     /** Solid rectangular bar between two centerline points (used for free-point placement guide). */
@@ -1910,6 +1959,7 @@ public class RailMoveToolScreen extends Screen {
         Vec3 a2 = from.subtract(side).subtract(up), a3 = from.add(side).subtract(up);
         Vec3 b0 = to.add(side).add(up), b1 = to.subtract(side).add(up);
         Vec3 b2 = to.subtract(side).subtract(up), b3 = to.add(side).subtract(up);
+        #if MC_VERSION >= "12000"
         final VertexConsumer vc = consumers.getBuffer(RenderType.debugQuads());
         final Matrix4f pose = matrices.last().pose();
         quad(vc, pose, a0, a1, a2, a3, r, g, b, 255);
@@ -1918,6 +1968,7 @@ public class RailMoveToolScreen extends Screen {
         quad(vc, pose, a1, a0, b0, b1, r, g, b, 255);
         quad(vc, pose, a0, a3, b3, b0, r, g, b, 255);
         quad(vc, pose, a2, a1, b1, b2, r, g, b, 255);
+        #endif
     }
 
     private static void drawCross(PoseStack matrices, MultiBufferSource consumers, Vec3 point, Vec3 shift,

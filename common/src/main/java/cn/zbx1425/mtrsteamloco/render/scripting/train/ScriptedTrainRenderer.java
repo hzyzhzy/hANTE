@@ -140,11 +140,13 @@ public class ScriptedTrainRenderer extends TrainRendererBase {
                 // bogies), which consume basePose. Building/inverting four
                 // matrices for worldPose on every car every frame was pure
                 // render-thread overhead; only callbacks/positioned audio need it.
+                #if MC_VERSION >= "12000"
                 if (trainScripting.needsWorldPose(carIndex)) {
                     worldPose = TrainHunting.applyWorld(worldPose, train, carIndex,
                             x + (offset == null ? 0 : offset.x), y + (offset == null ? 0 : offset.y),
                             z + (offset == null ? 0 : offset.z), yaw, pitch, hasPitch, roll);
                 }
+                #endif
                 trainScripting.commitCar(carIndex, MainClient.drawScheduler, basePose, worldPose, light);
             }
         }

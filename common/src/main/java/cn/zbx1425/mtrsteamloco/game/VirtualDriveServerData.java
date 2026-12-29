@@ -68,7 +68,11 @@ public final class VirtualDriveServerData {
     private static void clearRidingState(Player player) {
         initFields();
         try {
+            #if MC_VERSION >= "12000"
             RailwayData data = RailwayData.getInstance(player.level());
+            #else
+            RailwayData data = RailwayData.getInstance(player.getLevel());
+            #endif
             if (data == null) return;
             Object module = data.railwayDataCoolDownModule;
             removeFromMap(player, module, playerRidingCoolDownField);
@@ -91,7 +95,11 @@ public final class VirtualDriveServerData {
         initFields();
         if (playerRidingCoolDownField == null) return;
         try {
+            #if MC_VERSION >= "12000"
             RailwayData data = RailwayData.getInstance(player.level());
+            #else
+            RailwayData data = RailwayData.getInstance(player.getLevel());
+            #endif
             if (data == null) return;
             Object map = playerRidingCoolDownField.get(data.railwayDataCoolDownModule);
             if (map instanceof Map<?, ?>) {
