@@ -6,6 +6,7 @@ import cn.zbx1425.sowcer.batch.ShaderProp;
 import cn.zbx1425.sowcer.util.AttrUtil;
 import com.google.common.collect.ImmutableMap;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.shaders.AbstractUniform;
 import com.mojang.blaze3d.shaders.ProgramManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -63,6 +64,7 @@ public class ShaderManager {
         if (useCustomShader) {
             shaderInstance = shaders.get(materialProp.shaderName);
             materialProp.setupCompositeState();
+            setupNormalMap(shaderInstance, materialProp);
         } else {
             RenderType renderType = materialProp.getBlazeRenderType();
             renderType.setupRenderState();
@@ -128,6 +130,29 @@ public class ShaderManager {
             ProgramManager.glUseProgram(shaderInstance.programId);
             ShaderInstance.lastProgramId = shaderInstance.programId;
         }
+    }
+
+    /**
+     * ★ 绑定法线贴图（只在不走光影的自定义着色器路径生效）。
+     *
+     * 没有法线贴图的材质：NormalStrength = 0，着色器里直接跳过扰动，
+     * NormalSampler 绑一个合法纹理（漫反射的 Sampler0）避免未绑定采样器的未定义行为。
+     */
+    private void setupNormalMap(ShaderInstance shaderInstance, MaterialProp materialProp) {
+        if (shaderInstance == null) return;
+        // 只有被 PatchingResourceProvider 注入过 NormalStrength 的实体着色器才有这套通道；
+        // beacon_beam（灯条）没有这个 uniform，直接跳过（不要往它的 samplerMap 里塞未知名字）。
+        final AbstractUniform strengthUniform = shaderInstance.getUniform("NormalStrength");
+        if (strengthUniform == null) return;
+        final boolean hasNormalMap = materialProp.normalTexture != null;
+        strengthUniform.set(hasNormalMap ? 1.75f : 0.0f);
+        final int textureId;
+        if (hasNormalMap) {
+            textureId = Minecraft.getInstance().getTextureManager().getTexture(materialProp.normalTexture).getId();
+        } else {
+            textureId = RenderSystem.getShaderTexture(0);
+        }
+        shaderInstance.setSampler("NormalSampler", textureId);
     }
 
     public void cleanupShaderBatchState(MaterialProp materialProp, ShaderProp shaderProp) {

@@ -23,6 +23,7 @@ public class VertArrays implements Closeable {
         for (Mesh mesh : model.meshList) {
             VertArray meshVertArray = new VertArray();
             meshVertArray.create(mesh, mapping, instanceBuf);
+            meshVertArray.materialProp.resolveNormalTexture();
             result.meshList.add(meshVertArray);
         }
         return result;
@@ -34,6 +35,7 @@ public class VertArrays implements Closeable {
             String oldPath = vertArray.materialProp.texture.getPath();
             if (oldPath.substring(oldPath.lastIndexOf("/") + 1).equals(oldTexture)) {
                 vertArray.materialProp.texture = newTexture;
+                vertArray.materialProp.resolveNormalTexture();
             }
         }
     }
@@ -41,6 +43,7 @@ public class VertArrays implements Closeable {
     public void replaceAllTexture(ResourceLocation newTexture) {
         for (VertArray vertArray : meshList) {
             vertArray.materialProp.texture = newTexture;
+            vertArray.materialProp.resolveNormalTexture();
         }
     }
 

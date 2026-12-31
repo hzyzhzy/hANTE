@@ -20,12 +20,23 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Function;
 
 public class MaterialProp {
+    /** 日志去重：同一张法线贴图只报一次，方便确认资源包被识别。 */
+    private static final Set<String> NORMAL_LOGGED = new HashSet<>();
+
     public String shaderName;
 
     public ResourceLocation texture;
+    /**
+     * ★ 法线贴图（切线空间，RGB 直接编码法线 xyz）。
+     * 由 {@link #resolveNormalTexture()} 按 labPBR 约定（同路径加 `_n`）解析出来，
+     * 渲染时绑定到着色器的 NormalSampler；为 null 表示这张材质没有法线贴图。
+     */
+    public ResourceLocation normalTexture;
 
     public VertAttrState attrState = new VertAttrState();
 
@@ -116,11 +127,37 @@ public class MaterialProp {
     public void copyFrom(MaterialProp other) {
         this.shaderName = other.shaderName;
         this.texture = other.texture;
+        this.normalTexture = other.normalTexture;
         this.attrState = other.attrState.copy();
         this.translucent = other.translucent;
         this.writeDepthBuf = other.writeDepthBuf;
         this.sheetElementsU = other.sheetElementsU;
         this.sheetElementsV = other.sheetElementsV;
+    }
+
+    /**
+     * ★ 解析法线贴图：与漫反射贴图同路径，文件名后加 `_n`（如 `car.png` → `car_n.png`）。
+     * 资源包不提供时正常退回（normalTexture 保持 null，着色器 NormalStrength = 0）。
+     * 在入批之前调用（VertArrays.createAll / replaceTexture 之后），因为 normalTexture
+     * 参与 equals/hashCode，不能留到渲染阶段再改。
+     */
+    public void resolveNormalTexture() {
+        normalTexture = null;
+        if (texture == null) return;
+        final String path = texture.getPath();
+        if (!path.endsWith(".png")) return;
+        final ResourceLocation candidate = new ResourceLocation(texture.getNamespace(),
+                path.substring(0, path.length() - 4) + "_n.png");
+        try {
+            if (Minecraft.getInstance().getResourceManager().getResource(candidate).isPresent()) {
+                normalTexture = candidate;
+                if (NORMAL_LOGGED.add(candidate.toString())) {
+                    cn.zbx1425.mtrsteamloco.Main.LOGGER.info("[hANTE-Normal] 材质 {} 启用法线贴图 {}",
+                            texture, candidate);
+                }
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public void serializeTo(DataOutputStream dos) throws IOException {
@@ -175,12 +212,13 @@ public class MaterialProp {
                 && cutoutHack == that.cutoutHack
                 && sheetElementsU == that.sheetElementsU && sheetElementsV == that.sheetElementsV
                 && Objects.equals(shaderName, that.shaderName) && Objects.equals(texture, that.texture)
+                && Objects.equals(normalTexture, that.normalTexture)
                 && Objects.equals(attrState, that.attrState);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(shaderName, texture, attrState, translucent, writeDepthBuf,
+        return Objects.hash(shaderName, texture, normalTexture, attrState, translucent, writeDepthBuf,
                 cutoutHack, sheetElementsU, sheetElementsV);
     }
 }
