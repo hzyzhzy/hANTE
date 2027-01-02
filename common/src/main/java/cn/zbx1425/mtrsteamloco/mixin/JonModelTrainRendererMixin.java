@@ -111,7 +111,7 @@ public abstract class JonModelTrainRendererMixin extends TrainRendererBase{
                 matrices.translate(0, -1, 0);
                 appliedHuntingRoll = -huntRoll;
             }
-            matrices.translate(hunting.lateral * direction, 0, -hunting.longitudinal * direction);
+              matrices.translate(hunting.lateral * direction, -hunting.vertical, -hunting.longitudinal * direction);
             if (Math.abs(huntYaw) > 1.E-6F) matrices.mulPose(new org.joml.Quaternionf().rotationY(-huntYaw));
             if (Math.abs(huntPitch) > 1.E-6F) matrices.mulPose(new org.joml.Quaternionf().rotationX(huntPitch));
         }

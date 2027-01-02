@@ -27,6 +27,8 @@ public class ClientConfig {
     private static Path path;
 
     public static boolean enableOptimization = true;
+    /** Enables normal maps and shader-free PBR shading when no shader pack is active. */
+    /** Enables the procedural shader-free PBR/normal layer on standard block core shaders. */
 
     public static boolean precisionFix = true;
 
@@ -47,14 +49,22 @@ public class ClientConfig {
     public static boolean enableTrainHunting = true;
     /** 0 disables, 1 standard amplitudes, up to 2 for exaggerated display. */
     public static float trainHuntingIntensity = 1.0F;
-    /** User-editable sampled speed-response curve (fractions of drive), knots in km/h. */
-    public static final float[] TRAIN_HUNTING_SPEED_KNOTS_KMH = {0F, 20F, 40F, 60F, 80F, 100F, 120F, 160F, 200F};
-    public static final float[] DEFAULT_TRAIN_HUNTING_SPEED_CURVE =
-            {0.00F, 0.18F, 0.42F, 0.68F, 0.86F, 0.90F, 0.82F, 0.58F, 0.36F};
+      /** User-editable sampled speed-response curve for random hunting and event shocks, knots in km/h. */
+      public static final float[] TRAIN_HUNTING_SPEED_KNOTS_KMH = {0F, 20F, 40F, 60F, 80F, 100F, 120F, 160F, 200F};
+      public static final float[] DEFAULT_TRAIN_HUNTING_SPEED_CURVE =
+              {0.00F, 0.00F, 0.03F, 0.08F, 0.18F, 0.36F, 0.58F, 0.86F, 1.00F};
     public static float[] trainHuntingSpeedCurve = DEFAULT_TRAIN_HUNTING_SPEED_CURVE.clone();
-    /** Display-only directional gains; dynamics and virtual coupling stay intact. */
+      /** Display-only directional gains; dynamics and virtual coupling stay intact. */
     public static float trainHuntingLateralScale = 1.0F;
     public static float trainHuntingLongitudinalScale = 1.0F;
+    public static float trainHuntingVerticalScale = 1.0F;
+    /** Multipliers on the equivalent secondary-suspension stiffness and damping. */
+    public static float trainHuntingStiffnessScale = 1.0F;
+    public static float trainHuntingDampingScale = 1.0F;
+    /** Random lateral alignment excitation; peak speed in km/h and proportional falloff after the peak. */
+    public static float trainHuntingRandomScale = 1.0F;
+    public static float trainHuntingRandomPeakSpeed = 150.0F;
+    public static float trainHuntingRandomFalloff = 0.65F;
     /** First-person camera follows hANTE carbody hunting; independent of MTR4 rail-roll camera. */
     public static boolean enableHuntingCamera = true;
     public static boolean enableTrainSound = true;
@@ -139,6 +149,12 @@ public class ClientConfig {
             trainHuntingIntensity = clampSwayMultiplier(getOrDefault(configObject, "trainHuntingIntensity", JsonElement::getAsFloat, 1.0f));
             trainHuntingLateralScale = clampSwayMultiplier(getOrDefault(configObject, "trainHuntingLateralScale", JsonElement::getAsFloat, 1.0f));
             trainHuntingLongitudinalScale = clampSwayMultiplier(getOrDefault(configObject, "trainHuntingLongitudinalScale", JsonElement::getAsFloat, 1.0f));
+            trainHuntingVerticalScale = clampSwayMultiplier(getOrDefault(configObject, "trainHuntingVerticalScale", JsonElement::getAsFloat, 1.0f));
+            trainHuntingStiffnessScale = clampHuntingRange(getOrDefault(configObject, "trainHuntingStiffnessScale", JsonElement::getAsFloat, 1.0f), 0.5f, 2.0f);
+            trainHuntingDampingScale = clampHuntingRange(getOrDefault(configObject, "trainHuntingDampingScale", JsonElement::getAsFloat, 1.0f), 0.5f, 2.0f);
+            trainHuntingRandomScale = clampHuntingRange(getOrDefault(configObject, "trainHuntingRandomScale", JsonElement::getAsFloat, 1.0f), 0.0f, 2.0f);
+            trainHuntingRandomPeakSpeed = clampHuntingRange(getOrDefault(configObject, "trainHuntingRandomPeakSpeed", JsonElement::getAsFloat, 150.0f), 60.0f, 300.0f);
+            trainHuntingRandomFalloff = clampHuntingRange(getOrDefault(configObject, "trainHuntingRandomFalloff", JsonElement::getAsFloat, 0.65f), 0.0f, 1.0f);
             trainHuntingSpeedCurve = DEFAULT_TRAIN_HUNTING_SPEED_CURVE.clone();
             if (configObject.has("trainHuntingSpeedCurve") && configObject.get("trainHuntingSpeedCurve").isJsonArray()) {
                 JsonArray curve = configObject.getAsJsonArray("trainHuntingSpeedCurve");
@@ -149,7 +165,7 @@ public class ClientConfig {
             }
             enableHuntingCamera = getOrDefault(configObject, "enableHuntingCamera", JsonElement::getAsBoolean, true);
             int configRevision = getOrDefault(configObject, "configRevision", JsonElement::getAsInt, 0);
-            if (configRevision < 1) {
+              if (configRevision < 1) {
                 // Requested 1.2.4 defaults: legacy MTR4-style sway only for cable cars.
                 enableSway = true;
                 enableTrainSway = false;
@@ -157,8 +173,13 @@ public class ClientConfig {
                 enableCableCarSway = true;
                 enableAirplaneSway = false;
                 enableTrainHunting = true;
-                enableHuntingCamera = true;
-            }
+                  enableHuntingCamera = true;
+              }
+              if (configRevision < 2) {
+                  // The lateral model was rebuilt around independent noise, events and
+                  // curve centrifugal response; old fixed-wavelength curve defaults no longer apply.
+                  trainHuntingSpeedCurve = DEFAULT_TRAIN_HUNTING_SPEED_CURVE.clone();
+              }
             airplaneSwayMultiplier = clampSwayMultiplier(getOrDefault(configObject, "airplaneSwayMultiplier", JsonElement::getAsFloat, 0.1f));
             trainSwayRailNodes = getOrDefault(configObject, "trainSwayRailNodes", JsonElement::getAsBoolean, true);
             trainSwayRandom = getOrDefault(configObject, "trainSwayRandom", JsonElement::getAsBoolean, true);
@@ -230,6 +251,11 @@ public class ClientConfig {
         return Math.min(value, 3.0F);
     }
 
+    private static float clampHuntingRange(float value, float min, float max) {
+        if (!Float.isFinite(value)) return min;
+        return Math.max(min, Math.min(max, value));
+    }
+
     public static void save() {
         try {
             if (path == null) return;
@@ -260,11 +286,17 @@ public class ClientConfig {
             configObject.addProperty("trainHuntingIntensity", trainHuntingIntensity);
             configObject.addProperty("trainHuntingLateralScale", trainHuntingLateralScale);
             configObject.addProperty("trainHuntingLongitudinalScale", trainHuntingLongitudinalScale);
+              configObject.addProperty("trainHuntingVerticalScale", trainHuntingVerticalScale);
+            configObject.addProperty("trainHuntingStiffnessScale", trainHuntingStiffnessScale);
+            configObject.addProperty("trainHuntingDampingScale", trainHuntingDampingScale);
+            configObject.addProperty("trainHuntingRandomScale", trainHuntingRandomScale);
+            configObject.addProperty("trainHuntingRandomPeakSpeed", trainHuntingRandomPeakSpeed);
+            configObject.addProperty("trainHuntingRandomFalloff", trainHuntingRandomFalloff);
             JsonArray huntingCurveJson = new JsonArray();
             for (float value : trainHuntingSpeedCurve) huntingCurveJson.add(clampHuntingCurve(value));
             configObject.add("trainHuntingSpeedCurve", huntingCurveJson);
             configObject.addProperty("enableHuntingCamera", enableHuntingCamera);
-            configObject.addProperty("configRevision", 1);
+              configObject.addProperty("configRevision", 2);
             configObject.addProperty("trainSwayMultiplier", trainSwayMultiplier);
             configObject.addProperty("enableBoatSway", enableBoatSway);
             configObject.addProperty("boatSwayMultiplier", boatSwayMultiplier);

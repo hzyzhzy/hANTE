@@ -10,4 +10,5 @@ public interface VehicleRidingClientExtraSupplier {
     void setPositions(Vec3[] positions);
     void setReversed(boolean reversed);
     void removeRider(UUID uuid);
+    boolean isRider(UUID uuid);
 }

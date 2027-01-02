@@ -36,6 +36,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import cn.zbx1425.mtrsteamloco.ClientConfig;
 
 /**
  * Riding placement/render ported from ANTE DEV-1307 (the fix the user verified).
@@ -67,6 +68,7 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
     @Override public void setRoll(float[] rolls) { this.roll = rolls == null ? new float[0] : rolls; }
     @Override public void setPositions(Vec3[] value) { this.positions = value; }
     @Override public void setReversed(boolean value) { this.reversed = value; }
+    @Override public boolean isRider(UUID uuid) { return ridingEntities != null && ridingEntities.contains(uuid); }
     @Override public void removeRider(UUID uuid) {
         hante$publishedRiderPositions.remove(uuid);
         if (ridingEntities != null) ridingEntities.remove(uuid);
@@ -145,9 +147,18 @@ public abstract class VehicleRidingClientMixin implements VehicleRidingClientExt
         riderPositions.put(uuid, publishedPosition);
         hante$publishedRiderPositions.put(uuid, publishedPosition);
         if (self) {
+            final TrainHunting.Visual cameraSway = TrainHunting.getRiderView();
+            final boolean followSway = ClientConfig.enableHuntingCamera && !cameraSway.isZero();
+            final float cameraDirection = reversed ? -1F : 1F;
             prevRotation = new Rolling.Rotation(x, y, z, yaw,
                     (pitch < 0 ? pitchAscending : pitchDescending) ? pitch : 0F,
-                    getRoll(car), reversed);
+                    getRoll(car), reversed,
+                    followSway ? (float) cameraSway.cameraYaw : 0F,
+                    followSway ? (float) cameraSway.cameraPitch * cameraDirection : 0F,
+                    followSway ? (float) cameraSway.cameraRoll * cameraDirection : 0F,
+                    followSway ? (float) cameraSway.cameraLateral * cameraDirection : 0F,
+                    followSway ? (float) cameraSway.cameraVertical : 0F,
+                    followSway ? (float) cameraSway.cameraLongitudinal * cameraDirection : 0F);
             final double moveX = x + playerOffset.x, moveY = y + playerOffset.y, moveZ = z + playerOffset.z;
             final boolean movePlayer;
             if (MTRClient.isVivecraft()) {

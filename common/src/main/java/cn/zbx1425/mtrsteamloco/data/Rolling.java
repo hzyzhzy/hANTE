@@ -75,7 +75,11 @@ public class Rolling {
                 .rotateY(rot.yaw).rotateX(-rot.pitch)
                 .rotateZ(rot.reversed ? rot.roll : -rot.roll);
         final org.joml.Vector3f arm = mat.transformPosition(SCRATCH_VECTOR.set(0F, eyeHeight, 0F));
-        return new Vec3(pos.x + arm.x, pos.y - eyeHeight + arm.y, pos.z + arm.z);
+        final double cosYaw = Math.cos(rot.yaw), sinYaw = Math.sin(rot.yaw);
+        final double offsetX = cosYaw * rot.cameraLateral - sinYaw * rot.cameraLongitudinal;
+        final double offsetZ = sinYaw * rot.cameraLateral + cosYaw * rot.cameraLongitudinal;
+        return new Vec3(pos.x + offsetX + arm.x, pos.y + rot.cameraVertical - eyeHeight + arm.y,
+                pos.z + offsetZ + arm.z);
 #else
         return pos;
 #endif
@@ -125,17 +129,27 @@ public class Rolling {
         public final float roll;
         public final boolean reversed;
         public final float huntYaw, huntPitch, huntRoll;
+        public final float cameraLateral, cameraVertical, cameraLongitudinal;
         public static final Rotation IDENTITY = new Rotation(0, 0, 0, 0F, 0F, 0F, false);
 
         public Rotation(double x, double y, double z, float yaw, float pitch, float roll, boolean reversed) {
-            this(x, y, z, yaw, pitch, roll, reversed, 0F, 0F, 0F);
+            this(x, y, z, yaw, pitch, roll, reversed, 0F, 0F, 0F, 0F, 0F, 0F);
         }
 
         public Rotation(double x, double y, double z, float yaw, float pitch, float roll, boolean reversed,
                         float huntYaw, float huntPitch, float huntRoll) {
+            this(x, y, z, yaw, pitch, roll, reversed, huntYaw, huntPitch, huntRoll, 0F, 0F, 0F);
+        }
+
+        public Rotation(double x, double y, double z, float yaw, float pitch, float roll, boolean reversed,
+                        float huntYaw, float huntPitch, float huntRoll,
+                        float cameraLateral, float cameraVertical, float cameraLongitudinal) {
             this.pos = new Vector3f(x, y, z);
             this.yaw = yaw; this.pitch = pitch; this.roll = roll; this.reversed = reversed;
             this.huntYaw = huntYaw; this.huntPitch = huntPitch; this.huntRoll = huntRoll;
+            this.cameraLateral = cameraLateral;
+            this.cameraVertical = cameraVertical;
+            this.cameraLongitudinal = cameraLongitudinal;
         }
 
         public boolean hasHunting() {
@@ -148,7 +162,7 @@ public class Rolling {
 
         public Rotation copy() {
             return new Rotation(pos.x(), pos.y(), pos.z(), yaw, pitch, roll, reversed,
-                    huntYaw, huntPitch, huntRoll);
+                    huntYaw, huntPitch, huntRoll, cameraLateral, cameraVertical, cameraLongitudinal);
         }
     }
 }

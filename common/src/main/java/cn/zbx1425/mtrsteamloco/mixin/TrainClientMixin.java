@@ -126,6 +126,12 @@ public abstract class TrainClientMixin extends Train implements IGui{
 	@Inject(method = "handlePositions", at = @At("HEAD"), remap = false)
 	private void anteHandlePositionsHead(Level world, Vec3[] positions, float ticksElapsed, CallbackInfoReturnable<Boolean> cir) {
 		if (vehicleRidingClient == null || positions == null || positions.length < 2) return;
+		final LocalPlayer ridingPlayer = Minecraft.getInstance().player;
+		if (ridingPlayer != null && ((VehicleRidingClientExtraSupplier) vehicleRidingClient).isRider(ridingPlayer.getUUID())) {
+			final int ridingCar = Mth.clamp((int) Math.floor(vehicleRidingClient.getPercentageZ(ridingPlayer.getUUID())),
+					0, Math.max(0, positions.length - 2));
+			cn.zbx1425.mtrsteamloco.data.TrainHunting.captureRider((Train) (Object) this, ridingCar);
+		}
 
 		// Same data hand-off as upstream ANTE 1.1.1's handlePositions: rail roll
 		// is physical car geometry and is always supplied; enableRolling only
