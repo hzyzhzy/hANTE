@@ -27,8 +27,6 @@ public class ClientConfig {
     private static Path path;
 
     public static boolean enableOptimization = true;
-    /** Enables normal maps and shader-free PBR shading when no shader pack is active. */
-    /** Enables the procedural shader-free PBR/normal layer on standard block core shaders. */
 
     public static boolean precisionFix = true;
 
